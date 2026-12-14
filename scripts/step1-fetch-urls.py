@@ -10,7 +10,7 @@ import urllib.request
 import urllib.parse
 import os
 
-API_KEY = "mw_3iyO6po09klnJ32xUqmf7BLsY2X4cy1fRO9kqpi9LlU"
+API_KEY = os.environ["MUSCLEWIKI_API_KEY"]  # never hardcode; set in your shell
 OUTPUT_FILE = "/tmp/musclewiki-urls.json"
 
 # Exercise key → search query

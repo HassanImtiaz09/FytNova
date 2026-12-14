@@ -10,7 +10,7 @@ import json
 import urllib.request
 import urllib.parse
 
-API_KEY = "mw_3iyO6WlWCh"
+API_KEY = os.environ["MUSCLEWIKI_API_KEY"]  # never hardcode; set in your shell
 GIF_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "exercise-gifs")
 
 # Map failed stems to search terms

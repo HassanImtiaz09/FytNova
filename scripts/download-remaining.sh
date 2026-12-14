@@ -3,7 +3,7 @@
 
 OUTDIR="/home/ubuntu/peakpulse-mobile/assets/exercise-gifs"
 TMPDIR="/tmp/exercise-videos"
-API_KEY="mw_3iyO6po09klnJ32xUqmf7BLsY2X4cy1fRO9kqpi9LlU"
+API_KEY="${MUSCLEWIKI_API_KEY:?set MUSCLEWIKI_API_KEY in your shell}"
 BASE="https://api.musclewiki.com/stream/videos/branded"
 mkdir -p "$OUTDIR" "$TMPDIR"
 

@@ -5,7 +5,7 @@ import subprocess
 import os
 import time
 
-API_KEY = "mw_3iyO6po09klnJ32xUqmf7BLsY2X4cy1fRO9kqpi9LlU"
+API_KEY = os.environ["MUSCLEWIKI_API_KEY"]  # never hardcode; set in your shell
 HEADERS = {"x-api-key": API_KEY}
 BASE = "https://api.musclewiki.com"
 OUTDIR = "/home/ubuntu/peakpulse-mobile/assets/exercise-gifs"

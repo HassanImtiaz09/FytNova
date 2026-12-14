@@ -3,12 +3,13 @@
 For the 21 broken videos, query the MuscleWiki API to get the exact video URLs,
 then try variations on media.musclewiki.com to find working CDN URLs.
 """
+import os
 import json
 import subprocess
 import time
 import urllib.request
 
-API_KEY = "mw_3iyO6po09klnJ32xUqmf7BLsY2X4cy1fRO9kqpi9LlU"
+API_KEY = os.environ["MUSCLEWIKI_API_KEY"]  # never hardcode; set in your shell
 MEDIA_BASE = "https://media.musclewiki.com/media/uploads/videos/branded"
 
 # Map broken filenames to exercise search terms for API lookup

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Find the 12 missing exercises in MuscleWiki API by browsing all exercises"""
+import os
 import requests
 import json
 import time
 
-API_KEY = "mw_3iyO6po09klnJ32xUqmf7BLsY2X4cy1fRO9kqpi9LlU"
+API_KEY = os.environ["MUSCLEWIKI_API_KEY"]  # never hardcode; set in your shell
 HEADERS = {"x-api-key": API_KEY}
 BASE = "https://api.musclewiki.com"
 
