@@ -1,6 +1,5 @@
 {
-  "attempt": 22,
-  "mode": "inspect",
-  "purpose": "Inspect native compilation of the existing Railway-connected test APK",
-  "buildId": "fc1bd422-2b51-4e14-874b-e3e832ab2801"
+  "attempt": 23,
+  "mode": "build",
+  "purpose": "Android preview with the guest-import data-loss fix (client half of 7dec0e1)"
 }

@@ -13,7 +13,7 @@ on:
         type: string
         description: Expo build ID when inspecting
   push:
-    branches: [codex/preview-setup]
+    branches: [codex/preview-setup, claude/continue-fytnova]
     paths: [.github/android-preview-request.json]
 
 permissions:
