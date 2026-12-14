@@ -1,5 +1,6 @@
 {
-  "attempt": 23,
+  "attempt": 24,
   "mode": "build",
-  "purpose": "Android preview with the guest-import data-loss fix (client half of 7dec0e1)"
+  "profile": "android-development",
+  "purpose": "One-time development client (FytNova Dev) for live reload from Metro"
 }

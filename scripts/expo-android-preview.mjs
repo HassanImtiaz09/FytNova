@@ -77,7 +77,10 @@ if (mode === "request") {
   const buildId = process.env.REQUEST_MODE ? process.env.REQUEST_BUILD_ID : request.buildId;
   if (!["build", "inspect"].includes(selectedMode)) throw new Error("Invalid preview request mode");
   if (selectedMode === "inspect" && !/^[a-f0-9-]{36}$/i.test(buildId ?? "")) throw new Error("A valid Expo build ID is required");
-  appendFileSync(process.env.GITHUB_OUTPUT, `mode=${selectedMode}\nbuild_id=${buildId ?? ""}\n`);
+  const profile = request.profile || "android-preview";
+  if (!["android-preview", "android-development"].includes(profile)) throw new Error("Invalid build profile");
+  const appVariant = profile === "android-development" ? "development" : "";
+  appendFileSync(process.env.GITHUB_OUTPUT, `mode=${selectedMode}\nbuild_id=${buildId ?? ""}\nprofile=${profile}\napp_variant=${appVariant}\n`);
 } else if (mode === "link") {
   // EAS cannot edit app.config.ts automatically. Materialize its evaluated public
   // config only inside this disposable CI checkout, then let EAS write projectId.
@@ -90,7 +93,7 @@ if (mode === "request") {
   if (!linked.extra?.eas?.projectId) throw new Error("EAS project linking did not return a project ID");
   writeFileSync(resultPath, `${JSON.stringify({ projectId: linked.extra.eas.projectId, slug: linked.slug }, null, 2)}\n`);
 } else if (mode === "build") {
-  const builds = runJson("eas", ["build", "--platform", "android", "--profile", "android-preview", "--non-interactive", "--no-wait", "--json"]);
+  const builds = runJson("eas", ["build", "--platform", "android", "--profile", process.env.PREVIEW_PROFILE || "android-preview", "--non-interactive", "--no-wait", "--json"]);
   if (!Array.isArray(builds) || builds.length !== 1 || !builds[0].id) {
     throw new Error("Expected exactly one Android build");
   }

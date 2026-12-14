@@ -26,15 +26,19 @@ const bundleId =
 const appScheme = "fytnova";
 const oauthScheme = "manus20260312102054";
 
+// APP_VARIANT=development builds the dev client as a separate app
+// ("FytNova Dev", com.fytnova.app.dev) so it installs alongside FytNova.
+const isDevVariant = process.env.APP_VARIANT === "development";
+
 const env = {
   // App branding - update these values directly (do not use env vars)
-  appName: "FytNova",
+  appName: isDevVariant ? "FytNova Dev" : "FytNova",
   appSlug: "peakpulse-mobile",
   // S3 URL of the app logo - set this to the URL returned by generate_image when creating custom logo
   logoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/fytnova-logo-3-KVA7CDeCPkvHBPhUSFyQzi.png",
   scheme: [appScheme, oauthScheme],
-  iosBundleId: bundleId,
-  androidPackage: bundleId,
+  iosBundleId: isDevVariant ? `${bundleId}.dev` : bundleId,
+  androidPackage: isDevVariant ? `${bundleId}.dev` : bundleId,
 };
 
 const config: ExpoConfig = {

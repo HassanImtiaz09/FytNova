@@ -26,6 +26,8 @@ jobs:
     outputs:
       mode: ${{ steps.request.outputs.mode }}
       build_id: ${{ steps.request.outputs.build_id }}
+      profile: ${{ steps.request.outputs.profile }}
+      app_variant: ${{ steps.request.outputs.app_variant }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency:
-      group: android-preview-${{ github.ref }}-${{ needs.request.outputs.mode }}
+      group: android-preview-${{ github.ref }}-${{ needs.request.outputs.mode }}-${{ needs.request.outputs.profile }}
       cancel-in-progress: false
     env:
       CI: '1'
@@ -72,11 +74,13 @@ jobs:
       - name: Link Expo project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: ${{ needs.request.outputs.app_variant }}
         run: node scripts/expo-android-preview.mjs link
       - name: Start Android APK build
         if: needs.request.outputs.mode == 'build'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PREVIEW_PROFILE: ${{ needs.request.outputs.profile }}
         run: node scripts/expo-android-preview.mjs build
       - name: Inspect Android build
         if: needs.request.outputs.mode == 'inspect'
