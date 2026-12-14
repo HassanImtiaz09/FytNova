@@ -1,36 +1,34 @@
 /**
  * Guest Data Migration Service
- * 
- * When a guest user signs up for a real account, this service collects
- * all locally-stored data from AsyncStorage and uploads it to the server
- * via tRPC, then cleans up the local storage.
- * 
- * Call `migrateGuestDataToAccount()` immediately after successful signup/login.
+ *
+ * When a guest signs in, this copies their locally stored guest-mode data to
+ * their account on the server.
+ *
+ * Safety rules:
+ * - Each item is sent as the exact string stored on the device, and only
+ *   counts as imported when the server acknowledges the same key and length.
+ * - Local data is never deleted here: the app still reads several of these
+ *   keys after sign-in, so removing them would hide the user's data.
+ * - The prompt stops appearing only after every item was verified as stored.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  GUEST_IMPORT_KEYS,
+  GUEST_IMPORT_PROTOCOL,
+  type GuestImportAck,
+} from "@/shared/guest-import";
 
-// ── AsyncStorage keys used by guest mode ─────────────────────────────────────
-const GUEST_STORAGE_KEYS = {
-  profile:          "@peakpulse_guest_profile",
-  onboardingData:   "@peakpulse_onboarding_data",
-  workoutPlan:      "@peakpulse_workout_plan",
-  mealPlan:         "@peakpulse_meal_plan",
-  todayMeals:       "@peakpulse_today_meals",
-  calorieGoal:      "@peakpulse_calorie_goal",
-  macroTargets:     "@user_macro_targets",
-  mealFavourites:   "@peakpulse_meal_favourites",
-  progressPhotos:   "@peakpulse_progress_photos",
-  workoutSessions:  "@peakpulse_workout_sessions",
-  personalRecords:  "@peakpulse_personal_records",
-  streakData:       "@peakpulse_streak",
-  weeklyGoals:      "@peakpulse_weekly_goals",
-  bodyScans:        "@peakpulse_body_scans",
-  pantryItems:      "@peakpulse_pantry_items",
-  profilePhoto:     "@peakpulse_profile_photo",
-  displayName:      "@peakpulse_display_name",
-  subscription:     "@peakpulse_subscription",
-  preferences:      "@peakpulse_preferences",
-} as const;
+/** Set once every guest item has been verified as stored on the server. */
+export const GUEST_IMPORT_MARKER_KEY = "@fytnova_guest_import_v2";
+
+export interface GuestImportItem {
+  key: string;
+  raw: string;
+  protocol: typeof GUEST_IMPORT_PROTOCOL;
+}
+
+/** Sends one item to the server and returns its acknowledgement. */
+export type GuestUploadFn = (item: GuestImportItem) => Promise<GuestImportAck | unknown>;
 
 export interface MigrationResult {
   success: boolean;
@@ -41,39 +39,31 @@ export interface MigrationResult {
 }
 
 /**
- * Collect all guest data from AsyncStorage.
- * Returns a map of key → parsed JSON value for all non-null entries.
+ * Collect all guest data from AsyncStorage as the exact stored strings.
  */
-export async function collectGuestData(): Promise<Record<string, unknown>> {
-  const data: Record<string, unknown> = {};
-  const keys = Object.values(GUEST_STORAGE_KEYS);
-
-  const pairs = await AsyncStorage.multiGet(keys);
+export async function collectGuestData(): Promise<Record<string, string>> {
+  const data: Record<string, string> = {};
+  const pairs = await AsyncStorage.multiGet([...GUEST_IMPORT_KEYS]);
   for (const [key, value] of pairs) {
-    if (value !== null) {
-      try {
-        data[key] = JSON.parse(value);
-      } catch {
-        data[key] = value; // Store as raw string if not JSON
-      }
-    }
+    if (value !== null) data[key] = value;
   }
-
   return data;
 }
 
 /**
- * Check if there is any guest data worth migrating.
+ * Check if there is guest data that has not yet been verifiably imported.
  */
 export async function hasGuestDataToMigrate(): Promise<boolean> {
+  if ((await AsyncStorage.getItem(GUEST_IMPORT_MARKER_KEY)) !== null) return false;
+
   const criticalKeys = [
-    GUEST_STORAGE_KEYS.workoutSessions,
-    GUEST_STORAGE_KEYS.todayMeals,
-    GUEST_STORAGE_KEYS.progressPhotos,
-    GUEST_STORAGE_KEYS.workoutPlan,
-    GUEST_STORAGE_KEYS.mealPlan,
-    GUEST_STORAGE_KEYS.bodyScans,
-    GUEST_STORAGE_KEYS.personalRecords,
+    "@peakpulse_workout_sessions",
+    "@peakpulse_today_meals",
+    "@peakpulse_progress_photos",
+    "@peakpulse_workout_plan",
+    "@peakpulse_meal_plan",
+    "@peakpulse_body_scans",
+    "@peakpulse_personal_records",
   ];
 
   const pairs = await AsyncStorage.multiGet(criticalKeys);
@@ -90,17 +80,17 @@ export async function hasGuestDataToMigrate(): Promise<boolean> {
   });
 }
 
+function isMatchingAck(ack: unknown, key: string, raw: string): boolean {
+  if (typeof ack !== "object" || ack === null) return false;
+  const a = ack as Partial<GuestImportAck>;
+  return a.persisted === true && a.key === key && a.length === raw.length;
+}
+
 /**
- * Migrate all guest data to the authenticated user's server account.
- * 
- * @param uploadFn - The tRPC mutation function to upload data to server.
- *                   Signature: (key: string, data: unknown) => Promise<void>
- * @param cleanupAfter - Whether to delete local data after successful migration (default: true)
+ * Copy all guest data to the signed-in user's account.
+ * Local data is left in place whatever the outcome.
  */
-export async function migrateGuestDataToAccount(
-  uploadFn: (key: string, data: unknown) => Promise<void>,
-  cleanupAfter = true,
-): Promise<MigrationResult> {
+export async function migrateGuestDataToAccount(uploadFn: GuestUploadFn): Promise<MigrationResult> {
   const result: MigrationResult = {
     success: false,
     migratedItems: [],
@@ -110,33 +100,33 @@ export async function migrateGuestDataToAccount(
   };
 
   try {
-    const guestData = await collectGuestData();
-    const entries = Object.entries(guestData);
+    const entries = Object.entries(await collectGuestData());
     result.totalItemsFound = entries.length;
 
-    if (entries.length === 0) {
-      result.success = true;
-      return result;
-    }
-
-    // Upload each data type to the server
-    for (const [key, value] of entries) {
+    for (const [key, raw] of entries) {
       try {
-        await uploadFn(key, value);
-        result.migratedItems.push(key);
+        const ack = await uploadFn({ key, raw, protocol: GUEST_IMPORT_PROTOCOL });
+        if (isMatchingAck(ack, key, raw)) {
+          result.migratedItems.push(key);
+        } else {
+          result.failedItems.push(key);
+          result.errors.push(`${key}: server did not confirm it was saved`);
+        }
       } catch (err: any) {
         result.failedItems.push(key);
         result.errors.push(`${key}: ${err?.message ?? "Unknown error"}`);
       }
     }
 
-    // Clean up local storage if all critical items succeeded
-    if (cleanupAfter && result.failedItems.length === 0) {
-      await AsyncStorage.multiRemove(Object.values(GUEST_STORAGE_KEYS));
-    }
-
     result.success = result.failedItems.length === 0;
+    if (result.success) {
+      await AsyncStorage.setItem(
+        GUEST_IMPORT_MARKER_KEY,
+        JSON.stringify({ importedAt: new Date().toISOString(), keys: result.migratedItems }),
+      );
+    }
   } catch (err: any) {
+    result.success = false;
     result.errors.push(`Migration failed: ${err?.message ?? "Unknown error"}`);
   }
 

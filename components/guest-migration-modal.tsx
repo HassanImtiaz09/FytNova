@@ -14,6 +14,7 @@ import {
   hasGuestDataToMigrate,
   migrateGuestDataToAccount,
   getMigrationPromptConfig,
+  type GuestUploadFn,
   type MigrationResult,
 } from "@/lib/guest-data-migration";
 
@@ -22,8 +23,8 @@ const { width: W } = Dimensions.get("window");
 interface Props {
   visible: boolean;
   onClose: () => void;
-  /** tRPC mutation to upload data. (key, data) => Promise<void> */
-  uploadFn: (key: string, data: unknown) => Promise<void>;
+  /** Uploads one item and returns the server's acknowledgement. */
+  uploadFn: GuestUploadFn;
 }
 
 type Phase = "checking" | "prompt" | "migrating" | "success" | "error" | "nodata";
@@ -132,7 +133,8 @@ export function GuestMigrationModal({ visible, onClose, uploadFn }: Props) {
               <Text style={styles.title}>Partial Import</Text>
               <Text style={styles.desc}>
                 {result?.migratedItems.length ?? 0} items imported,{" "}
-                {result?.failedItems.length ?? 0} failed. You can retry later from Settings.
+                {result?.failedItems.length ?? 0} could not be saved. Nothing was removed from this
+                device, and we{"'"}ll offer the import again next time you sign in.
               </Text>
               <TouchableOpacity style={styles.primaryBtn} onPress={onClose}>
                 <Text style={styles.primaryBtnText}>Continue Anyway</Text>

@@ -36,6 +36,13 @@
       "when": 1777707044098,
       "tag": "0004_familiar_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1797251358830,
+      "tag": "0005_real_psynapse",
+      "breakpoints": true
     }
   ]
 }

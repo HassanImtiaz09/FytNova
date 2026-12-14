@@ -288,9 +288,7 @@ export default function OAuthCallback() {
           setShowMigration(false);
           router.replace("/(tabs)");
         }}
-        uploadFn={async (key, data) => {
-          await migrateMutation.mutateAsync({ key, data });
-        }}
+        uploadFn={(item) => migrateMutation.mutateAsync(item)}
       />
     </SafeAreaView>
   );

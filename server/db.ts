@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users, userProfiles, InsertUserProfile,
   bodyScans, fitnessPlans, progressPhotos, mealLogs, workoutSessions, aiUsage,
-  userGoals, progressCheckins, progressEntries} from "../drizzle/schema";
+  userGoals, progressCheckins, progressEntries, guestDataImports} from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -344,6 +344,7 @@ export async function deleteUserAccount(userId: number): Promise<void> {
   const d = await getDb();
   if (!d) throw new Error("Database not available");
   // Delete from all child tables first (foreign key order)
+  await d.delete(guestDataImports).where(eq(guestDataImports.userId, userId));
   await d.delete(progressCheckins).where(eq(progressCheckins.userId, userId));
   await d.delete(userGoals).where(eq(userGoals.userId, userId));
   await d.delete(aiUsage).where(eq(aiUsage.userId, userId));

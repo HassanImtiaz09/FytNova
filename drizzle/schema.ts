@@ -2,10 +2,12 @@ import {
   boolean,
   float,
   int,
+  mediumtext,
   mysqlEnum,
   mysqlTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -186,3 +188,24 @@ export const userSubscriptions = mysqlTable("user_subscriptions", {
 
 export type UserSubscription = typeof userSubscriptions.$inferSelect;
 export type InsertUserSubscription = typeof userSubscriptions.$inferInsert;
+
+// ── Guest data imports ───────────────────────────────────────────────────────
+// Verbatim copy of each guest-mode AsyncStorage value, one row per user + key.
+// Re-importing the same key overwrites the row, so retries are idempotent.
+export const guestDataImports = mysqlTable(
+  "guest_data_imports",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    storageKey: varchar("storageKey", { length: 64 }).notNull(),
+    payload: mediumtext("payload").notNull(),
+    payloadLength: int("payloadLength").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    userKey: uniqueIndex("guest_data_imports_user_key").on(table.userId, table.storageKey),
+  }),
+);
+
+export type GuestDataImport = typeof guestDataImports.$inferSelect;
