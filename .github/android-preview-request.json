@@ -1,6 +1,7 @@
 {
-  "attempt": 25,
-  "mode": "build",
+  "attempt": 26,
+  "mode": "inspect",
+  "buildId": "589cfabd-77b0-42dc-80e3-5cef9ce07398",
   "profile": "android-preview",
-  "purpose": "One-time APK with over-the-air updates (preview channel)"
+  "purpose": "Read the runtime version and channel of the first over-the-air-ready APK"
 }

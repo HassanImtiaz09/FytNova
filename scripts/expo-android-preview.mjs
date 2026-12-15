@@ -27,6 +27,8 @@ function saveResult(build) {
     status: build.status,
     buildUrl,
     apkUrl: build.artifacts?.buildUrl ?? null,
+    runtimeVersion: build.runtimeVersion ?? null,
+    channel: build.channel ?? null,
     error: build.error?.message ?? null,
     queuePosition: build.queuePosition ?? null,
     estimatedWaitTimeLeftSeconds: build.estimatedWaitTimeLeftSeconds ?? null,
