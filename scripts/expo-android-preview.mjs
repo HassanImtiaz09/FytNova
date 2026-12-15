@@ -126,6 +126,36 @@ if (mode === "request") {
     await new Promise(resolve => setTimeout(resolve, 30000));
   }
   throw new Error("Build is still pending; use the saved Expo link to check its status");
+} else if (mode === "update") {
+  // Publish the current JS as an over-the-air update for installed preview
+  // APKs. Uses the android-preview build profile's EXPO_PUBLIC_* values so the
+  // update talks to the same servers as the APK. Builds on the "preview"
+  // channel read the "preview" branch; the fingerprint runtime version keeps
+  // an update away from APKs whose native code it does not match.
+  const profileEnv = JSON.parse(readFileSync("eas.json", "utf8")).build["android-preview"].env ?? {};
+  const message = (process.env.UPDATE_MESSAGE || "").split("\n")[0].slice(0, 200) || "FytNova update";
+  const updates = JSON.parse(execFileSync(bin("eas"), [
+    "update", "--branch", "preview", "--platform", "android", "--message", message, "--non-interactive", "--json",
+  ], {
+    encoding: "utf8",
+    env: { ...process.env, ...profileEnv },
+    maxBuffer: 8 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "inherit"],
+  }));
+  const update = Array.isArray(updates) ? updates[0] : updates;
+  const result = {
+    updateGroup: update?.group,
+    runtimeVersion: update?.runtimeVersion,
+    message,
+    url: update?.group
+      ? `https://expo.dev/accounts/hassanimtiaz09/projects/peakpulse-mobile/updates/${update.group}`
+      : undefined,
+  };
+  writeFileSync("update-result.json", `${JSON.stringify(result, null, 2)}\n`);
+  console.log(JSON.stringify(result, null, 2));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Update published (runtime ${result.runtimeVersion}): [Open in Expo](${result.url})\n`);
+  }
 } else {
-  throw new Error("Expected request, link, build, inspect or wait");
+  throw new Error("Expected request, link, build, inspect, wait or update");
 }

@@ -1,0 +1,70 @@
+name: Android OTA update
+run-name: ${{ github.event.head_commit.message }}
+
+# Publishes the app's JavaScript as an EAS Update whenever app code is pushed.
+# Installed preview APKs pick it up on their next launch. Pushes that change
+# native code get a new fingerprint runtime version, so no installed APK takes
+# them; those need a new APK via android-preview.yml.
+on:
+  push:
+    branches: [claude/continue-fytnova]
+    paths-ignore:
+      - 'server/**'
+      - 'drizzle/**'
+      - '__tests__/**'
+      - 'tests/**'
+      - 'docs/**'
+      - 'deployment/**'
+      - '**/*.md'
+      - 'railway.json'
+      - '.github/android-preview-request.json'
+      - '.github/workflows/android-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ota-update
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: github.repository == 'HassanImtiaz09/FytNova'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EAS_NO_VCS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      # Same config step as the APK build, so the update's fingerprint is
+      # computed from the same app config as the installed APK's.
+      - name: Link Expo project
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node scripts/expo-android-preview.mjs link
+      - name: Publish update
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          UPDATE_MESSAGE: ${{ github.event.head_commit.message }}
+        run: node scripts/expo-android-preview.mjs update
+      - name: Save update result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: expo-android-update
+          path: update-result.json
+          if-no-files-found: ignore
+          retention-days: 7

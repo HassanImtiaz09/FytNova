@@ -51,6 +51,15 @@ const config: ExpoConfig = {
     },
   },
   version: "1.0.0",
+  // Over-the-air JS updates (EAS Update). The fingerprint runtime version
+  // changes whenever native code changes, so an update is only ever delivered
+  // to builds that can run it; native changes still need a new APK.
+  runtimeVersion: { policy: "fingerprint" },
+  updates: {
+    url: "https://u.expo.dev/0c09c8fb-93ec-40f4-91d5-a34d4c8e8d0b",
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0,
+  },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: env.scheme,

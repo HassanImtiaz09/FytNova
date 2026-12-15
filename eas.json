@@ -8,6 +8,7 @@
       "distribution": "internal",
       "developmentClient": false,
       "withoutCredentials": true,
+      "channel": "preview",
       "node": "22.16.0",
       "pnpm": "9.12.0",
       "android": {

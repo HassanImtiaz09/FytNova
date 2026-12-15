@@ -33,6 +33,7 @@ import { extractReferralCodeFromUrl, storePendingReferralCode } from "@/lib/refe
 import { FloatingAssistant } from "@/components/floating-assistant";
 import { AiLimitProvider } from "@/components/ai-limit-modal";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { useOtaUpdate } from "@/hooks/use-ota-update";
 import { scheduleAllAINotifications } from "@/lib/ai-notification-scheduler";
 import { evaluateAndScheduleSmartReminders } from "@/lib/smart-reminders";
 import { defineBackgroundHealthSyncTask, registerBackgroundHealthSync } from "@/lib/background-health-sync";
@@ -200,6 +201,8 @@ export default function RootLayout() {
 
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
   const [frame, setFrame] = useState<Rect>(initialFrame);
+
+  useOtaUpdate();
 
   // Initialize Manus runtime for cookie injection from parent container
   useEffect(() => {
