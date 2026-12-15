@@ -1,6 +1,6 @@
 {
-  "attempt": 24,
+  "attempt": 25,
   "mode": "build",
-  "profile": "android-development",
-  "purpose": "One-time development client (FytNova Dev) for live reload from Metro"
+  "profile": "android-preview",
+  "purpose": "One-time APK with over-the-air updates (preview channel)"
 }
