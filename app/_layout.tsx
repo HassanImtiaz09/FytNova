@@ -274,9 +274,6 @@ export default function RootLayout() {
   }, [fontsLoaded]);
 
 
-
-  if (!fontsLoaded) return null;
-
   // Ensure minimum 8px padding for top and bottom on mobile
   const providerInitialMetrics = useMemo(() => {
     const metrics = initialWindowMetrics ?? { insets: initialInsets, frame: initialFrame };
@@ -289,6 +286,10 @@ export default function RootLayout() {
       },
     };
   }, [initialInsets, initialFrame]);
+
+  // After every hook: returning before useMemo changed the hook count once
+  // fonts loaded, which React treats as an error.
+  if (!fontsLoaded) return null;
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
