@@ -1,7 +1,6 @@
 {
-  "attempt": 26,
-  "mode": "inspect",
-  "buildId": "589cfabd-77b0-42dc-80e3-5cef9ce07398",
+  "attempt": 27,
+  "mode": "build",
   "profile": "android-preview",
-  "purpose": "Read the runtime version and channel of the first over-the-air-ready APK"
+  "purpose": "Foundation APK: Lottie, Skia, Rive, Filament/expo-gl 3D and the Android companion widget"
 }

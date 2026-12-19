@@ -9,6 +9,14 @@ const config = getDefaultConfig(__dirname);
 // saves ~100 MB and prevents OOM kills in memory-constrained environments.
 config.maxWorkers = 2;
 
+// 3D models (.glb/.gltf) and Rive animations (.riv) are bundled as assets.
+config.resolver.assetExts = [
+  ...config.resolver.assetExts.filter((ext) => !["glb", "gltf", "riv"].includes(ext)),
+  "glb",
+  "gltf",
+  "riv",
+];
+
 // Exclude react-native-maps on web to avoid native-only module errors
 config.resolver = config.resolver || {};
 const originalResolveRequest = config.resolver.resolveRequest;

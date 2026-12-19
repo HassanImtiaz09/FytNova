@@ -124,6 +124,28 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    "expo-asset",
+    [
+      "react-native-android-widget",
+      {
+        widgets: [
+          {
+            // Companion home-screen widget. Its content is rendered from JS
+            // (widgets/), so later changes ship over the air.
+            name: "Companion",
+            label: "FytNova Companion",
+            description: "Your companion and your next session",
+            minWidth: "180dp",
+            minHeight: "110dp",
+            targetCellWidth: 3,
+            targetCellHeight: 2,
+            previewImage: "./assets/images/icon.png",
+            updatePeriodMillis: 1800000,
+            resizeMode: "horizontal|vertical",
+          },
+        ],
+      },
+    ],
     "expo-background-task",
     "react-native-health",
     "expo-health-connect",
