@@ -44,7 +44,6 @@ const COMMANDS: CommandItem[] = [
   { id: "gym-finder", label: "Gym Finder", description: "Find nearby gyms", icon: "location", route: "/gym-finder", keywords: ["gym", "finder", "nearby", "map"], category: "tool" },
   { id: "daily-checkin", label: "Daily Check-in", description: "Log your day", icon: "checkmark-circle", route: "/daily-checkin", keywords: ["daily", "checkin", "mood", "energy"], category: "action" },
   { id: "challenge", label: "Challenges", description: "Join fitness challenges", icon: "trophy", route: "/challenge", keywords: ["challenge", "competition", "leaderboard"], category: "navigate" },
-  { id: "social", label: "Social Feed", description: "Community feed", icon: "people", route: "/social-feed", keywords: ["social", "feed", "community", "friends"], category: "navigate" },
   { id: "subscription", label: "Subscription", description: "Manage your plan", icon: "card", route: "/subscription-plans", keywords: ["subscription", "plan", "upgrade", "billing", "premium"], category: "navigate" },
   { id: "achievements", label: "Achievements", description: "Your badges", icon: "ribbon", route: "/achievements", keywords: ["achievements", "badges", "rewards"], category: "navigate" },
   { id: "health", label: "Health Trends", description: "Health data overview", icon: "heart", route: "/health-trends", keywords: ["health", "trends", "heart", "steps"], category: "navigate" },

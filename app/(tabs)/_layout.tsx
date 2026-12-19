@@ -2,23 +2,24 @@ import { Tabs, useRouter } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "@/components/haptic-tab";
-import { Platform, View, StyleSheet } from "react-native";
+import { Platform, Pressable, View, StyleSheet } from "react-native";
 import { BlurView } from "expo-blur";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useEffect, useState } from "react";
 import { CommandPalette } from "@/components/command-palette";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 import { useGuestAuth } from "@/lib/guest-auth";
 import { useThemeContext } from "@/lib/theme-provider";
 import { UI } from "@/constants/ui-colors";
 
-// R4: Simplified 4-tab navigation — Home, Train, Nutrition, Profile
+// V5 navigation: Home, Train, Fuel, Progress, Companion. Profile and
+// settings open from the top-right button.
 const TAB_ICONS: Record<string, { icon: keyof typeof MaterialIcons.glyphMap; label: string }> = {
-  index: { icon: "dashboard", label: "Home" },
+  index: { icon: "home-filled", label: "Home" },
   plans: { icon: "fitness-center", label: "Train" },
-  meals: { icon: "restaurant", label: "Nutrition" },
-  profile: { icon: "person", label: "Profile" },
+  meals: { icon: "restaurant", label: "Fuel" },
+  progress: { icon: "insights", label: "Progress" },
+  companion: { icon: "egg", label: "Companion" },
 };
 
 function TabIcon({ route, focused }: { route: string; focused: boolean }) {
@@ -71,6 +72,7 @@ export default function TabLayout() {
   const tabBarHeight = 64 + bottomPadding;
 
   useAuthGuard();
+  const router = useRouter();
   const [cmdOpen, setCmdOpen] = useState(false);
 
   const borderTopColor = colorScheme === "dark" ? UI.border : "rgba(226,232,240,0.8)";
@@ -97,7 +99,7 @@ export default function TabLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: "DMSans_500Medium",
-          fontSize: 10,
+          fontSize: 10.5,
           letterSpacing: 0.3,
           marginTop: 0,
         },
@@ -105,21 +107,32 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="plans" options={{ title: "Train" }} />
-      <Tabs.Screen name="meals" options={{ title: "Nutrition" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="meals" options={{ title: "Fuel" }} />
+      <Tabs.Screen name="progress" options={{ title: "Progress" }} />
+      <Tabs.Screen name="companion" options={{ title: "Companion" }} />
       {/* Hidden tabs — still routable but not shown in tab bar */}
+      <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="scan" options={{ href: null }} />
       <Tabs.Screen name="ai-coach" options={{ href: null }} />
     </Tabs>
-    <View style={styles.fabWrap} pointerEvents="box-none">
-      <ThemeToggle />
-      <View style={{ height: 8 }} />
-      <View style={[styles.fab, {
-        backgroundColor: `${UI.gold}1F`,
-        borderColor: `${UI.gold}40`,
-      }]}>
-        <MaterialIcons name="search" size={22} color={UI.gold} onPress={() => setCmdOpen(true)} />
-      </View>
+    {/* Top-right actions. The theme switch lives in Profile. */}
+    <View style={[styles.fabWrap, { top: insets.top + 9 }]} pointerEvents="box-none">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Search"
+        onPress={() => setCmdOpen(true)}
+        style={[styles.fab, { backgroundColor: `${UI.gold}1F`, borderColor: `${UI.gold}40` }]}
+      >
+        <MaterialIcons name="search" size={21} color={UI.gold} />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Profile and settings"
+        onPress={() => router.push("/(tabs)/profile" as never)}
+        style={[styles.fab, { backgroundColor: `${UI.gold}1F`, borderColor: `${UI.gold}40` }]}
+      >
+        <MaterialIcons name="person" size={21} color={UI.gold} />
+      </Pressable>
     </View>
     </>
   );
@@ -128,9 +141,10 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   fabWrap: {
     position: "absolute",
-    top: Platform.OS === "ios" ? 58 : 36,
     right: 16,
     zIndex: 999,
+    flexDirection: "row",
+    gap: 8,
   },
   fab: {
     width: 38,

@@ -52,7 +52,6 @@ const INTENT_RULES: IntentRule[] = [
   { keywords: ["referral", "refer", "invite", "share app", "invite friend"], route: "/referral", label: "Referral Program", priority: 15 },
 
   // Social
-  { keywords: ["social", "feed", "community", "challenge", "challenges"], route: "/social-feed", label: "Social Feed", priority: 10 },
   { keywords: ["share", "share workout", "share streak", "instagram", "tiktok"], route: "/share-workout", label: "Share Workout", priority: 12 },
 
   // Dashboard

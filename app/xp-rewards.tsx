@@ -138,15 +138,8 @@ export default function XPRewardsScreen() {
             <MaterialIcons name="arrow-back" size={24} color={FG} />
           </Pressable>
           <Text style={styles.headerTitle}>XP Rewards</Text>
-          <Pressable
-            onPress={() => router.push("/xp-leaderboard" as any)}
-            style={({ pressed }) => [
-              styles.backButton,
-              pressed && { opacity: 0.6 },
-            ]}
-          >
-            <MaterialIcons name="leaderboard" size={22} color={UI.gold} />
-          </Pressable>
+          {/* Public leaderboard removed: FytNova has no public rankings. */}
+          <View style={styles.backButton} />
         </View>
 
         {/* ── Level Hero Card ── */}

@@ -13,9 +13,9 @@ describe("Reactive UI Colors", () => {
 
   it("should return dark colors when scheme is dark", () => {
     setUIColorScheme("dark");
-    expect(UI.bg).toBe("#0A0E14");
+    expect(UI.bg).toBe("#07090D");
     expect(UI.fg).toBe("#F1F5F9");
-    expect(UI.surface).toBe("#141A22");
+    expect(UI.surface).toBe("#11151C");
     expect(UI.gold).toBe("#F59E0B");
     expect(UI.muted).toBe("#94A3B8");
   });
@@ -31,13 +31,13 @@ describe("Reactive UI Colors", () => {
 
   it("should switch colors dynamically", () => {
     setUIColorScheme("dark");
-    expect(UI.bg).toBe("#0A0E14");
+    expect(UI.bg).toBe("#07090D");
 
     setUIColorScheme("light");
     expect(UI.bg).toBe("#FFF8F0");
 
     setUIColorScheme("dark");
-    expect(UI.bg).toBe("#0A0E14");
+    expect(UI.bg).toBe("#07090D");
   });
 
   it("SF should be an alias for UI", () => {

@@ -70,14 +70,11 @@ const CATEGORIES: TileCategory[] = [
     ],
   },
   {
-    title: "Social & Challenges",
-    icon: "people",
+    title: "Challenges",
+    icon: "bolt",
     tiles: [
-      { icon: "people", label: "Social Circle", route: "/social-circle", color: "#3B82F6", bgColor: "rgba(59,130,246,0.12)" },
-      { icon: "group", label: "Community", route: "/social-feed", color: "#8B5CF6", bgColor: "rgba(139,92,246,0.12)", feature: "social_feed", tier: "basic" },
       { icon: "bolt", label: "7-Day Challenge", route: "/challenge-onboarding", color: UI.gold, bgColor: UI.goldAlpha12, feature: "challenges", tier: "basic" },
       { icon: "sports-martial-arts", label: "Challenges", route: "/challenge", color: UI.red, bgColor: "rgba(239,68,68,0.12)" },
-      { icon: "groups", label: "Group Goals", route: "/group-goals", color: UI.teal, bgColor: "rgba(20,184,166,0.12)" },
       { icon: "card-giftcard", label: "Refer a Friend", route: "/referral", color: "#EC4899", bgColor: "rgba(236,72,153,0.12)" },
     ],
   },
