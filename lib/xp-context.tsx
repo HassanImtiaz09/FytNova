@@ -2,6 +2,7 @@
  * XP Context — Global state provider for the Micro-Reward System.
  * Wraps the XP engine and exposes award function + current state to all screens.
  */
+import { Platform } from "react-native";
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import {
   awardXP,
@@ -87,6 +88,19 @@ export function XPProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // Keep the Android home-screen widget's level and message current.
+  const totalXP = state?.data.totalXP;
+  useEffect(() => {
+    if (Platform.OS !== "android" || totalXP === undefined) return;
+    (async () => {
+      try {
+        const { requestWidgetUpdate } = await import("react-native-android-widget");
+        const { renderCompanionWidget } = await import("@/widgets/render-companion-widget");
+        await requestWidgetUpdate({ widgetName: "Companion", renderWidget: () => renderCompanionWidget() });
+      } catch {}
+    })();
+  }, [totalXP]);
 
   const showNextToast = useCallback(() => {
     if (toastQueue.current.length === 0) {
