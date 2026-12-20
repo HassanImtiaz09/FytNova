@@ -5,6 +5,7 @@ import { UI } from "@/constants/ui-colors";
 import { radius, space, withAlpha } from "@/design/tokens";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
+import { useThemeScheme } from "@/lib/theme-provider";
 
 export interface ListRowProps {
   icon: keyof typeof MaterialIcons.glyphMap;
@@ -16,6 +17,8 @@ export interface ListRowProps {
 
 /** Tappable row with a tinted icon tile, title, subtitle and chevron. */
 export function ListRow({ icon, title, subtitle, onPress, accent }: ListRowProps) {
+  "use no memo"; // colours come from a mutable palette, so skip compiler caching
+  useThemeScheme(); // re-render with the new palette when the theme changes
   const tint = accent ?? UI.gold;
   return (
     <PressableScale

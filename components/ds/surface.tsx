@@ -3,6 +3,7 @@ import { View, type ViewProps } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { UI } from "@/constants/ui-colors";
 import { elevation, radius, space, withAlpha } from "@/design/tokens";
+import { useThemeScheme } from "@/lib/theme-provider";
 
 export interface SurfaceProps extends ViewProps {
   /** `raised` (default) card, `inset` quieter panel, `accent` gold-tinted hero. */
@@ -12,6 +13,8 @@ export interface SurfaceProps extends ViewProps {
 
 /** The card/panel used across the app: hairline border, soft depth, rounded. */
 export function Surface({ tone = "raised", padding = "lg", style, children, ...rest }: SurfaceProps) {
+  "use no memo"; // colours come from a mutable palette, so skip compiler caching
+  useThemeScheme(); // re-render with the new palette when the theme changes
   const pad = padding === 0 ? 0 : space[padding];
   const base = {
     borderRadius: radius.lg,

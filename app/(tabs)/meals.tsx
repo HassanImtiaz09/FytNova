@@ -34,17 +34,13 @@ import { AdaptiveMealBanner } from "@/components/adaptive-meal-banner";
 import { extractMealsFromPlan, type MealForSwap, type SwapCandidate } from "@/lib/smart-meal-swap";
 import { SwapMealSheet } from "@/components/swap-meal-sheet";
 import { UI } from "@/constants/ui-colors";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PressableScale, ProgressBar, Surface, Text as DSText } from "@/components/ds";
+import { radius, space } from "@/design/tokens";
 
 // NanoBanana design tokens — Meals uses mint/teal accent
-const MBG = UI.bg;
-const MSURFACE = "#111827";
-const MSURFACE2 = UI.inactive;
-const MFG = UI.fg;
-const MMUTED = "#64748B";
-const MINT = UI.teal;
 const MINT_DIM = "rgba(20,184,166,0.10)";
 const MINT_BORDER = "rgba(20,184,166,0.25)";
-const MGOLD = UI.gold;
 
 // Meal Plan tab constants
 const MEAL_PLAN_GOALS = [
@@ -894,6 +890,7 @@ function getMealRecipes(diet: string): Record<string, DefaultRecipe> {
 
 function MealsScreenContent() {
   const router = useRouter();
+  const fuelInsets = useSafeAreaInsets();
   const { showLimitModal } = useAiLimit();
   const { isAuthenticated } = useAuth();
   const { isGuest } = useGuestAuth();
@@ -1959,7 +1956,7 @@ function MealsScreenContent() {
   }, [aiMealPlan, smartSwapSourceDayIdx, smartSwapSourceMealIdx, smartSwapSource]);
 
   const caloriePercent = Math.min(100, (totalCalories / calorieGoal) * 100);
-  const calorieColor = caloriePercent > 90 ? MMUTED : caloriePercent > 70 ? UI.gold2 : UI.gold3;
+  const calorieColor = caloriePercent > 90 ? UI.muted : caloriePercent > 70 ? UI.gold2 : UI.gold3;
 
   async function pickImage(useCamera: boolean) {
     try {
@@ -2149,14 +2146,39 @@ function MealsScreenContent() {
   }));
   const onMealScroll = useCallback((e: any) => { mealScrollY.value = e.nativeEvent.contentOffset.y; }, []);
 
+  const exportWeekPdf = async () => {
+                try {
+                  const history = await getHistoricalMeals(7);
+                  const today = new Date();
+                  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                  const days = [];
+                  for (let i = 6; i >= 0; i--) {
+                    const d = new Date(today);
+                    d.setDate(d.getDate() - i);
+                    const key = d.toISOString().split("T")[0];
+                    const dayMeals = history[key] ?? [];
+                    days.push({
+                      date: key,
+                      dayLabel: i === 0 ? "Today" : DAYS[d.getDay()] + " " + d.getDate(),
+                      meals: dayMeals,
+                      totalCalories: dayMeals.reduce((s: number, m: MealEntry) => s + (m.calories || 0), 0),
+                      totalProtein: dayMeals.reduce((s: number, m: MealEntry) => s + (m.protein || 0), 0),
+                      totalCarbs: dayMeals.reduce((s: number, m: MealEntry) => s + (m.carbs || 0), 0),
+                      totalFat: dayMeals.reduce((s: number, m: MealEntry) => s + (m.fat || 0), 0),
+                    });
+                  }
+                  await exportMealLogPdf({ days, calorieGoal, macroTargets });
+                } catch (e) { Alert.alert("Export Failed", "Could not generate meal log PDF."); }
+  };
+
   if (!canUse) {
     return (
-      <View style={{ flex: 1, backgroundColor: MBG }}>
+      <View style={{ flex: 1, backgroundColor: UI.bg }}>
         <ImageBackground source={{ uri: MEAL_BG }} style={{ flex: 1 }} resizeMode="cover">
           <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.78)", alignItems: "center", justifyContent: "center", padding: 32 }}>
             <MaterialIcons name="restaurant" size={48} color={UI.gold} style={{ marginBottom: 16 }} />
-            <Text style={{ color: MFG, fontFamily: "BebasNeue_400Regular", fontSize: 22, textAlign: "center", marginBottom: 8 }}>Meal Log</Text>
-            <Text style={{ color: MMUTED, fontSize: 14, textAlign: "center", lineHeight: 20 }}>Sign in or continue as guest to start tracking.</Text>
+            <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 22, textAlign: "center", marginBottom: 8 }}>Meal Log</Text>
+            <Text style={{ color: UI.muted, fontSize: 14, textAlign: "center", lineHeight: 20 }}>Sign in or continue as guest to start tracking.</Text>
           </View>
         </ImageBackground>
       </View>
@@ -2180,105 +2202,81 @@ function MealsScreenContent() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: MBG }}>
-      {/* Hero Header with Parallax */}
-      <View style={{ width: "100%", height: 140, overflow: "hidden" }}>
-        <ReAnimated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, height: 240 }, mealHeroImgStyle]}>
-          <ImageBackground source={{ uri: MEAL_BG }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-        </ReAnimated.View>
-        <ReAnimated.View style={[{ flex: 1, backgroundColor: "rgba(8,8,16,0.68)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }, mealHeroTxtStyle]}>
-          <View style={{ position: "absolute", top: 52, right: 20, flexDirection: "row", gap: 6 }}>
-            <TouchableOpacity
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: UI.goldAlpha12, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: UI.goldAlpha20 }}
-              onPress={async () => {
-                try {
-                  const history = await getHistoricalMeals(7);
-                  const today = new Date();
-                  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                  const days = [];
-                  for (let i = 6; i >= 0; i--) {
-                    const d = new Date(today);
-                    d.setDate(d.getDate() - i);
-                    const key = d.toISOString().split("T")[0];
-                    const dayMeals = history[key] ?? [];
-                    days.push({
-                      date: key,
-                      dayLabel: i === 0 ? "Today" : DAYS[d.getDay()] + " " + d.getDate(),
-                      meals: dayMeals,
-                      totalCalories: dayMeals.reduce((s: number, m: MealEntry) => s + (m.calories || 0), 0),
-                      totalProtein: dayMeals.reduce((s: number, m: MealEntry) => s + (m.protein || 0), 0),
-                      totalCarbs: dayMeals.reduce((s: number, m: MealEntry) => s + (m.carbs || 0), 0),
-                      totalFat: dayMeals.reduce((s: number, m: MealEntry) => s + (m.fat || 0), 0),
-                    });
-                  }
-                  await exportMealLogPdf({ days, calorieGoal, macroTargets });
-                } catch (e) { Alert.alert("Export Failed", "Could not generate meal log PDF."); }
-              }}
-            >
-              <MaterialIcons name="picture-as-pdf" size={14} color={UI.gold2} />
-              <Text style={{ color: UI.gold2, fontFamily: "DMSans_500Medium", fontSize: 11 }}>Export</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: UI.goldAlpha12, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: UI.goldAlpha20 }}
-              onPress={() => router.push("/user-guide" as any)}
-            >
-              <MaterialIcons name="help-outline" size={14} color={UI.gold2} />
-              <Text style={{ color: UI.gold2, fontFamily: "DMSans_500Medium", fontSize: 11 }}>Guide</Text>
-            </TouchableOpacity>
+    <View style={{ flex: 1, backgroundColor: UI.bg }}>
+      {/* Header: title, today's totals and sub-tabs */}
+      <View style={{ paddingTop: fuelInsets.top + space.sm, paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.md }}>
+        <View style={{ minHeight: 40, justifyContent: "center", paddingRight: 100 }}>
+          <DSText variant="title" accessibilityRole="header">Fuel</DSText>
+        </View>
+
+        <Surface padding="md">
+          <View style={{ gap: space.md }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: space.xs }}>
+                <DSText variant="metric">{Math.round(totalCalories).toLocaleString("en-GB")}</DSText>
+                <DSText variant="caption" tone="muted">/ {calorieGoal.toLocaleString("en-GB")} kcal</DSText>
+              </View>
+              <DSText variant="caption" tone="accent">{Math.round(caloriesRemaining).toLocaleString("en-GB")} left</DSText>
+            </View>
+            <ProgressBar progress={caloriePercent / 100} height={6} accessibilityLabel="Calories eaten today" />
+            <View style={{ flexDirection: "row", gap: space.md }}>
+              {[
+                { label: "Protein", value: totalProtein, goal: macroTargets.protein, color: UI.macroProtein },
+                { label: "Carbs", value: totalCarbs, goal: macroTargets.carbs, color: UI.macroCarbs },
+                { label: "Fat", value: totalFat, goal: macroTargets.fat, color: UI.macroFat },
+              ].map((m) => (
+                <View key={m.label} style={{ flex: 1, gap: 4 }}>
+                  <DSText variant="caption" tone="muted">
+                    {m.label} <DSText variant="caption">{Math.round(m.value)}{m.goal ? `/${m.goal}` : ""} g</DSText>
+                  </DSText>
+                  {m.goal > 0 && (
+                    <ProgressBar progress={Math.min(1, m.value / m.goal)} height={4} colors={[m.color, m.color]} accessibilityLabel={`${m.label} progress`} />
+                  )}
+                </View>
+              ))}
+            </View>
           </View>
-          <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>NUTRITION TRACKING</Text>
-          <Text style={{ color: MFG, fontFamily: "BebasNeue_400Regular", fontSize: 26, letterSpacing: -0.5 }}>Meals</Text>
-        </ReAnimated.View>
-      </View>
+        </Surface>
 
-      {/* Nutrition Hub Quick Link */}
-          <TouchableOpacity
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <PressableScale
             onPress={() => router.push("/nutrition-hub" as any)}
-            style={{
-              flexDirection: "row", alignItems: "center", justifyContent: "center",
-              backgroundColor: "rgba(20,184,166,0.12)", borderRadius: 12,
-              paddingVertical: 10, paddingHorizontal: 16, marginHorizontal: 0,
-              marginBottom: 12, borderWidth: 1, borderColor: "rgba(20,184,166,0.25)",
-            }}
+            accessibilityRole="button"
+            accessibilityLabel="Nutrition hub. All food tools in one place"
+            style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: UI.surface, borderWidth: 1, borderColor: UI.border }}
           >
-            <MaterialIcons name="grid-view" size={18} color={UI.teal} />
-            <Text style={{ color: UI.teal, fontFamily: "DMSans_600SemiBold", fontSize: 14, marginLeft: 8 }}>
-              Nutrition Hub
-            </Text>
-            <Text style={{ color: "#64748B", fontFamily: "DMSans_400Regular", fontSize: 12, marginLeft: 6 }}>
-              All food tools in one place
-            </Text>
-            <MaterialIcons name="chevron-right" size={16} color="#64748B" style={{ marginLeft: "auto" as any }} />
-          </TouchableOpacity>
-
-          {/* Daily Summary Card — compact */}
-      <View style={{ marginHorizontal: 16, marginTop: -16, backgroundColor: MSURFACE, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: UI.goldAlpha10, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, zIndex: 10 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase" }}>Today's Nutrition</Text>
-          <Text style={{ color: calorieColor, fontFamily: "DMSans_700Bold", fontSize: 11 }}>{Math.round(caloriesRemaining)} kcal left</Text>
-        </View>
-        <View style={{ height: 6, backgroundColor: UI.goldAlpha10, borderRadius: 3, marginBottom: 8, overflow: "hidden" }}>
-          <View style={{ height: 6, width: `${caloriePercent}%` as any, backgroundColor: calorieColor, borderRadius: 3 }} />
-        </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
-          <MacroStat label="Calories" value={Math.round(totalCalories)} unit="kcal" color={UI.gold2} goal={calorieGoal} />
-          <MacroStat label="Protein" value={Math.round(totalProtein)} unit="g" color="#3B82F6" goal={macroTargets.protein} />
-          <MacroStat label="Carbs" value={Math.round(totalCarbs)} unit="g" color={UI.gold3} goal={macroTargets.carbs} />
-          <MacroStat label="Fat" value={Math.round(totalFat)} unit="g" color={UI.gold2} goal={macroTargets.fat} />
-        </View>
-      </View>
-
-      {/* ── Tab Segmented Control ── */}
-      <View style={{ flexDirection: "row", marginHorizontal: 16, marginTop: 12, backgroundColor: MSURFACE, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-        {["Tracker", "Meal Plan", "Pantry"].map((tab, i) => (
-          <TouchableOpacity
-            key={tab}
-            style={{ flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: nutritionTab === i ? UI.gold : "transparent", alignItems: "center" }}
-            onPress={() => setNutritionTab(i)}
+            <MaterialIcons name="grid-view" size={16} color={UI.teal} />
+            <DSText variant="caption" style={{ color: UI.fg }}>Nutrition hub</DSText>
+          </PressableScale>
+          <PressableScale
+            onPress={exportWeekPdf}
+            accessibilityRole="button"
+            accessibilityLabel="Export the last 7 days as a PDF"
+            style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: UI.surface, borderWidth: 1, borderColor: UI.border }}
           >
-            <Text style={{ color: nutritionTab === i ? MBG : MMUTED, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{tab}</Text>
-          </TouchableOpacity>
-        ))}
+            <MaterialIcons name="picture-as-pdf" size={16} color={UI.gold} />
+            <DSText variant="caption" style={{ color: UI.fg }}>Export week</DSText>
+          </PressableScale>
+        </View>
+
+        {/* Sub-tabs */}
+        <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: UI.surface, borderRadius: radius.pill, padding: 3, borderWidth: 1, borderColor: UI.border }}>
+          {["Log", "Meal plan", "Pantry"].map((tab, i) => {
+            const selected = nutritionTab === i;
+            return (
+              <PressableScale
+                key={tab}
+                onPress={() => setNutritionTab(i)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={tab}
+                style={{ flex: 1, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: selected ? UI.gold : "transparent", alignItems: "center" }}
+              >
+                <DSText variant="caption" style={{ color: selected ? UI.bg : UI.muted }}>{tab}</DSText>
+              </PressableScale>
+            );
+          })}
+        </View>
       </View>
 
       {nutritionTab === 0 && (
@@ -2291,9 +2289,9 @@ function MealsScreenContent() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={MGOLD}
-            colors={[MGOLD]}
-            progressBackgroundColor={MSURFACE}
+            tintColor={UI.gold}
+            colors={[UI.gold]}
+            progressBackgroundColor={UI.surface}
           />
         }
       >
@@ -2317,19 +2315,19 @@ function MealsScreenContent() {
           }}
         />
         {/* ── Today's Log ── */}
-        <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 15, marginBottom: 10 }}>
+        <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 15, marginBottom: 10 }}>
           Today's Log {meals.length > 0 ? `(${meals.length})` : ""}
         </Text>
         {meals.length === 0 ? (
           <EmptyState {...EMPTY_STATES.mealLog} compact onCta={() => setShowLogDropdown(true)} />
         ) : (
           meals.map((meal) => (
-            <View key={meal.id} style={{ backgroundColor: MSURFACE, borderRadius: 14, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: UI.goldAlpha10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View key={meal.id} style={{ backgroundColor: UI.surface, borderRadius: 14, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: UI.goldAlpha10, flexDirection: "row", alignItems: "center", gap: 10 }}>
               {meal.photoUri ? (
-                <Image source={{ uri: meal.photoUri }} style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: MSURFACE }} resizeMode="cover" />
+                <Image source={{ uri: meal.photoUri }} style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: UI.surface }} resizeMode="cover" />
               ) : (
                 <View style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: UI.dim, alignItems: "center", justifyContent: "center" }}>
-                  <MaterialIcons name={MEAL_TYPE_ICONS[meal.mealType] ?? "restaurant"} size={22} color={MMUTED} />
+                  <MaterialIcons name={MEAL_TYPE_ICONS[meal.mealType] ?? "restaurant"} size={22} color={UI.muted} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
@@ -2338,9 +2336,9 @@ function MealsScreenContent() {
                     <Text style={{ color: UI.gold2, fontSize: 9, fontFamily: "DMSans_700Bold", textTransform: "capitalize" }}>{meal.mealType}</Text>
                   </View>
                 </View>
-                <Text style={{ color: MFG, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{meal.name}</Text>
+                <Text style={{ color: UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{meal.name}</Text>
                 {(meal.protein > 0 || meal.carbs > 0 || meal.fat > 0) && (
-                  <Text style={{ color: MMUTED, fontSize: 10, marginTop: 1 }}>
+                  <Text style={{ color: UI.muted, fontSize: 10, marginTop: 1 }}>
                     P:{Math.round(meal.protein)}g \u00b7 C:{Math.round(meal.carbs)}g \u00b7 F:{Math.round(meal.fat)}g
                   </Text>
                 )}
@@ -2360,7 +2358,7 @@ function MealsScreenContent() {
                     style={{ backgroundColor: "#EF444420", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 }}
                     onPress={() => removeMeal(meal.id)}
                   >
-                    <MaterialIcons name="close" size={14} color={MMUTED} />
+                    <MaterialIcons name="close" size={14} color={UI.muted} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -2374,13 +2372,13 @@ function MealsScreenContent() {
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: UI.gold, borderRadius: 14, paddingVertical: 12 }}
             onPress={() => setShowLogDropdown(!showLogDropdown)}
           >
-            <MaterialIcons name="add-circle-outline" size={20} color={MBG} />
-            <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Log a Meal</Text>
-            <MaterialIcons name={showLogDropdown ? "expand-less" : "expand-more"} size={20} color={MBG} />
+            <MaterialIcons name="add-circle-outline" size={20} color={UI.bg} />
+            <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Log a Meal</Text>
+            <MaterialIcons name={showLogDropdown ? "expand-less" : "expand-more"} size={20} color={UI.bg} />
           </TouchableOpacity>
 
           {showLogDropdown && (
-            <View style={{ marginTop: 6, backgroundColor: MSURFACE, borderRadius: 14, borderWidth: 1, borderColor: UI.borderGold, overflow: "hidden" }}>
+            <View style={{ marginTop: 6, backgroundColor: UI.surface, borderRadius: 14, borderWidth: 1, borderColor: UI.borderGold, overflow: "hidden" }}>
               {([
                 { key: "manual" as const, icon: "edit" as const, label: "Log Manually", desc: "Enter food name and macros" },
                 { key: "ai-scan" as const, icon: "photo-camera" as const, label: "AI Scan", desc: "Take a photo for AI calorie estimation" },
@@ -2402,10 +2400,10 @@ function MealsScreenContent() {
                     <MaterialIcons name={opt.icon} size={20} color={UI.gold} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{opt.label}</Text>
-                    <Text style={{ color: MMUTED, fontSize: 11, marginTop: 1 }}>{opt.desc}</Text>
+                    <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{opt.label}</Text>
+                    <Text style={{ color: UI.muted, fontSize: 11, marginTop: 1 }}>{opt.desc}</Text>
                   </View>
-                  <MaterialIcons name="chevron-right" size={20} color={MMUTED} />
+                  <MaterialIcons name="chevron-right" size={20} color={UI.muted} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -2414,11 +2412,11 @@ function MealsScreenContent() {
 
         {/* ── Manual Log Panel ── */}
         {logMethod === "manual" && (
-          <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+          <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <Text style={{ color: MFG, fontSize: 15, fontFamily: "DMSans_700Bold" }}>Manual Log</Text>
+              <Text style={{ color: UI.fg, fontSize: 15, fontFamily: "DMSans_700Bold" }}>Manual Log</Text>
               <TouchableOpacity onPress={() => setLogMethod(null)}>
-                <MaterialIcons name="close" size={20} color={MMUTED} />
+                <MaterialIcons name="close" size={20} color={UI.muted} />
               </TouchableOpacity>
             </View>
 
@@ -2430,8 +2428,8 @@ function MealsScreenContent() {
                   style={{ flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: "center", backgroundColor: mealType === t ? UI.gold : UI.goldAlpha6, borderWidth: 1, borderColor: mealType === t ? UI.gold : UI.goldAlpha10 }}
                   onPress={() => setMealType(t)}
                 >
-                  <MaterialIcons name={MEAL_TYPE_ICONS[t]} size={18} color={mealType === t ? MBG : MMUTED} />
-                  <Text style={{ color: mealType === t ? MBG : MMUTED, fontSize: 9, fontFamily: "DMSans_700Bold", marginTop: 2, textTransform: "capitalize" }}>{t}</Text>
+                  <MaterialIcons name={MEAL_TYPE_ICONS[t]} size={18} color={mealType === t ? UI.bg : UI.muted} />
+                  <Text style={{ color: mealType === t ? UI.bg : UI.muted, fontSize: 9, fontFamily: "DMSans_700Bold", marginTop: 2, textTransform: "capitalize" }}>{t}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -2445,14 +2443,14 @@ function MealsScreenContent() {
                   setShowAutoComplete(text.length >= 2 && favourites.some(f => f.name.toLowerCase().includes(text.toLowerCase())));
                 }}
                 placeholder={showCustomEntry ? "Food name (e.g. Grilled chicken breast)" : "What did you eat?"}
-                placeholderTextColor={MMUTED}
-                style={{ backgroundColor: MBG, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: MFG, fontSize: 14, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+                placeholderTextColor={UI.muted}
+                style={{ backgroundColor: UI.bg, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: UI.fg, fontSize: 14, borderWidth: 1, borderColor: UI.goldAlpha10 }}
                 returnKeyType={showCustomEntry ? "next" : "done"}
                 onSubmitEditing={showCustomEntry ? undefined : quickLogMeal}
               />
               {/* Autocomplete dropdown */}
               {showAutoComplete && autoCompleteMatches.length > 0 && (
-                <View style={{ position: "absolute", top: 48, left: 0, right: 0, backgroundColor: MSURFACE2, borderRadius: 10, borderWidth: 1, borderColor: UI.goldAlpha20, zIndex: 100, maxHeight: 200 }}>
+                <View style={{ position: "absolute", top: 48, left: 0, right: 0, backgroundColor: UI.inactive, borderRadius: 10, borderWidth: 1, borderColor: UI.goldAlpha20, zIndex: 100, maxHeight: 200 }}>
                   {autoCompleteMatches.map(fav => (
                     <TouchableOpacity
                       key={fav.id}
@@ -2470,8 +2468,8 @@ function MealsScreenContent() {
                     >
                       <MaterialIcons name="star" size={16} color={UI.gold} />
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{fav.name}</Text>
-                        <Text style={{ color: MMUTED, fontSize: 10 }}>{fav.calories} kcal {"\u2022"} P:{fav.protein}g C:{fav.carbs}g F:{fav.fat}g</Text>
+                        <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{fav.name}</Text>
+                        <Text style={{ color: UI.muted, fontSize: 10 }}>{fav.calories} kcal {"\u2022"} P:{fav.protein}g C:{fav.carbs}g F:{fav.fat}g</Text>
                       </View>
                     </TouchableOpacity>
                   ))}
@@ -2484,8 +2482,8 @@ function MealsScreenContent() {
               style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 8, marginBottom: showCustomEntry ? 8 : 0, alignSelf: "flex-start" }}
               onPress={() => setShowCustomEntry(!showCustomEntry)}
             >
-              <MaterialIcons name={showCustomEntry ? "edit-off" : "edit-note"} size={14} color={showCustomEntry ? UI.gold : MMUTED} />
-              <Text style={{ color: showCustomEntry ? UI.gold : MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold" }}>
+              <MaterialIcons name={showCustomEntry ? "edit-off" : "edit-note"} size={14} color={showCustomEntry ? UI.gold : UI.muted} />
+              <Text style={{ color: showCustomEntry ? UI.gold : UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold" }}>
                 {showCustomEntry ? "Hide nutrition fields" : "+ Add nutrition details"}
               </Text>
             </TouchableOpacity>
@@ -2496,14 +2494,14 @@ function MealsScreenContent() {
                   value={customServing}
                   onChangeText={setCustomServing}
                   placeholder="Serving size (e.g. 150g, 1 cup)"
-                  placeholderTextColor={MMUTED}
-                  style={{ backgroundColor: MBG, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: MFG, fontSize: 13, borderWidth: 1, borderColor: UI.dim }}
+                  placeholderTextColor={UI.muted}
+                  style={{ backgroundColor: UI.bg, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: UI.fg, fontSize: 13, borderWidth: 1, borderColor: UI.dim }}
                   returnKeyType="next"
                 />
                 <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: UI.goldAlpha6, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha12 }}>
                   <Text style={{ color: UI.gold, fontSize: 12, fontFamily: "DMSans_700Bold", width: 70 }}>Calories</Text>
-                  <TextInput value={customCalories} onChangeText={setCustomCalories} placeholder="0" placeholderTextColor={MMUTED} keyboardType="numeric" style={{ flex: 1, color: MFG, fontSize: 15, fontFamily: "DMSans_700Bold", paddingVertical: 0 }} returnKeyType="next" />
-                  <Text style={{ color: MMUTED, fontSize: 11 }}>kcal</Text>
+                  <TextInput value={customCalories} onChangeText={setCustomCalories} placeholder="0" placeholderTextColor={UI.muted} keyboardType="numeric" style={{ flex: 1, color: UI.fg, fontSize: 15, fontFamily: "DMSans_700Bold", paddingVertical: 0 }} returnKeyType="next" />
+                  <Text style={{ color: UI.muted, fontSize: 11 }}>kcal</Text>
                 </View>
                 <View style={{ flexDirection: "row", gap: 6 }}>
                   {[
@@ -2514,17 +2512,17 @@ function MealsScreenContent() {
                     <View key={m.label} style={{ flex: 1, backgroundColor: `${m.color}10`, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: `${m.color}20` }}>
                       <Text style={{ color: m.color, fontSize: 9, fontFamily: "DMSans_700Bold", marginBottom: 4 }}>{m.label}</Text>
                       <View style={{ flexDirection: "row", alignItems: "center" }}>
-                        <TextInput value={m.value} onChangeText={m.setter} placeholder="0" placeholderTextColor={MMUTED} keyboardType="numeric" style={{ flex: 1, color: MFG, fontSize: 14, fontFamily: "DMSans_700Bold", paddingVertical: 0 }} returnKeyType="next" />
+                        <TextInput value={m.value} onChangeText={m.setter} placeholder="0" placeholderTextColor={UI.muted} keyboardType="numeric" style={{ flex: 1, color: UI.fg, fontSize: 14, fontFamily: "DMSans_700Bold", paddingVertical: 0 }} returnKeyType="next" />
                         <Text style={{ color: m.color, fontSize: 10 }}>g</Text>
                       </View>
                     </View>
                   ))}
                 </View>
                 <TouchableOpacity style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }} onPress={() => setSaveToFavOnLog(!saveToFavOnLog)}>
-                  <View style={{ width: 20, height: 20, borderRadius: 4, borderWidth: 1.5, borderColor: saveToFavOnLog ? UI.gold : MMUTED, backgroundColor: saveToFavOnLog ? UI.gold : "transparent", alignItems: "center", justifyContent: "center" }}>
-                    {saveToFavOnLog && <MaterialIcons name="check" size={14} color={MFG} />}
+                  <View style={{ width: 20, height: 20, borderRadius: 4, borderWidth: 1.5, borderColor: saveToFavOnLog ? UI.gold : UI.muted, backgroundColor: saveToFavOnLog ? UI.gold : "transparent", alignItems: "center", justifyContent: "center" }}>
+                    {saveToFavOnLog && <MaterialIcons name="check" size={14} color={UI.fg} />}
                   </View>
-                  <Text style={{ color: MMUTED, fontSize: 12, fontFamily: "DMSans_700Bold" }}>Save to Favourites</Text>
+                  <Text style={{ color: UI.muted, fontSize: 12, fontFamily: "DMSans_700Bold" }}>Save to Favourites</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -2534,7 +2532,7 @@ function MealsScreenContent() {
               onPress={quickLogMeal}
               disabled={!mealName.trim()}
             >
-              <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>
+              <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>
                 {showCustomEntry ? "+ Log Custom Food" : "+ Log Meal"}
               </Text>
             </TouchableOpacity>
@@ -2543,11 +2541,11 @@ function MealsScreenContent() {
 
         {/* ── AI Scan Panel ── */}
         {logMethod === "ai-scan" && (
-          <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+          <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <Text style={{ color: MFG, fontSize: 15, fontFamily: "DMSans_700Bold" }}>AI Food Scanner</Text>
+              <Text style={{ color: UI.fg, fontSize: 15, fontFamily: "DMSans_700Bold" }}>AI Food Scanner</Text>
               <TouchableOpacity onPress={() => { setLogMethod(null); setSelectedImage(null); setSelectedBase64(null); setAnalysisResult(null); }}>
-                <MaterialIcons name="close" size={20} color={MMUTED} />
+                <MaterialIcons name="close" size={20} color={UI.muted} />
               </TouchableOpacity>
             </View>
 
@@ -2557,25 +2555,25 @@ function MealsScreenContent() {
 
             {selectedImage ? (
               <View style={{ marginBottom: 12 }}>
-                <Image source={{ uri: selectedImage }} style={{ width: "100%", height: 200, borderRadius: 14, backgroundColor: MSURFACE }} resizeMode="cover" />
+                <Image source={{ uri: selectedImage }} style={{ width: "100%", height: 200, borderRadius: 14, backgroundColor: UI.surface }} resizeMode="cover" />
                 <TouchableOpacity
                   style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(100,116,139,0.56)", borderRadius: 16, width: 28, height: 28, alignItems: "center", justifyContent: "center" }}
                   onPress={() => { setSelectedImage(null); setSelectedBase64(null); setAnalysisResult(null); }}
                 >
-                  <MaterialIcons name="close" size={16} color={MFG} />
+                  <MaterialIcons name="close" size={16} color={UI.fg} />
                 </TouchableOpacity>
               </View>
             ) : (
               <View style={{ flexDirection: "row", gap: 10, marginBottom: 12 }}>
                 <TouchableOpacity
-                  style={{ flex: 1, backgroundColor: MBG, borderRadius: 14, paddingVertical: 20, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10, gap: 6 }}
+                  style={{ flex: 1, backgroundColor: UI.bg, borderRadius: 14, paddingVertical: 20, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10, gap: 6 }}
                   onPress={() => pickImage(true)}
                 >
                   <MaterialIcons name="photo-camera" size={28} color={UI.gold} />
                   <Text style={{ color: UI.gold, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>Take Photo</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={{ flex: 1, backgroundColor: MBG, borderRadius: 14, paddingVertical: 20, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10, gap: 6 }}
+                  style={{ flex: 1, backgroundColor: UI.bg, borderRadius: 14, paddingVertical: 20, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10, gap: 6 }}
                   onPress={() => pickImage(false)}
                 >
                   <MaterialIcons name="photo-library" size={28} color={UI.gold} />
@@ -2592,13 +2590,13 @@ function MealsScreenContent() {
               >
                 {analyzing ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <ActivityIndicator color={MBG} size="small" />
-                    <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Analyzing food...</Text>
+                    <ActivityIndicator color={UI.bg} size="small" />
+                    <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Analyzing food...</Text>
                   </View>
                 ) : (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <MaterialIcons name="auto-awesome" size={18} color={MBG} />
-                    <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Estimate Calories with AI</Text>
+                    <MaterialIcons name="auto-awesome" size={18} color={UI.bg} />
+                    <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Estimate Calories with AI</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -2606,7 +2604,7 @@ function MealsScreenContent() {
 
             {analysisResult && (
               <View>
-                <View style={{ backgroundColor: MBG, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: "#22C55E30" }}>
+                <View style={{ backgroundColor: UI.bg, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: "#22C55E30" }}>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <MaterialIcons name="check-circle" size={16} color={UI.green} />
@@ -2639,7 +2637,7 @@ function MealsScreenContent() {
                     </View>
                   )}
                   {analysisResult.notes && (
-                    <Text style={{ color: MMUTED, fontSize: 12, marginBottom: 8, lineHeight: 18 }}>{String(analysisResult.notes)}</Text>
+                    <Text style={{ color: UI.muted, fontSize: 12, marginBottom: 8, lineHeight: 18 }}>{String(analysisResult.notes)}</Text>
                   )}
                   <View style={{ flexDirection: "row", justifyContent: "space-around", marginBottom: 10 }}>
                     <MacroStat label="Calories" value={Math.round((analysisResult.totalCalories ?? 0) * portionMultiplier)} unit="kcal" color={UI.gold2} />
@@ -2650,7 +2648,7 @@ function MealsScreenContent() {
                   {/* Portion Size Adjustment */}
                   <View style={{ backgroundColor: UI.goldAlpha6, borderRadius: 10, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                      <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase" }}>Portion Size</Text>
+                      <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase" }}>Portion Size</Text>
                       <Text style={{ color: UI.gold3, fontSize: 12, fontFamily: "DMSans_700Bold" }}>{portionMultiplier.toFixed(2)}x</Text>
                     </View>
                     <View style={{ height: 32, justifyContent: "center", marginBottom: 8 }}>
@@ -2675,17 +2673,17 @@ function MealsScreenContent() {
                           style={{ flex: 1, paddingVertical: 5, borderRadius: 8, alignItems: "center", backgroundColor: Math.abs(portionMultiplier - p.val) < 0.01 ? UI.gold : UI.dim, borderWidth: 1, borderColor: Math.abs(portionMultiplier - p.val) < 0.01 ? UI.gold : UI.goldAlpha12 }}
                           onPress={() => setPortionMultiplier(p.val)}
                         >
-                          <Text style={{ color: Math.abs(portionMultiplier - p.val) < 0.01 ? MBG : MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{p.label}</Text>
+                          <Text style={{ color: Math.abs(portionMultiplier - p.val) < 0.01 ? UI.bg : UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{p.label}</Text>
                         </TouchableOpacity>
                       ))}
                     </View>
                   </View>
                   {analysisResult.foods?.length > 0 && (
                     <View>
-                      <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", marginBottom: 6, textTransform: "uppercase" }}>Detected Foods</Text>
+                      <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold", marginBottom: 6, textTransform: "uppercase" }}>Detected Foods</Text>
                       {analysisResult.foods.map((food: any, i: number) => (
                         <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 4, borderBottomWidth: i < analysisResult.foods.length - 1 ? 1 : 0, borderBottomColor: UI.goldAlpha10 }}>
-                          <Text style={{ color: UI.gold, fontSize: 12 }}>{food.name} <Text style={{ color: MMUTED }}>({food.portion})</Text></Text>
+                          <Text style={{ color: UI.gold, fontSize: 12 }}>{food.name} <Text style={{ color: UI.muted }}>({food.portion})</Text></Text>
                           <Text style={{ color: UI.gold2, fontSize: 12, fontFamily: "DMSans_600SemiBold" }}>{food.calories} kcal</Text>
                         </View>
                       ))}
@@ -2708,8 +2706,8 @@ function MealsScreenContent() {
                       style={{ flex: 1, paddingVertical: 6, borderRadius: 8, alignItems: "center", backgroundColor: mealType === t ? UI.gold : UI.goldAlpha6, borderWidth: 1, borderColor: mealType === t ? UI.gold : UI.goldAlpha10 }}
                       onPress={() => setMealType(t)}
                     >
-                      <MaterialIcons name={MEAL_TYPE_ICONS[t]} size={16} color={mealType === t ? MBG : MMUTED} />
-                      <Text style={{ color: mealType === t ? MBG : MMUTED, fontSize: 8, fontFamily: "DMSans_700Bold", textTransform: "capitalize" }}>{t}</Text>
+                      <MaterialIcons name={MEAL_TYPE_ICONS[t]} size={16} color={mealType === t ? UI.bg : UI.muted} />
+                      <Text style={{ color: mealType === t ? UI.bg : UI.muted, fontSize: 8, fontFamily: "DMSans_700Bold", textTransform: "capitalize" }}>{t}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -2717,15 +2715,15 @@ function MealsScreenContent() {
                   value={mealName}
                   onChangeText={setMealName}
                   placeholder="Meal name (optional)"
-                  placeholderTextColor={MMUTED}
-                  style={{ backgroundColor: MBG, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: MFG, fontSize: 14, marginBottom: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+                  placeholderTextColor={UI.muted}
+                  style={{ backgroundColor: UI.bg, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, color: UI.fg, fontSize: 14, marginBottom: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
                   returnKeyType="done"
                 />
                 <TouchableOpacity
                   style={{ backgroundColor: UI.gold, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
                   onPress={logAnalyzedMeal}
                 >
-                  <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>+ Log This Meal</Text>
+                  <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>+ Log This Meal</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -2735,10 +2733,10 @@ function MealsScreenContent() {
         {/* ── Day Meal Tiles (Breakfast, Lunch, Dinner, Snack) ── */}
         <View style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Today's Meals</Text>
+            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Today's Meals</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               {meals.length > 0 && (
-                <Text style={{ color: MMUTED, fontSize: 11 }}>{meals.length} logged</Text>
+                <Text style={{ color: UI.muted, fontSize: 11 }}>{meals.length} logged</Text>
               )}
               <TouchableOpacity onPress={() => router.push("/meal-timeline")} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
                 <MaterialIcons name="photo-library" size={14} color={UI.gold} />
@@ -2760,7 +2758,7 @@ function MealsScreenContent() {
                       paddingHorizontal: 12,
                       paddingVertical: 6,
                       borderRadius: 10,
-                      backgroundColor: selectedDayIndex === i ? UI.gold : MSURFACE,
+                      backgroundColor: selectedDayIndex === i ? UI.gold : UI.surface,
                       borderWidth: 1,
                       borderColor: selectedDayIndex === i ? UI.gold : UI.goldAlpha10,
                       minWidth: 44,
@@ -2768,7 +2766,7 @@ function MealsScreenContent() {
                     }}
                     onPress={() => { setSelectedDayIndex(i); setSwappedMeals({}); }}
                   >
-                    <Text style={{ color: selectedDayIndex === i ? MBG : MMUTED, fontFamily: "DMSans_700Bold", fontSize: 11 }}>{shortLabel}</Text>
+                    <Text style={{ color: selectedDayIndex === i ? UI.bg : UI.muted, fontFamily: "DMSans_700Bold", fontSize: 11 }}>{shortLabel}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -2793,7 +2791,7 @@ function MealsScreenContent() {
               const loggedCals = logged.reduce((s, m) => s + m.calories, 0);
 
               return (
-                <View key={type} style={{ width: "48%" as any, backgroundColor: MSURFACE, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+                <View key={type} style={{ width: "48%" as any, backgroundColor: UI.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                   <Image source={{ uri: photo }} style={{ width: "100%", height: 80 }} resizeMode="cover" />
                   <View style={{ position: "absolute", top: 6, left: 6, backgroundColor: "rgba(0,0,0,0.65)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, flexDirection: "row", alignItems: "center", gap: 3 }}>
                     <MaterialIcons name={MEAL_TYPE_ICONS[type]} size={12} color={UI.gold3} />
@@ -2805,8 +2803,8 @@ function MealsScreenContent() {
                     </View>
                   )}
                   <View style={{ padding: 10 }}>
-                    <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 12 }} numberOfLines={1}>{recipe.title}</Text>
-                    <Text style={{ color: MMUTED, fontSize: 10, marginTop: 2 }}>{cals} kcal {"\u2022"} {prot}g protein</Text>
+                    <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 12 }} numberOfLines={1}>{recipe.title}</Text>
+                    <Text style={{ color: UI.muted, fontSize: 10, marginTop: 2 }}>{cals} kcal {"\u2022"} {prot}g protein</Text>
                     <View style={{ flexDirection: "row", gap: 4, marginTop: 8 }}>
                       <TouchableOpacity
                         style={{ flex: 1, backgroundColor: UI.gold, borderRadius: 8, paddingVertical: 6, alignItems: "center" }}
@@ -2815,7 +2813,7 @@ function MealsScreenContent() {
                           Alert.alert("\u2705 Logged!", `${recipe.title} added.`);
                         }}
                       >
-                        <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 10 }}>+ Log</Text>
+                        <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 10 }}>+ Log</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={{ flex: 1, backgroundColor: "rgba(234,88,12,0.15)", borderRadius: 8, paddingVertical: 6, alignItems: "center", borderWidth: 1, borderColor: "rgba(234,88,12,0.25)" }}
@@ -2836,9 +2834,9 @@ function MealsScreenContent() {
 
         {/* ── Inline Nutrition Chart (7-day) ── */}
         {chartData.length > 0 && (
-          <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+          <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Weekly Calories</Text>
+              <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Weekly Calories</Text>
               <TouchableOpacity onPress={() => router.push("/nutrition-charts" as any)}>
                 <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 11 }}>See Details</Text>
               </TouchableOpacity>
@@ -2854,10 +2852,10 @@ function MealsScreenContent() {
                 const overGoal = d.calories > calorieGoal;
                 return (
                   <G key={i}>
-                    <Rect x={x} y={95 - barH} width={24} height={barH} rx={4} fill={isToday ? UI.gold : overGoal ? MMUTED : UI.goldAlpha30} />
-                    <SvgText x={x + 12} y={98} fontSize={8} fill={MMUTED} textAnchor="middle" fontWeight="bold">{d.label}</SvgText>
+                    <Rect x={x} y={95 - barH} width={24} height={barH} rx={4} fill={isToday ? UI.gold : overGoal ? UI.muted : UI.goldAlpha30} />
+                    <SvgText x={x + 12} y={98} fontSize={8} fill={UI.muted} textAnchor="middle" fontWeight="bold">{d.label}</SvgText>
                     {d.calories > 0 && (
-                      <SvgText x={x + 12} y={90 - barH} fontSize={8} fill={isToday ? UI.gold3 : MMUTED} textAnchor="middle">{d.calories}</SvgText>
+                      <SvgText x={x + 12} y={90 - barH} fontSize={8} fill={isToday ? UI.gold3 : UI.muted} textAnchor="middle">{d.calories}</SvgText>
                     )}
                   </G>
                 );
@@ -2869,7 +2867,7 @@ function MealsScreenContent() {
         {/* ── Quick Add from Saved Foods ── */}
         {favourites.length > 0 && (
           <View style={{ marginBottom: 12 }}>
-            <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8 }}>QUICK ADD FROM SAVED FOODS</Text>
+            <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8 }}>QUICK ADD FROM SAVED FOODS</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {[...favourites].sort((a, b) => b.logCount - a.logCount).slice(0, 8).map(fav => (
                 <TouchableOpacity
@@ -2877,7 +2875,7 @@ function MealsScreenContent() {
                   style={{ backgroundColor: UI.dim, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: UI.borderGold, alignItems: "center", minWidth: 90 }}
                   onPress={() => logFromFavourite(fav)}
                 >
-                  <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 11 }} numberOfLines={1}>{fav.name}</Text>
+                  <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 11 }} numberOfLines={1}>{fav.name}</Text>
                   <Text style={{ color: UI.gold, fontSize: 9, marginTop: 2 }}>{fav.calories} kcal</Text>
                 </TouchableOpacity>
               ))}
@@ -2888,7 +2886,7 @@ function MealsScreenContent() {
         {/* ── Meal Gallery + Pantry + Favourites Links ── */}
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
           <TouchableOpacity
-            style={{ flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: MSURFACE, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+            style={{ flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: UI.surface, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
             onPress={() => router.push("/meal-photo-gallery" as any)}
           >
             <MaterialIcons name="photo-library" size={18} color={UI.gold} />
@@ -2902,7 +2900,7 @@ function MealsScreenContent() {
             <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 10 }}>My Pantry</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={{ flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: MSURFACE, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+            style={{ flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: UI.surface, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
             onPress={() => setShowFavourites(!showFavourites)}
           >
             <MaterialIcons name="star" size={18} color={UI.gold} />
@@ -2912,15 +2910,15 @@ function MealsScreenContent() {
 
         {/* ── Favourites Expanded ── */}
         {showFavourites && (
-          <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-            <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14, marginBottom: 10 }}>Saved Foods</Text>
+          <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14, marginBottom: 10 }}>Saved Foods</Text>
             {favourites.length === 0 ? (
-              <Text style={{ color: MMUTED, fontSize: 12, textAlign: "center", paddingVertical: 12 }}>No saved foods yet. Star a meal to save it.</Text>
+              <Text style={{ color: UI.muted, fontSize: 12, textAlign: "center", paddingVertical: 12 }}>No saved foods yet. Star a meal to save it.</Text>
             ) : (
               [...favourites].sort((a, b) => b.logCount - a.logCount).map(fav => (
                 <View key={fav.id} style={{ flexDirection: "row", alignItems: "center", backgroundColor: UI.goldAlpha5, borderRadius: 10, padding: 10, marginBottom: 6, borderWidth: 1, borderColor: UI.dim, gap: 10 }}>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 13 }} numberOfLines={1}>{fav.name}</Text>
+                    <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }} numberOfLines={1}>{fav.name}</Text>
                     <View style={{ flexDirection: "row", gap: 6, marginTop: 3 }}>
                       <Text style={{ color: UI.gold, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{fav.calories} kcal</Text>
                       <Text style={{ color: "#3B82F6", fontSize: 10 }}>P:{fav.protein}g</Text>
@@ -2932,8 +2930,8 @@ function MealsScreenContent() {
                     style={{ backgroundColor: UI.gold, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 4 }}
                     onPress={() => logFromFavourite(fav)}
                   >
-                    <MaterialIcons name="add" size={14} color={MBG} />
-                    <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Log</Text>
+                    <MaterialIcons name="add" size={14} color={UI.bg} />
+                    <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Log</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={{ padding: 4 }} onPress={() => {
                     Alert.alert("Remove?", `Remove ${fav.name}?`, [
@@ -2981,16 +2979,16 @@ function MealsScreenContent() {
               >
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <MaterialIcons name="shopping-cart" size={16} color={UI.gold} />
-                  <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Weekly Shopping List</Text>
+                  <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Weekly Shopping List</Text>
                   <View style={{ backgroundColor: UI.borderGold, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
                     <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 10 }}>{checkedCount}/{sortedIngredients.length}</Text>
                   </View>
                 </View>
-                <MaterialIcons name={showShoppingList ? "expand-less" : "expand-more"} size={20} color={MMUTED} />
+                <MaterialIcons name={showShoppingList ? "expand-less" : "expand-more"} size={20} color={UI.muted} />
               </TouchableOpacity>
 
               {showShoppingList && (
-                <View style={{ backgroundColor: MSURFACE, borderRadius: 14, borderWidth: 1, borderColor: UI.goldAlpha10, overflow: "hidden" }}>
+                <View style={{ backgroundColor: UI.surface, borderRadius: 14, borderWidth: 1, borderColor: UI.goldAlpha10, overflow: "hidden" }}>
                   <View style={{ height: 3, backgroundColor: UI.goldAlpha10 }}>
                     <View style={{ height: 3, backgroundColor: UI.gold, width: `${sortedIngredients.length > 0 ? (checkedCount / sortedIngredients.length) * 100 : 0}%` as any, borderRadius: 2 }} />
                   </View>
@@ -3013,7 +3011,7 @@ function MealsScreenContent() {
                         <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Check All</Text>
                       </TouchableOpacity>
                       <TouchableOpacity onPress={() => updateCheckedIngredients({})}>
-                        <Text style={{ color: MMUTED, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Clear</Text>
+                        <Text style={{ color: UI.muted, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Clear</Text>
                       </TouchableOpacity>
                     </View>
                     {sortedIngredients.map((item, idx) => {
@@ -3025,9 +3023,9 @@ function MealsScreenContent() {
                           onPress={() => updateCheckedIngredients(prev => ({ ...prev, [item.key]: !prev[item.key] }))}
                         >
                           <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: isChecked ? UI.gold : UI.borderGold2, backgroundColor: isChecked ? UI.gold : "transparent", alignItems: "center", justifyContent: "center" }}>
-                            {isChecked && <MaterialIcons name="check" size={12} color={MFG} />}
+                            {isChecked && <MaterialIcons name="check" size={12} color={UI.fg} />}
                           </View>
-                          <Text style={{ color: isChecked ? MMUTED : MFG, fontFamily: "DMSans_500Medium", fontSize: 13, textDecorationLine: isChecked ? "line-through" : "none", flex: 1 }}>{item.display}</Text>
+                          <Text style={{ color: isChecked ? UI.muted : UI.fg, fontFamily: "DMSans_500Medium", fontSize: 13, textDecorationLine: isChecked ? "line-through" : "none", flex: 1 }}>{item.display}</Text>
                         </TouchableOpacity>
                       );
                     })}
@@ -3047,9 +3045,9 @@ function MealsScreenContent() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={MGOLD}
-              colors={[MGOLD]}
-              progressBackgroundColor={MSURFACE}
+              tintColor={UI.gold}
+              colors={[UI.gold]}
+              progressBackgroundColor={UI.surface}
             />
           }
         >
@@ -3059,60 +3057,60 @@ function MealsScreenContent() {
               <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: UI.goldAlpha12, alignItems: "center", justifyContent: "center" }}>
                 <ActivityIndicator size="large" color={UI.gold} />
               </View>
-              <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 18, textAlign: "center" }}>Generating Your Meal Plan</Text>
-              <Text style={{ color: MMUTED, fontSize: 13, textAlign: "center", lineHeight: 20 }}>Creating a personalized 7-day meal plan based on your dietary preferences, fitness goals, and caloric targets...</Text>
+              <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 18, textAlign: "center" }}>Generating Your Meal Plan</Text>
+              <Text style={{ color: UI.muted, fontSize: 13, textAlign: "center", lineHeight: 20 }}>Creating a personalized 7-day meal plan based on your dietary preferences, fitness goals, and caloric targets...</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
-                  <View key={d} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 10, backgroundColor: MSURFACE, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-                    <Text style={{ color: MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{d}</Text>
+                  <View key={d} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 10, backgroundColor: UI.surface, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+                    <Text style={{ color: UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{d}</Text>
                   </View>
                 ))}
               </View>
             </View>
           ) : !aiMealPlan ? (
             <View style={{ marginTop: 20, gap: 16 }}>
-              <View style={{ backgroundColor: MSURFACE, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+              <View style={{ backgroundColor: UI.surface, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 }}>
                   <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: UI.goldAlpha12, alignItems: "center", justifyContent: "center" }}>
                     <MaterialIcons name="restaurant-menu" size={22} color={UI.gold} />
                   </View>
                   <View>
-                    <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 18 }}>AI Weekly Meal Plan</Text>
-                    <Text style={{ color: MMUTED, fontSize: 12 }}>Personalized 7-day meals</Text>
+                    <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 18 }}>AI Weekly Meal Plan</Text>
+                    <Text style={{ color: UI.muted, fontSize: 12 }}>Personalized 7-day meals</Text>
                   </View>
                 </View>
 
                 {/* Goal Selection */}
-                <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8, textTransform: "uppercase" }}>Your Goal</Text>
+                <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8, textTransform: "uppercase" }}>Your Goal</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                   {MEAL_PLAN_GOALS.map(g => (
-                    <TouchableOpacity key={g.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userGoal === g.key ? UI.gold : MSURFACE, borderWidth: 1, borderColor: userGoal === g.key ? UI.gold : UI.border }} onPress={() => setUserGoal(g.key)}>
-                      <MaterialIcons name={g.iconName as any} size={14} color={userGoal === g.key ? MBG : MMUTED} />
-                      <Text style={{ color: userGoal === g.key ? MBG : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{g.label}</Text>
+                    <TouchableOpacity key={g.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userGoal === g.key ? UI.gold : UI.surface, borderWidth: 1, borderColor: userGoal === g.key ? UI.gold : UI.border }} onPress={() => setUserGoal(g.key)}>
+                      <MaterialIcons name={g.iconName as any} size={14} color={userGoal === g.key ? UI.bg : UI.muted} />
+                      <Text style={{ color: userGoal === g.key ? UI.bg : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{g.label}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
 
                 {/* Dietary Preference */}
-                <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8, textTransform: "uppercase" }}>Dietary Preference</Text>
+                <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8, textTransform: "uppercase" }}>Dietary Preference</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                   {MEAL_PLAN_DIETARY_PREFS.map(d => (
-                    <TouchableOpacity key={d.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userDietaryPref === d.key ? UI.gold : MSURFACE, borderWidth: 1, borderColor: userDietaryPref === d.key ? UI.gold : UI.border }} onPress={() => setUserDietaryPref(d.key)}>
-                      <MaterialIcons name={d.iconName as any} size={14} color={userDietaryPref === d.key ? MBG : MMUTED} />
-                      <Text style={{ color: userDietaryPref === d.key ? MBG : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{d.label}</Text>
+                    <TouchableOpacity key={d.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userDietaryPref === d.key ? UI.gold : UI.surface, borderWidth: 1, borderColor: userDietaryPref === d.key ? UI.gold : UI.border }} onPress={() => setUserDietaryPref(d.key)}>
+                      <MaterialIcons name={d.iconName as any} size={14} color={userDietaryPref === d.key ? UI.bg : UI.muted} />
+                      <Text style={{ color: userDietaryPref === d.key ? UI.bg : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{d.label}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
 
                 {/* Cuisine Preferences (multi-select) */}
-                <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8, textTransform: "uppercase" }}>Cuisine Preferences <Text style={{ color: MMUTED, fontSize: 9, fontFamily: "DMSans_400Regular", textTransform: "none" }}>(select one or more)</Text></Text>
+                <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8, textTransform: "uppercase" }}>Cuisine Preferences <Text style={{ color: UI.muted, fontSize: 9, fontFamily: "DMSans_400Regular", textTransform: "none" }}>(select one or more)</Text></Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                   {CUISINE_OPTIONS.map(c => {
                     const sel = selectedCuisines.includes(c.key);
                     return (
-                      <TouchableOpacity key={c.key} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: sel ? UI.goldAlpha20 : MSURFACE, borderWidth: 1, borderColor: sel ? UI.gold : UI.border }} onPress={() => toggleCuisine(c.key)}>
-                        <MaterialIcons name={c.icon as any} size={13} color={sel ? UI.gold : MMUTED} />
-                        <Text style={{ color: sel ? UI.gold : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>{c.label}</Text>
+                      <TouchableOpacity key={c.key} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: sel ? UI.goldAlpha20 : UI.surface, borderWidth: 1, borderColor: sel ? UI.gold : UI.border }} onPress={() => toggleCuisine(c.key)}>
+                        <MaterialIcons name={c.icon as any} size={13} color={sel ? UI.gold : UI.muted} />
+                        <Text style={{ color: sel ? UI.gold : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>{c.label}</Text>
                         {sel && <MaterialIcons name="check" size={12} color={UI.gold} />}
                       </TouchableOpacity>
                     );
@@ -3121,25 +3119,25 @@ function MealsScreenContent() {
 
                 {/* Ramadan Toggle */}
                 <TouchableOpacity
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.borderGold : MSURFACE, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border, marginBottom: 20 }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.borderGold : UI.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border, marginBottom: 20 }}
                   onPress={() => setRamadanMode(!ramadanMode)}
                 >
                   <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: ramadanMode ? UI.goldAlpha20 : UI.dim, alignItems: "center", justifyContent: "center" }}>
-                    <MaterialIcons name="nightlight-round" size={18} color={ramadanMode ? UI.gold : MMUTED} />
+                    <MaterialIcons name="nightlight-round" size={18} color={ramadanMode ? UI.gold : UI.muted} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: ramadanMode ? UI.gold : MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Ramadan Mode</Text>
-                    <Text style={{ color: MMUTED, fontSize: 11 }}>Suhoor & Iftar meal timing</Text>
+                    <Text style={{ color: ramadanMode ? UI.gold : UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Ramadan Mode</Text>
+                    <Text style={{ color: UI.muted, fontSize: 11 }}>Suhoor & Iftar meal timing</Text>
                   </View>
                   <View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: ramadanMode ? UI.gold : "rgba(100,116,139,0.3)", justifyContent: "center", paddingHorizontal: 2 }}>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: MFG, alignSelf: ramadanMode ? "flex-end" : "flex-start" }} />
+                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: UI.fg, alignSelf: ramadanMode ? "flex-end" : "flex-start" }} />
                   </View>
                 </TouchableOpacity>
 
                 {/* Calorie Target Info */}
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 10, padding: 10, marginBottom: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)" }}>
                   <MaterialIcons name="local-fire-department" size={16} color="#3B82F6" />
-                  <Text style={{ color: MMUTED, fontSize: 12, flex: 1 }}>Daily target: <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold" }}>{dailyCalorieTarget} kcal</Text> (from your profile)</Text>
+                  <Text style={{ color: UI.muted, fontSize: 12, flex: 1 }}>Daily target: <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold" }}>{dailyCalorieTarget} kcal</Text> (from your profile)</Text>
                 </View>
 
                 {/* Two Generation Buttons */}
@@ -3153,8 +3151,8 @@ function MealsScreenContent() {
                     }}
                     disabled={regenerating}
                   >
-                    {regenerating && mealPlanMode === "generic" ? <ActivityIndicator color={MBG} /> : <MaterialIcons name="auto-awesome" size={18} color={MBG} />}
-                    <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Generate Meal Plan</Text>
+                    {regenerating && mealPlanMode === "generic" ? <ActivityIndicator color={UI.bg} /> : <MaterialIcons name="auto-awesome" size={18} color={UI.bg} />}
+                    <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Generate Meal Plan</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -3171,10 +3169,10 @@ function MealsScreenContent() {
                   >
                     {regenerating && mealPlanMode === "pantry" ? <ActivityIndicator color={UI.green} /> : <MaterialIcons name="kitchen" size={18} color={UI.green} />}
                     <Text style={{ color: UI.green, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Generate from Pantry</Text>
-                    {pantryItems.length > 0 && <Text style={{ color: MMUTED, fontSize: 11 }}>({pantryItems.length} items)</Text>}
+                    {pantryItems.length > 0 && <Text style={{ color: UI.muted, fontSize: 11 }}>({pantryItems.length} items)</Text>}
                   </TouchableOpacity>
                   {pantryItems.length === 0 && (
-                    <Text style={{ color: MMUTED, fontSize: 11, textAlign: "center" }}>Add items to your Pantry tab first to generate from pantry</Text>
+                    <Text style={{ color: UI.muted, fontSize: 11, textAlign: "center" }}>Add items to your Pantry tab first to generate from pantry</Text>
                   )}
                 </View>
               </View>
@@ -3182,10 +3180,10 @@ function MealsScreenContent() {
           ) : (
             <View style={{ marginTop: 12, gap: 12 }}>
               {/* Preferences Banner + Customize Toggle */}
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: MSURFACE, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
                   <MaterialIcons name="restaurant-menu" size={16} color={UI.gold} />
-                  <Text style={{ color: MFG, fontFamily: "DMSans_600SemiBold", fontSize: 13 }} numberOfLines={1}>{mealGoalLabel} {"\u00b7"} {dietLabel}{selectedCuisines.length > 0 ? ` \u00b7 ${selectedCuisines.length} cuisine${selectedCuisines.length > 1 ? "s" : ""}` : ""}{ramadanMode ? " \u00b7 Ramadan" : ""}</Text>
+                  <Text style={{ color: UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 13 }} numberOfLines={1}>{mealGoalLabel} {"\u00b7"} {dietLabel}{selectedCuisines.length > 0 ? ` \u00b7 ${selectedCuisines.length} cuisine${selectedCuisines.length > 1 ? "s" : ""}` : ""}{ramadanMode ? " \u00b7 Ramadan" : ""}</Text>
                 </View>
                 <TouchableOpacity onPress={() => setShowMealCustomize(!showMealCustomize)}>
                   <MaterialIcons name="tune" size={18} color={UI.gold} />
@@ -3194,32 +3192,32 @@ function MealsScreenContent() {
 
               {/* Customize Panel (collapsible) */}
               {showMealCustomize && (
-                <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.borderGold, gap: 12 }}>
-                  <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, textTransform: "uppercase" }}>Your Goal</Text>
+                <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.borderGold, gap: 12 }}>
+                  <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, textTransform: "uppercase" }}>Your Goal</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                     {MEAL_PLAN_GOALS.map(g => (
-                      <TouchableOpacity key={g.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userGoal === g.key ? UI.gold : MSURFACE, borderWidth: 1, borderColor: userGoal === g.key ? UI.gold : UI.border }} onPress={() => setUserGoal(g.key)}>
-                        <MaterialIcons name={g.iconName as any} size={14} color={userGoal === g.key ? MBG : MMUTED} />
-                        <Text style={{ color: userGoal === g.key ? MBG : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{g.label}</Text>
+                      <TouchableOpacity key={g.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userGoal === g.key ? UI.gold : UI.surface, borderWidth: 1, borderColor: userGoal === g.key ? UI.gold : UI.border }} onPress={() => setUserGoal(g.key)}>
+                        <MaterialIcons name={g.iconName as any} size={14} color={userGoal === g.key ? UI.bg : UI.muted} />
+                        <Text style={{ color: userGoal === g.key ? UI.bg : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{g.label}</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
-                  <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, textTransform: "uppercase" }}>Dietary Preference</Text>
+                  <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, textTransform: "uppercase" }}>Dietary Preference</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                     {MEAL_PLAN_DIETARY_PREFS.map(d => (
-                      <TouchableOpacity key={d.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userDietaryPref === d.key ? UI.gold : MSURFACE, borderWidth: 1, borderColor: userDietaryPref === d.key ? UI.gold : UI.border }} onPress={() => setUserDietaryPref(d.key)}>
-                        <MaterialIcons name={d.iconName as any} size={14} color={userDietaryPref === d.key ? MBG : MMUTED} />
-                        <Text style={{ color: userDietaryPref === d.key ? MBG : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{d.label}</Text>
+                      <TouchableOpacity key={d.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: userDietaryPref === d.key ? UI.gold : UI.surface, borderWidth: 1, borderColor: userDietaryPref === d.key ? UI.gold : UI.border }} onPress={() => setUserDietaryPref(d.key)}>
+                        <MaterialIcons name={d.iconName as any} size={14} color={userDietaryPref === d.key ? UI.bg : UI.muted} />
+                        <Text style={{ color: userDietaryPref === d.key ? UI.bg : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{d.label}</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
-                  <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, textTransform: "uppercase" }}>Cuisine Preferences</Text>
+                  <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, textTransform: "uppercase" }}>Cuisine Preferences</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     {CUISINE_OPTIONS.map(c => {
                       const sel = selectedCuisines.includes(c.key);
                       return (
                         <TouchableOpacity key={c.key} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: sel ? UI.goldAlpha20 : "transparent", borderWidth: 1, borderColor: sel ? UI.gold : UI.border }} onPress={() => toggleCuisine(c.key)}>
-                          <Text style={{ color: sel ? UI.gold : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{c.label}</Text>
+                          <Text style={{ color: sel ? UI.gold : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{c.label}</Text>
                           {sel && <MaterialIcons name="check" size={10} color={UI.gold} />}
                         </TouchableOpacity>
                       );
@@ -3229,10 +3227,10 @@ function MealsScreenContent() {
                     style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.borderGold : "transparent", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border }}
                     onPress={() => setRamadanMode(!ramadanMode)}
                   >
-                    <MaterialIcons name="nightlight-round" size={16} color={ramadanMode ? UI.gold : MMUTED} />
-                    <Text style={{ color: ramadanMode ? UI.gold : MFG, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Ramadan Mode</Text>
+                    <MaterialIcons name="nightlight-round" size={16} color={ramadanMode ? UI.gold : UI.muted} />
+                    <Text style={{ color: ramadanMode ? UI.gold : UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Ramadan Mode</Text>
                     <View style={{ marginLeft: "auto", width: 36, height: 20, borderRadius: 10, backgroundColor: ramadanMode ? UI.gold : "rgba(100,116,139,0.3)", justifyContent: "center", paddingHorizontal: 2 }}>
-                      <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: MFG, alignSelf: ramadanMode ? "flex-end" : "flex-start" }} />
+                      <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: UI.fg, alignSelf: ramadanMode ? "flex-end" : "flex-start" }} />
                     </View>
                   </TouchableOpacity>
                   {/* Regenerate Buttons in Customize Panel */}
@@ -3247,7 +3245,7 @@ function MealsScreenContent() {
                       }}
                       disabled={regenerating}
                     >
-                      {regenerating && mealPlanMode === "generic" ? <ActivityIndicator color={MBG} size="small" /> : <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Regenerate</Text>}
+                      {regenerating && mealPlanMode === "generic" ? <ActivityIndicator color={UI.bg} size="small" /> : <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Regenerate</Text>}
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={{ flex: 1, backgroundColor: "rgba(34,197,94,0.15)", borderRadius: 12, paddingVertical: 12, alignItems: "center", borderWidth: 1, borderColor: "rgba(34,197,94,0.30)", opacity: (regenerating || pantryItems.length === 0) ? 0.5 : 1 }}
@@ -3273,7 +3271,7 @@ function MealsScreenContent() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)" }}>
                   <ActivityIndicator size="small" color="#3B82F6" />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: MFG, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>Generating meal images... {imageGenProgress}%</Text>
+                    <Text style={{ color: UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>Generating meal images... {imageGenProgress}%</Text>
                     <View style={{ height: 3, backgroundColor: "rgba(59,130,246,0.15)", borderRadius: 2, marginTop: 4 }}>
                       <View style={{ height: 3, backgroundColor: "#3B82F6", borderRadius: 2, width: `${imageGenProgress}%` as any }} />
                     </View>
@@ -3306,17 +3304,17 @@ function MealsScreenContent() {
                     return (
                       <TouchableOpacity
                         key={dayName}
-                        style={{ flexDirection: "row", alignItems: "center", backgroundColor: isToday ? UI.goldAlpha6 : MSURFACE, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: isToday ? UI.borderGold2 : UI.slateAlpha40 }}
+                        style={{ flexDirection: "row", alignItems: "center", backgroundColor: isToday ? UI.goldAlpha6 : UI.surface, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: isToday ? UI.borderGold2 : UI.slateAlpha40 }}
                         onPress={() => { setSelectedWeekDay(idx); setShowCalendarOverview(false); }}
                       >
                         <View style={{ width: 44, alignItems: "center" }}>
-                          <Text style={{ color: isToday ? UI.gold : MFG, fontFamily: "DMSans_700Bold", fontSize: 12 }}>{WEEK_DAYS_SHORT[idx]}</Text>
+                          <Text style={{ color: isToday ? UI.gold : UI.fg, fontFamily: "DMSans_700Bold", fontSize: 12 }}>{WEEK_DAYS_SHORT[idx]}</Text>
                           {isToday && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: UI.gold, marginTop: 2 }} />}
                         </View>
                         <View style={{ flex: 1, marginLeft: 8 }}>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
                             <Text style={{ color: calColor, fontFamily: "SpaceMono_700Bold", fontSize: 13 }}>{Math.round(dayCals)} kcal</Text>
-                            <Text style={{ color: MMUTED, fontSize: 10 }}>{meals.length} meals</Text>
+                            <Text style={{ color: UI.muted, fontSize: 10 }}>{meals.length} meals</Text>
                           </View>
                           {/* Macro bar */}
                           <View style={{ flexDirection: "row", height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: UI.slateAlpha40 }}>
@@ -3342,7 +3340,7 @@ function MealsScreenContent() {
                             <Text style={{ color: UI.gold, fontSize: 9 }}>F: {Math.round(dayFat)}g</Text>
                           </View>
                         </View>
-                        <MaterialIcons name="chevron-right" size={16} color={MMUTED} />
+                        <MaterialIcons name="chevron-right" size={16} color={UI.muted} />
                       </TouchableOpacity>
                     );
                   })}
@@ -3350,15 +3348,15 @@ function MealsScreenContent() {
                   <View style={{ flexDirection: "row", justifyContent: "center", gap: 12, paddingTop: 4 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#3B82F6" }} />
-                      <Text style={{ color: MMUTED, fontSize: 9 }}>Protein</Text>
+                      <Text style={{ color: UI.muted, fontSize: 9 }}>Protein</Text>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: UI.gold3 }} />
-                      <Text style={{ color: MMUTED, fontSize: 9 }}>Carbs</Text>
+                      <Text style={{ color: UI.muted, fontSize: 9 }}>Carbs</Text>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: UI.gold }} />
-                      <Text style={{ color: MMUTED, fontSize: 9 }}>Fat</Text>
+                      <Text style={{ color: UI.muted, fontSize: 9 }}>Fat</Text>
                     </View>
                   </View>
                 </View>
@@ -3372,10 +3370,10 @@ function MealsScreenContent() {
                   return (
                     <TouchableOpacity
                       key={day}
-                      style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12, backgroundColor: isSelected ? UI.gold : MSURFACE, borderWidth: isToday && !isSelected ? 1.5 : 1, borderColor: isSelected ? UI.gold : isToday ? UI.goldAlpha50 : UI.slateAlpha40 }}
+                      style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12, backgroundColor: isSelected ? UI.gold : UI.surface, borderWidth: isToday && !isSelected ? 1.5 : 1, borderColor: isSelected ? UI.gold : isToday ? UI.goldAlpha50 : UI.slateAlpha40 }}
                       onPress={() => setSelectedWeekDay(idx)}
                     >
-                      <Text style={{ color: isSelected ? MBG : isToday ? UI.gold : MMUTED, fontFamily: "DMSans_700Bold", fontSize: 12 }}>{day}</Text>
+                      <Text style={{ color: isSelected ? UI.bg : isToday ? UI.gold : UI.muted, fontFamily: "DMSans_700Bold", fontSize: 12 }}>{day}</Text>
                       {isToday && !isSelected && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: UI.gold, marginTop: 2 }} />}
                     </TouchableOpacity>
                   );
@@ -3388,7 +3386,7 @@ function MealsScreenContent() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <MaterialIcons name="today" size={16} color={UI.gold} />
-                      <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 16 }}>{WEEK_DAYS_FULL[selectedWeekDay]}</Text>
+                      <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16 }}>{WEEK_DAYS_FULL[selectedWeekDay]}</Text>
                     </View>
                     <TouchableOpacity
                       style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: UI.goldAlpha10, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: UI.borderGold3 }}
@@ -3401,14 +3399,14 @@ function MealsScreenContent() {
                   </View>
                   {/* Per-day customization modal */}
                   {dayCustomizeModal && (
-                    <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha20, gap: 12 }}>
+                    <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha20, gap: 12 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                        <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Customize {WEEK_DAYS_FULL[selectedWeekDay]}</Text>
+                        <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Customize {WEEK_DAYS_FULL[selectedWeekDay]}</Text>
                         <TouchableOpacity onPress={() => { setDayCustomizeModal(false); setDayCustomizeTheme(""); }}>
-                          <MaterialIcons name="close" size={18} color={MMUTED} />
+                          <MaterialIcons name="close" size={18} color={UI.muted} />
                         </TouchableOpacity>
                       </View>
-                      <Text style={{ color: MMUTED, fontSize: 11 }}>Choose a theme to regenerate only this day's meals. The rest of your week stays unchanged.</Text>
+                      <Text style={{ color: UI.muted, fontSize: 11 }}>Choose a theme to regenerate only this day's meals. The rest of your week stays unchanged.</Text>
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                         {[
                           { key: "high-protein", label: "High Protein", icon: "fitness-center" },
@@ -3427,16 +3425,16 @@ function MealsScreenContent() {
                               style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: sel ? UI.goldAlpha20 : "transparent", borderWidth: 1, borderColor: sel ? UI.gold : UI.border }}
                               onPress={() => setDayCustomizeTheme(sel ? "" : t.key)}
                             >
-                              <MaterialIcons name={t.icon as any} size={12} color={sel ? UI.gold : MMUTED} />
-                              <Text style={{ color: sel ? UI.gold : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{t.label}</Text>
+                              <MaterialIcons name={t.icon as any} size={12} color={sel ? UI.gold : UI.muted} />
+                              <Text style={{ color: sel ? UI.gold : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{t.label}</Text>
                             </TouchableOpacity>
                           );
                         })}
                       </View>
                       <TextInput
-                        style={{ backgroundColor: MSURFACE2, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: MFG, fontFamily: "DMSans_400Regular", fontSize: 12, borderWidth: 1, borderColor: UI.borderGold }}
+                        style={{ backgroundColor: UI.inactive, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: UI.fg, fontFamily: "DMSans_400Regular", fontSize: 12, borderWidth: 1, borderColor: UI.borderGold }}
                         placeholder="Or type a custom theme (e.g., 'Italian night')..."
-                        placeholderTextColor={MMUTED}
+                        placeholderTextColor={UI.muted}
                         value={dayCustomizeTheme.startsWith("custom:") ? dayCustomizeTheme.slice(7) : (!["high-protein","low-carb","comfort-food","quick-meals","mediterranean","asian-fusion","budget-friendly","meal-prep"].includes(dayCustomizeTheme) && dayCustomizeTheme ? dayCustomizeTheme : "")}
                         onChangeText={(text) => setDayCustomizeTheme(text)}
                         returnKeyType="done"
@@ -3447,14 +3445,14 @@ function MealsScreenContent() {
                           onPress={() => { handleRegenerateDay(); }}
                           disabled={regeneratingDay}
                         >
-                          {regeneratingDay && !dayCustomizeTheme ? <ActivityIndicator color={MMUTED} size="small" /> : <Text style={{ color: MMUTED, fontFamily: "DMSans_700Bold", fontSize: 12 }}>Shuffle Day</Text>}
+                          {regeneratingDay && !dayCustomizeTheme ? <ActivityIndicator color={UI.muted} size="small" /> : <Text style={{ color: UI.muted, fontFamily: "DMSans_700Bold", fontSize: 12 }}>Shuffle Day</Text>}
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={{ flex: 1, backgroundColor: dayCustomizeTheme ? UI.gold : UI.goldAlpha30, borderRadius: 12, paddingVertical: 11, alignItems: "center", opacity: regeneratingDay ? 0.7 : 1 }}
                           onPress={() => { handleRegenerateDay(dayCustomizeTheme); }}
                           disabled={regeneratingDay || !dayCustomizeTheme}
                         >
-                          {regeneratingDay && dayCustomizeTheme ? <ActivityIndicator color={MBG} size="small" /> : <Text style={{ color: dayCustomizeTheme ? MBG : MMUTED, fontFamily: "DMSans_700Bold", fontSize: 12 }}>Apply Theme</Text>}
+                          {regeneratingDay && dayCustomizeTheme ? <ActivityIndicator color={UI.bg} size="small" /> : <Text style={{ color: dayCustomizeTheme ? UI.bg : UI.muted, fontFamily: "DMSans_700Bold", fontSize: 12 }}>Apply Theme</Text>}
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -3467,10 +3465,10 @@ function MealsScreenContent() {
                       { label: "Carbs", value: selectedDayDayCals.carbs, unit: "g", color: UI.gold3 },
                       { label: "Fat", value: selectedDayDayCals.fat, unit: "g", color: UI.gold2 },
                     ].map(m => (
-                      <View key={m.label} style={{ flex: 1, backgroundColor: MSURFACE, borderRadius: 10, padding: 8, alignItems: "center", borderWidth: 1, borderColor: m.color + "30" }}>
+                      <View key={m.label} style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 10, padding: 8, alignItems: "center", borderWidth: 1, borderColor: m.color + "30" }}>
                         <Text style={{ color: m.color, fontFamily: "SpaceMono_700Bold", fontSize: 14 }}>{Math.round(m.value)}</Text>
-                        <Text style={{ color: MMUTED, fontSize: 9, marginTop: 1 }}>{m.unit}</Text>
-                        <Text style={{ color: MMUTED, fontSize: 9, marginTop: 1 }}>{m.label}</Text>
+                        <Text style={{ color: UI.muted, fontSize: 9, marginTop: 1 }}>{m.unit}</Text>
+                        <Text style={{ color: UI.muted, fontSize: 9, marginTop: 1 }}>{m.label}</Text>
                       </View>
                     ))}
                   </View>
@@ -3478,7 +3476,7 @@ function MealsScreenContent() {
                   {dailyCalorieTarget > 0 && (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: Math.abs(selectedDayDayCals.calories - dailyCalorieTarget) < 100 ? "rgba(34,197,94,0.08)" : UI.dim, borderRadius: 8, padding: 8, borderWidth: 1, borderColor: Math.abs(selectedDayDayCals.calories - dailyCalorieTarget) < 100 ? "rgba(34,197,94,0.15)" : UI.borderGold }}>
                       <MaterialIcons name={Math.abs(selectedDayDayCals.calories - dailyCalorieTarget) < 100 ? "check-circle" : "info"} size={14} color={Math.abs(selectedDayDayCals.calories - dailyCalorieTarget) < 100 ? UI.green : UI.gold} />
-                      <Text style={{ color: MMUTED, fontSize: 11 }}>{Math.round(selectedDayDayCals.calories)} / {dailyCalorieTarget} kcal target ({selectedDayDayCals.calories >= dailyCalorieTarget ? "+" : ""}{Math.round(selectedDayDayCals.calories - dailyCalorieTarget)})</Text>
+                      <Text style={{ color: UI.muted, fontSize: 11 }}>{Math.round(selectedDayDayCals.calories)} / {dailyCalorieTarget} kcal target ({selectedDayDayCals.calories >= dailyCalorieTarget ? "+" : ""}{Math.round(selectedDayDayCals.calories - dailyCalorieTarget)})</Text>
                     </View>
                   )}
                   {/* Meal cards for selected day */}
@@ -3516,8 +3514,8 @@ function MealsScreenContent() {
                 </View>
               ) : (
                 <View style={{ alignItems: "center", paddingVertical: 30 }}>
-                  <MaterialIcons name="event-busy" size={36} color={MMUTED} />
-                  <Text style={{ color: MMUTED, fontSize: 13, marginTop: 8 }}>No meals planned for {WEEK_DAYS_FULL[selectedWeekDay]}</Text>
+                  <MaterialIcons name="event-busy" size={36} color={UI.muted} />
+                  <Text style={{ color: UI.muted, fontSize: 13, marginTop: 8 }}>No meals planned for {WEEK_DAYS_FULL[selectedWeekDay]}</Text>
                 </View>
               )}
 
@@ -3525,7 +3523,7 @@ function MealsScreenContent() {
               {Object.keys(pinnedMeals).length > 0 && (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(34,197,94,0.06)", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: "rgba(34,197,94,0.15)", marginTop: 8 }}>
                   <MaterialIcons name="push-pin" size={14} color={UI.green} />
-                  <Text style={{ color: MMUTED, fontSize: 11, flex: 1 }}>
+                  <Text style={{ color: UI.muted, fontSize: 11, flex: 1 }}>
                     <Text style={{ color: UI.green, fontFamily: "DMSans_700Bold" }}>{Object.keys(pinnedMeals).length}</Text> pinned meal{Object.keys(pinnedMeals).length > 1 ? "s" : ""} will be preserved when you regenerate.
                   </Text>
                 </View>
@@ -3590,12 +3588,12 @@ function MealsScreenContent() {
                 const totalItems = groceryCategories.reduce((s, c) => s + c.items.length, 0);
                 const checkedCount = Object.values(groceryChecked).filter(Boolean).length;
                 return (
-                  <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)", gap: 12, marginTop: 4 }}>
+                  <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)", gap: 12, marginTop: 4 }}>
                     {/* Header */}
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                         <MaterialIcons name="shopping-cart" size={18} color="#3B82F6" />
-                        <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Grocery List</Text>
+                        <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Grocery List</Text>
                         <View style={{ backgroundColor: "rgba(59,130,246,0.15)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
                           <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 10 }}>{checkedCount}/{totalItems}</Text>
                         </View>
@@ -3610,8 +3608,8 @@ function MealsScreenContent() {
                       <View key={cat.name} style={{ gap: 4 }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
                           <Text style={{ fontSize: 14 }}>{cat.icon}</Text>
-                          <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{cat.name}</Text>
-                          <Text style={{ color: MMUTED, fontSize: 10 }}>({cat.items.length})</Text>
+                          <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{cat.name}</Text>
+                          <Text style={{ color: UI.muted, fontSize: 10 }}>({cat.items.length})</Text>
                         </View>
                         {cat.items.map(item => {
                           const key = `${cat.name}:${item.name}`;
@@ -3622,10 +3620,10 @@ function MealsScreenContent() {
                               style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, backgroundColor: checked ? "rgba(34,197,94,0.06)" : "transparent" }}
                               onPress={() => setGroceryChecked(prev => ({ ...prev, [key]: !checked }))}
                             >
-                              <MaterialIcons name={checked ? "check-box" : "check-box-outline-blank"} size={18} color={checked ? UI.green : MMUTED} />
+                              <MaterialIcons name={checked ? "check-box" : "check-box-outline-blank"} size={18} color={checked ? UI.green : UI.muted} />
                               <View style={{ flex: 1 }}>
-                                <Text style={{ color: checked ? MMUTED : MFG, fontFamily: "DMSans_400Regular", fontSize: 13, textDecorationLine: checked ? "line-through" : "none" }}>{item.name}</Text>
-                                <Text style={{ color: MMUTED, fontSize: 9 }}>{item.days.length === 7 ? "All week" : item.days.join(", ")}</Text>
+                                <Text style={{ color: checked ? UI.muted : UI.fg, fontFamily: "DMSans_400Regular", fontSize: 13, textDecorationLine: checked ? "line-through" : "none" }}>{item.name}</Text>
+                                <Text style={{ color: UI.muted, fontSize: 9 }}>{item.days.length === 7 ? "All week" : item.days.join(", ")}</Text>
                               </View>
                             </TouchableOpacity>
                           );
@@ -3671,24 +3669,24 @@ function MealsScreenContent() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={MGOLD}
-              colors={[MGOLD]}
-              progressBackgroundColor={MSURFACE}
+              tintColor={UI.gold}
+              colors={[UI.gold]}
+              progressBackgroundColor={UI.surface}
             />
           }
         >
           {/* Pantry Stats */}
           <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
-            <View style={{ flex: 1, backgroundColor: MSURFACE, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-              <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold" }}>ITEMS</Text>
+            <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+              <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold" }}>ITEMS</Text>
               <Text style={{ color: UI.gold3, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>{pantryItems.length}</Text>
             </View>
-            <View style={{ flex: 1, backgroundColor: MSURFACE, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-              <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold" }}>CATEGORIES</Text>
+            <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+              <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold" }}>CATEGORIES</Text>
               <Text style={{ color: UI.gold3, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>{pantryNonEmptyCategories.length}</Text>
             </View>
-            <View style={{ flex: 1, backgroundColor: pantryExpiringItems.length > 0 ? "rgba(239,68,68,0.08)" : MSURFACE, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: pantryExpiringItems.length > 0 ? "rgba(239,68,68,0.20)" : UI.goldAlpha10 }}>
-              <Text style={{ color: pantryExpiringItems.length > 0 ? UI.red : MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold" }}>EXPIRING</Text>
+            <View style={{ flex: 1, backgroundColor: pantryExpiringItems.length > 0 ? "rgba(239,68,68,0.08)" : UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: pantryExpiringItems.length > 0 ? "rgba(239,68,68,0.20)" : UI.goldAlpha10 }}>
+              <Text style={{ color: pantryExpiringItems.length > 0 ? UI.red : UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold" }}>EXPIRING</Text>
               <Text style={{ color: pantryExpiringItems.length > 0 ? "#F87171" : UI.gold3, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>{pantryExpiringItems.length}</Text>
             </View>
           </View>
@@ -3723,7 +3721,7 @@ function MealsScreenContent() {
                     return (
                       <View key={idx} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(239,68,68,0.10)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
                         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: urgencyColor }} />
-                        <Text style={{ color: MFG, fontFamily: "DMSans_500Medium", fontSize: 12 }}>{item.name}</Text>
+                        <Text style={{ color: UI.fg, fontFamily: "DMSans_500Medium", fontSize: 12 }}>{item.name}</Text>
                         <Text style={{ color: urgencyColor, fontFamily: "DMSans_700Bold", fontSize: 10 }}>
                           {daysLeft <= 0 ? "Today!" : daysLeft === 1 ? "1d" : `${daysLeft}d`}
                         </Text>
@@ -3739,18 +3737,18 @@ function MealsScreenContent() {
                   {generatingExpiryMeals ? (
                     <View style={{ alignItems: "center", paddingVertical: 16 }}>
                       <ActivityIndicator color="#F87171" />
-                      <Text style={{ color: MMUTED, fontFamily: "DMSans_500Medium", fontSize: 12, marginTop: 8 }}>Finding meals to use expiring items...</Text>
+                      <Text style={{ color: UI.muted, fontFamily: "DMSans_500Medium", fontSize: 12, marginTop: 8 }}>Finding meals to use expiring items...</Text>
                     </View>
                   ) : expiryMealSuggestions.length > 0 ? (
                     <View style={{ gap: 10 }}>
-                      <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Suggested Meals to Use Expiring Items</Text>
+                      <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Suggested Meals to Use Expiring Items</Text>
                       {expiryMealSuggestions.slice(0, 3).map((meal: any, idx: number) => (
-                        <View key={idx} style={{ backgroundColor: MSURFACE, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-                          <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{meal.name}</Text>
+                        <View key={idx} style={{ backgroundColor: UI.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+                          <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{meal.name}</Text>
                           <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
                             <Text style={{ color: UI.gold2, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.calories ?? "~"} kcal</Text>
                             <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.protein ?? "~"}g protein</Text>
-                            {meal.prepTime && <Text style={{ color: MMUTED, fontFamily: "DMSans_500Medium", fontSize: 11 }}>{meal.prepTime}</Text>}
+                            {meal.prepTime && <Text style={{ color: UI.muted, fontFamily: "DMSans_500Medium", fontSize: 11 }}>{meal.prepTime}</Text>}
                           </View>
                           {meal.usesExpiring && (
                             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
@@ -3777,11 +3775,11 @@ function MealsScreenContent() {
                         </View>
                       ))}
                       <TouchableOpacity onPress={() => setShowExpiryMeals(false)} style={{ alignItems: "center", paddingVertical: 6 }}>
-                        <Text style={{ color: MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>Hide Suggestions</Text>
+                        <Text style={{ color: UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>Hide Suggestions</Text>
                       </TouchableOpacity>
                     </View>
                   ) : (
-                    <Text style={{ color: MMUTED, fontFamily: "DMSans_500Medium", fontSize: 12, textAlign: "center" }}>No suggestions available. Try adding more items to your pantry.</Text>
+                    <Text style={{ color: UI.muted, fontFamily: "DMSans_500Medium", fontSize: 12, textAlign: "center" }}>No suggestions available. Try adding more items to your pantry.</Text>
                   )}
                 </View>
               )}
@@ -3790,7 +3788,7 @@ function MealsScreenContent() {
 
           {/* Scan Options */}
           <View style={{ marginTop: 16, gap: 8 }}>
-            <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 16, marginBottom: 4 }}>Add to Pantry</Text>
+            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16, marginBottom: 4 }}>Add to Pantry</Text>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TouchableOpacity
                 onPress={() => router.push("/pantry" as any)}
@@ -3818,18 +3816,18 @@ function MealsScreenContent() {
 
           {/* Quick Add Common Items */}
           {pantryAddMode ? (
-            <View style={{ marginTop: 16, backgroundColor: MSURFACE, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+            <View style={{ marginTop: 16, backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Add Item</Text>
+                <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Add Item</Text>
                 <TouchableOpacity onPress={() => setPantryAddMode(false)}>
-                  <MaterialIcons name="close" size={20} color={MMUTED} />
+                  <MaterialIcons name="close" size={20} color={UI.muted} />
                 </TouchableOpacity>
               </View>
               <TextInput
                 value={newPantryItemName}
                 onChangeText={setNewPantryItemName}
                 placeholder="Item name (e.g. Chicken Breast)"
-                placeholderTextColor={MMUTED}
+                placeholderTextColor={UI.muted}
                 returnKeyType="done"
                 onSubmitEditing={() => {
                   if (newPantryItemName.trim()) {
@@ -3837,7 +3835,7 @@ function MealsScreenContent() {
                     setNewPantryItemName("");
                   }
                 }}
-                style={{ backgroundColor: MBG, borderRadius: 10, padding: 12, color: MFG, fontSize: 14, marginBottom: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+                style={{ backgroundColor: UI.bg, borderRadius: 10, padding: 12, color: UI.fg, fontSize: 14, marginBottom: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 10 }}>
                 {PANTRY_CATEGORIES.map(cat => (
@@ -3846,25 +3844,25 @@ function MealsScreenContent() {
                     onPress={() => setNewPantryItemCategory(cat)}
                     style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: newPantryItemCategory === cat ? UI.borderGold : UI.goldAlpha4, borderWidth: 1, borderColor: newPantryItemCategory === cat ? UI.goldAlpha30 : UI.dim }}
                   >
-                    <Text style={{ color: newPantryItemCategory === cat ? UI.gold : MMUTED, fontSize: 11, fontFamily: "DMSans_600SemiBold" }}>{cat}</Text>
+                    <Text style={{ color: newPantryItemCategory === cat ? UI.gold : UI.muted, fontSize: 11, fontFamily: "DMSans_600SemiBold" }}>{cat}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
               {/* Expiry date input */}
               <View style={{ marginBottom: 10 }}>
-                <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_600SemiBold", marginBottom: 4 }}>EXPIRY DATE (optional)</Text>
+                <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_600SemiBold", marginBottom: 4 }}>EXPIRY DATE (optional)</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <TextInput
                     value={newPantryItemExpiry}
                     onChangeText={setNewPantryItemExpiry}
                     placeholder="DD/MM/YYYY"
-                    placeholderTextColor={MMUTED}
+                    placeholderTextColor={UI.muted}
                     keyboardType="numbers-and-punctuation"
                     returnKeyType="done"
-                    style={{ flex: 1, backgroundColor: MBG, borderRadius: 10, padding: 12, color: MFG, fontSize: 14, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+                    style={{ flex: 1, backgroundColor: UI.bg, borderRadius: 10, padding: 12, color: UI.fg, fontSize: 14, borderWidth: 1, borderColor: UI.goldAlpha10 }}
                   />
                   <View style={{ backgroundColor: UI.goldAlpha6, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 }}>
-                    <Text style={{ color: MMUTED, fontSize: 10 }}>Default: {(() => { const SHELF: Record<string, number> = { "Proteins": 3, "Dairy": 7, "Grains & Carbs": 90, "Vegetables": 5, "Fruits": 5, "Condiments & Spices": 180, "Oils & Fats": 180, "Beverages": 30, "Other": 30 }; return SHELF[newPantryItemCategory] ?? 30; })()}d</Text>
+                    <Text style={{ color: UI.muted, fontSize: 10 }}>Default: {(() => { const SHELF: Record<string, number> = { "Proteins": 3, "Dairy": 7, "Grains & Carbs": 90, "Vegetables": 5, "Fruits": 5, "Condiments & Spices": 180, "Oils & Fats": 180, "Beverages": 30, "Other": 30 }; return SHELF[newPantryItemCategory] ?? 30; })()}d</Text>
                   </View>
                 </View>
               </View>
@@ -3878,10 +3876,10 @@ function MealsScreenContent() {
                 }}
                 style={{ backgroundColor: UI.gold, borderRadius: 10, paddingVertical: 10, alignItems: "center" }}
               >
-                <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Add to Pantry</Text>
+                <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Add to Pantry</Text>
               </TouchableOpacity>
               {/* Quick add suggestions */}
-              <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_600SemiBold", marginTop: 12, marginBottom: 6 }}>QUICK ADD</Text>
+              <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_600SemiBold", marginTop: 12, marginBottom: 6 }}>QUICK ADD</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {COMMON_PANTRY_ITEMS.filter(ci => !pantryItems.some(p => p.name.toLowerCase() === ci.name.toLowerCase())).slice(0, 12).map(ci => (
                   <TouchableOpacity
@@ -3898,7 +3896,7 @@ function MealsScreenContent() {
           ) : (
             <TouchableOpacity
               onPress={() => setPantryAddMode(true)}
-              style={{ marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: MSURFACE, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+              style={{ marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: UI.surface, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }}
             >
               <MaterialIcons name="add-circle-outline" size={18} color={UI.gold} />
               <Text style={{ color: UI.gold, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Add Items Manually</Text>
@@ -3909,7 +3907,7 @@ function MealsScreenContent() {
           {pantryItems.length > 0 && (
             <View style={{ marginTop: 16, gap: 10 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Current Inventory</Text>
+                <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Current Inventory</Text>
                 <TouchableOpacity onPress={() => router.push("/pantry" as any)}>
                   <Text style={{ color: UI.gold, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>View All</Text>
                 </TouchableOpacity>
@@ -3919,14 +3917,14 @@ function MealsScreenContent() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <MaterialIcons name={PANTRY_CATEGORY_ICONS[cat] as any} size={16} color={UI.gold} />
                     <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{cat}</Text>
-                    <Text style={{ color: MMUTED, fontSize: 11 }}>({pantryGrouped[cat]?.length})</Text>
+                    <Text style={{ color: UI.muted, fontSize: 11 }}>({pantryGrouped[cat]?.length})</Text>
                   </View>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingLeft: 22 }}>
                     {pantryGrouped[cat]?.map((item: PantryItem) => (
                       <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: UI.goldAlpha6, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: UI.dim }}>
-                        <Text style={{ color: MFG, fontSize: 12 }}>{item.name}</Text>
+                        <Text style={{ color: UI.fg, fontSize: 12 }}>{item.name}</Text>
                         <TouchableOpacity onPress={() => removePantryItem(item.id)}>
-                          <MaterialIcons name="close" size={14} color={MMUTED} />
+                          <MaterialIcons name="close" size={14} color={UI.muted} />
                         </TouchableOpacity>
                       </View>
                     ))}
@@ -3939,9 +3937,9 @@ function MealsScreenContent() {
           {/* Empty state */}
           {pantryItems.length === 0 && (
             <View style={{ marginTop: 32, alignItems: "center", gap: 12 }}>
-              <MaterialIcons name="kitchen" size={48} color={MMUTED} />
-              <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 18 }}>Your Pantry is Empty</Text>
-              <Text style={{ color: MMUTED, fontSize: 13, textAlign: "center", maxWidth: 280 }}>
+              <MaterialIcons name="kitchen" size={48} color={UI.muted} />
+              <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 18 }}>Your Pantry is Empty</Text>
+              <Text style={{ color: UI.muted, fontSize: 13, textAlign: "center", maxWidth: 280 }}>
                 Scan your pantry, a receipt, or barcodes to add items. Then generate a meal plan from what you have.
               </Text>
             </View>
@@ -3956,15 +3954,15 @@ function MealsScreenContent() {
                 style={{ backgroundColor: UI.gold, borderRadius: 14, paddingVertical: 14, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8, opacity: generatingPantryPlan ? 0.6 : 1 }}
               >
                 {generatingPantryPlan ? (
-                  <ActivityIndicator size="small" color={MBG} />
+                  <ActivityIndicator size="small" color={UI.bg} />
                 ) : (
-                  <MaterialIcons name="auto-awesome" size={20} color={MBG} />
+                  <MaterialIcons name="auto-awesome" size={20} color={UI.bg} />
                 )}
-                <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 15 }}>
+                <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>
                   {generatingPantryPlan ? "Generating Plan..." : "Generate Daily Plan from Pantry"}
                 </Text>
               </TouchableOpacity>
-              <Text style={{ color: MMUTED, fontSize: 11, textAlign: "center", marginTop: 6 }}>
+              <Text style={{ color: UI.muted, fontSize: 11, textAlign: "center", marginTop: 6 }}>
                 AI will create breakfast, lunch, dinner & snack using your pantry items
               </Text>
             </View>
@@ -3974,25 +3972,25 @@ function MealsScreenContent() {
           {pantryDailyPlan?.dailyPlan && (
             <View style={{ marginTop: 20, gap: 12 }}>
               {/* Plan Summary */}
-              <View style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-                <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 16, marginBottom: 10 }}>Daily Plan Summary</Text>
+              <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+                <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16, marginBottom: 10 }}>Daily Plan Summary</Text>
                 <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
                   <View style={{ alignItems: "center" }}>
                     <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 20 }}>{pantryDailyPlan.dailyPlan.totalCalories ?? 0}</Text>
-                    <Text style={{ color: MMUTED, fontSize: 10 }}>kcal</Text>
-                    <Text style={{ color: MMUTED, fontSize: 9 }}>/ {calorieGoal || 2000}</Text>
+                    <Text style={{ color: UI.muted, fontSize: 10 }}>kcal</Text>
+                    <Text style={{ color: UI.muted, fontSize: 9 }}>/ {calorieGoal || 2000}</Text>
                   </View>
                   <View style={{ alignItems: "center" }}>
                     <Text style={{ color: "#3B82F6", fontFamily: "BebasNeue_400Regular", fontSize: 20 }}>{pantryDailyPlan.dailyPlan.totalProtein ?? 0}g</Text>
-                    <Text style={{ color: MMUTED, fontSize: 10 }}>Protein</Text>
+                    <Text style={{ color: UI.muted, fontSize: 10 }}>Protein</Text>
                   </View>
                   <View style={{ alignItems: "center" }}>
                     <Text style={{ color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 20 }}>{pantryDailyPlan.dailyPlan.totalCarbs ?? 0}g</Text>
-                    <Text style={{ color: MMUTED, fontSize: 10 }}>Carbs</Text>
+                    <Text style={{ color: UI.muted, fontSize: 10 }}>Carbs</Text>
                   </View>
                   <View style={{ alignItems: "center" }}>
                     <Text style={{ color: UI.gold2, fontFamily: "BebasNeue_400Regular", fontSize: 20 }}>{pantryDailyPlan.dailyPlan.totalFat ?? 0}g</Text>
-                    <Text style={{ color: MMUTED, fontSize: 10 }}>Fat</Text>
+                    <Text style={{ color: UI.muted, fontSize: 10 }}>Fat</Text>
                   </View>
                 </View>
               </View>
@@ -4008,7 +4006,7 @@ function MealsScreenContent() {
                     <Text key={i} style={{ color: "#4ADE80", fontSize: 11, marginLeft: 18, lineHeight: 16 }}>{item}</Text>
                   ))}
                   {(pantryDailyPlan.dailyPlan.pantryItemsUsed ?? []).length === 0 && (
-                    <Text style={{ color: MMUTED, fontSize: 11, marginLeft: 18 }}>None</Text>
+                    <Text style={{ color: UI.muted, fontSize: 11, marginLeft: 18 }}>None</Text>
                   )}
                 </View>
                 <View style={{ flex: 1, backgroundColor: UI.dim, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: UI.borderGold }}>
@@ -4020,7 +4018,7 @@ function MealsScreenContent() {
                     <Text key={i} style={{ color: UI.gold3, fontSize: 11, marginLeft: 18, lineHeight: 16 }}>{item}</Text>
                   ))}
                   {(pantryDailyPlan.dailyPlan.additionalItemsNeeded ?? []).length === 0 && (
-                    <Text style={{ color: MMUTED, fontSize: 11, marginLeft: 18 }}>Nothing extra needed!</Text>
+                    <Text style={{ color: UI.muted, fontSize: 11, marginLeft: 18 }}>Nothing extra needed!</Text>
                   )}
                 </View>
               </View>
@@ -4034,21 +4032,21 @@ function MealsScreenContent() {
                     key={idx}
                     onPress={() => setExpandedPantryMeal(isExpanded ? null : idx)}
                     activeOpacity={0.8}
-                    style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: isExpanded ? UI.borderGold2 : UI.dim }}
+                    style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: isExpanded ? UI.borderGold2 : UI.dim }}
                   >
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                       <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" }}>
                         <MaterialIcons name={mealTypeIcon as any} size={20} color={UI.gold} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase", letterSpacing: 0.5 }}>{meal.mealType}</Text>
-                        <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{meal.name}</Text>
+                        <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase", letterSpacing: 0.5 }}>{meal.mealType}</Text>
+                        <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{meal.name}</Text>
                       </View>
                       <View style={{ alignItems: "flex-end" }}>
                         <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 18 }}>{meal.calories}</Text>
-                        <Text style={{ color: MMUTED, fontSize: 9 }}>kcal</Text>
+                        <Text style={{ color: UI.muted, fontSize: 9 }}>kcal</Text>
                       </View>
-                      <MaterialIcons name={isExpanded ? "expand-less" : "expand-more"} size={20} color={MMUTED} />
+                      <MaterialIcons name={isExpanded ? "expand-less" : "expand-more"} size={20} color={UI.muted} />
                     </View>
 
                     {/* Macro bar */}
@@ -4056,18 +4054,18 @@ function MealsScreenContent() {
                       <Text style={{ color: "#3B82F6", fontSize: 11 }}>P: {meal.protein}g</Text>
                       <Text style={{ color: UI.gold3, fontSize: 11 }}>C: {meal.carbs}g</Text>
                       <Text style={{ color: UI.gold2, fontSize: 11 }}>F: {meal.fat}g</Text>
-                      {meal.prepTime && <Text style={{ color: MMUTED, fontSize: 11 }}>{meal.prepTime}</Text>}
+                      {meal.prepTime && <Text style={{ color: UI.muted, fontSize: 11 }}>{meal.prepTime}</Text>}
                     </View>
 
                     {isExpanded && (
                       <View style={{ marginTop: 12, gap: 10 }}>
                         {meal.description && (
-                          <Text style={{ color: MMUTED, fontSize: 12, fontStyle: "italic" }}>{meal.description}</Text>
+                          <Text style={{ color: UI.muted, fontSize: 12, fontStyle: "italic" }}>{meal.description}</Text>
                         )}
                         {/* Ingredients with pantry/buy indicators */}
                         {meal.ingredients?.length > 0 && (
                           <View style={{ gap: 4 }}>
-                            <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>INGREDIENTS</Text>
+                            <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>INGREDIENTS</Text>
                             {(Array.isArray(meal.ingredients) ? meal.ingredients : []).map((ing: any, i: number) => (
                               <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                                 <MaterialIcons
@@ -4078,7 +4076,7 @@ function MealsScreenContent() {
                                 <Text style={{ color: ing.fromPantry ? "#4ADE80" : UI.gold3, fontSize: 12 }}>
                                   {ing.name}{ing.quantity ? ` — ${ing.quantity}` : ""}
                                 </Text>
-                                <Text style={{ color: MMUTED, fontSize: 10 }}>
+                                <Text style={{ color: UI.muted, fontSize: 10 }}>
                                   {ing.fromPantry ? "(pantry)" : "(buy)"}
                                 </Text>
                               </View>
@@ -4088,13 +4086,13 @@ function MealsScreenContent() {
                         {/* Instructions */}
                         {meal.instructions?.length > 0 && (
                           <View style={{ gap: 6 }}>
-                            <Text style={{ color: MMUTED, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>INSTRUCTIONS</Text>
+                            <Text style={{ color: UI.muted, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>INSTRUCTIONS</Text>
                             {(Array.isArray(meal.instructions) ? meal.instructions : []).map((step: string, i: number) => (
                               <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
                                 <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: UI.gold, alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>
-                                  <Text style={{ color: MBG, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{i + 1}</Text>
+                                  <Text style={{ color: UI.bg, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{i + 1}</Text>
                                 </View>
-                                <Text style={{ color: MFG, fontSize: 12, flex: 1, lineHeight: 18 }}>{step}</Text>
+                                <Text style={{ color: UI.fg, fontSize: 12, flex: 1, lineHeight: 18 }}>{step}</Text>
                               </View>
                             ))}
                           </View>
@@ -4141,7 +4139,7 @@ function MealsScreenContent() {
               <TouchableOpacity
                 onPress={handleGeneratePantryDailyPlan}
                 disabled={generatingPantryPlan}
-                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: MSURFACE, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10, marginTop: 4 }}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: UI.surface, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.goldAlpha10, marginTop: 4 }}
               >
                 <MaterialIcons name="refresh" size={16} color={UI.gold} />
                 <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{generatingPantryPlan ? "Regenerating..." : "Regenerate Plan"}</Text>
@@ -4159,7 +4157,7 @@ function MealsScreenContent() {
 
           {/* Pantry Shopping List */}
           {showPantryShoppingList && pantryShoppingList.length > 0 && (
-            <View style={{ marginTop: 16, backgroundColor: MSURFACE, borderRadius: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)", overflow: "hidden" }}>
+            <View style={{ marginTop: 16, backgroundColor: UI.surface, borderRadius: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)", overflow: "hidden" }}>
               <View style={{ height: 3, backgroundColor: "rgba(59,130,246,0.10)" }}>
                 <View style={{ height: 3, backgroundColor: "#3B82F6", width: `${(pantryShoppingList.filter(i => i.checked).length / pantryShoppingList.length) * 100}%` as any, borderRadius: 2 }} />
               </View>
@@ -4167,7 +4165,7 @@ function MealsScreenContent() {
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <MaterialIcons name="shopping-cart" size={16} color="#3B82F6" />
-                    <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Shopping List</Text>
+                    <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Shopping List</Text>
                     <View style={{ backgroundColor: "rgba(59,130,246,0.15)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
                       <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 10 }}>{pantryShoppingList.filter(i => i.checked).length}/{pantryShoppingList.length}</Text>
                     </View>
@@ -4180,7 +4178,7 @@ function MealsScreenContent() {
                       <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Clear Done</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => setShowPantryShoppingList(false)}>
-                      <Text style={{ color: MMUTED, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Hide</Text>
+                      <Text style={{ color: UI.muted, fontFamily: "DMSans_700Bold", fontSize: 10 }}>Hide</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -4191,11 +4189,11 @@ function MealsScreenContent() {
                     onPress={() => togglePantryShoppingItem(idx)}
                   >
                     <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: item.checked ? "#3B82F6" : "rgba(59,130,246,0.25)", backgroundColor: item.checked ? "#3B82F6" : "transparent", alignItems: "center", justifyContent: "center" }}>
-                      {item.checked && <MaterialIcons name="check" size={13} color={MFG} />}
+                      {item.checked && <MaterialIcons name="check" size={13} color={UI.fg} />}
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: item.checked ? MMUTED : MFG, fontFamily: "DMSans_500Medium", fontSize: 13, textDecorationLine: item.checked ? "line-through" : "none" }}>{item.name}</Text>
-                      {item.quantity && <Text style={{ color: MMUTED, fontFamily: "DMSans_500Medium", fontSize: 10 }}>{item.quantity}</Text>}
+                      <Text style={{ color: item.checked ? UI.muted : UI.fg, fontFamily: "DMSans_500Medium", fontSize: 13, textDecorationLine: item.checked ? "line-through" : "none" }}>{item.name}</Text>
+                      {item.quantity && <Text style={{ color: UI.muted, fontFamily: "DMSans_500Medium", fontSize: 10 }}>{item.quantity}</Text>}
                     </View>
                     <MaterialIcons name="add" size={16} color={UI.gold} style={{ opacity: item.checked ? 0 : 0.6 }} />
                   </TouchableOpacity>
@@ -4207,7 +4205,7 @@ function MealsScreenContent() {
           {/* Link to full pantry management */}
           <TouchableOpacity
             onPress={() => router.push("/pantry" as any)}
-            style={{ marginTop: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: MSURFACE, borderRadius: 14, paddingVertical: 14, borderWidth: 1, borderColor: UI.goldAlpha10 }}
+            style={{ marginTop: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: UI.surface, borderRadius: 14, paddingVertical: 14, borderWidth: 1, borderColor: UI.goldAlpha10 }}
           >
             <MaterialIcons name="kitchen" size={20} color={UI.gold} />
             <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Full Pantry Management</Text>
@@ -4219,13 +4217,13 @@ function MealsScreenContent() {
       {/* Meal Plan Swap Alternatives Modal */}
       {swapMealPlanModal && (
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(10,5,0,0.88)", justifyContent: "flex-end", zIndex: 999 }}>
-          <View style={{ backgroundColor: MBG, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingBottom: 40, maxHeight: "85%", borderWidth: 1, borderColor: UI.goldAlpha20 }}>
+          <View style={{ backgroundColor: UI.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingBottom: 40, maxHeight: "85%", borderWidth: 1, borderColor: UI.goldAlpha20 }}>
             <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: UI.borderGold2, alignSelf: "center", marginBottom: 16 }} />
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, marginBottom: 12 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: UI.gold, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1.5 }}>SMART SWAP</Text>
-                <Text style={{ color: MFG, fontSize: 20, fontFamily: "BebasNeue_400Regular", marginTop: 2 }}>Choose a Replacement</Text>
-                <Text style={{ color: MMUTED, fontSize: 11, marginTop: 2 }}>Replacing: {swapMealPlanModal.meal.name} {"\u00b7"} {swapMealPlanModal.meal.calories} kcal</Text>
+                <Text style={{ color: UI.fg, fontSize: 20, fontFamily: "BebasNeue_400Regular", marginTop: 2 }}>Choose a Replacement</Text>
+                <Text style={{ color: UI.muted, fontSize: 11, marginTop: 2 }}>Replacing: {swapMealPlanModal.meal.name} {"\u00b7"} {swapMealPlanModal.meal.calories} kcal</Text>
               </View>
               <TouchableOpacity
                 style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" }}
@@ -4239,7 +4237,7 @@ function MealsScreenContent() {
               <View style={{ alignItems: "center", paddingVertical: 40, gap: 12 }}>
                 <ActivityIndicator size="large" color={UI.gold} />
                 <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Finding 3 alternatives...</Text>
-                <Text style={{ color: MMUTED, fontSize: 11 }}>Based on your preferences and macro targets</Text>
+                <Text style={{ color: UI.muted, fontSize: 11 }}>Based on your preferences and macro targets</Text>
               </View>
             )}
 
@@ -4248,7 +4246,7 @@ function MealsScreenContent() {
                 <MaterialIcons name="error-outline" size={36} color={UI.red2} />
                 <Text style={{ color: UI.red2, fontFamily: "DMSans_700Bold", fontSize: 14, textAlign: "center" }}>Could not generate alternatives</Text>
                 <TouchableOpacity style={{ backgroundColor: UI.gold, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10 }} onPress={() => setSwapMealPlanModal(null)}>
-                  <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Close</Text>
+                  <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Close</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -4260,11 +4258,11 @@ function MealsScreenContent() {
                 contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingBottom: 10 }}
                 showsVerticalScrollIndicator={false}
                 ListHeaderComponent={
-                  <Text style={{ color: MMUTED, fontSize: 11, marginBottom: 4 }}>Tap a meal to swap it in. Alternatives match your calorie and macro targets.</Text>
+                  <Text style={{ color: UI.muted, fontSize: 11, marginBottom: 4 }}>Tap a meal to swap it in. Alternatives match your calorie and macro targets.</Text>
                 }
                 renderItem={({ item, index }) => (
                   <TouchableOpacity
-                    style={{ backgroundColor: MSURFACE, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: UI.borderGold, gap: 8 }}
+                    style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: UI.borderGold, gap: 8 }}
                     onPress={() => applyMealPlanSwap(item)}
                   >
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -4272,8 +4270,8 @@ function MealsScreenContent() {
                         <Text style={{ fontSize: 20 }}>{["\ud83c\udf73", "\ud83e\udd57", "\ud83c\udf72"][index] ?? "\ud83c\udf7d\ufe0f"}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 14 }} numberOfLines={1}>{item.name}</Text>
-                        {item.description && <Text style={{ color: MMUTED, fontSize: 11, marginTop: 2 }} numberOfLines={2}>{item.description}</Text>}
+                        <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }} numberOfLines={1}>{item.name}</Text>
+                        {item.description && <Text style={{ color: UI.muted, fontSize: 11, marginTop: 2 }} numberOfLines={2}>{item.description}</Text>}
                       </View>
                       <MaterialIcons name="swap-horiz" size={20} color={UI.gold} />
                     </View>
@@ -4293,8 +4291,8 @@ function MealsScreenContent() {
                     </View>
                     {item.prepTime && (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                        <MaterialIcons name="timer" size={12} color={MMUTED} />
-                        <Text style={{ color: MMUTED, fontSize: 11 }}>{item.prepTime}</Text>
+                        <MaterialIcons name="timer" size={12} color={UI.muted} />
+                        <Text style={{ color: UI.muted, fontSize: 11 }}>{item.prepTime}</Text>
                       </View>
                     )}
                   </TouchableOpacity>
@@ -4350,9 +4348,9 @@ function MacroStat({ label, value, unit, color, goal }: { label: string; value: 
   return (
     <View style={{ alignItems: "center" }}>
       <Text style={{ color, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>{Math.round(value)}</Text>
-      <Text style={{ color: MMUTED, fontSize: 9, marginTop: 1 }}>{unit}</Text>
-      <Text style={{ color: MMUTED, fontSize: 9 }}>{label}</Text>
-      {goal !== undefined && goal > 0 && <Text style={{ color: MMUTED, fontSize: 8 }}>/ {goal}</Text>}
+      <Text style={{ color: UI.muted, fontSize: 9, marginTop: 1 }}>{unit}</Text>
+      <Text style={{ color: UI.muted, fontSize: 9 }}>{label}</Text>
+      {goal !== undefined && goal > 0 && <Text style={{ color: UI.muted, fontSize: 8 }}>/ {goal}</Text>}
     </View>
   );
 }
@@ -4386,16 +4384,16 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
 
   return (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(10,5,0,0.88)", justifyContent: "flex-end", zIndex: 999 }}>
-      <View style={{ backgroundColor: MBG, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingBottom: 40, maxHeight: "90%", borderWidth: 1, borderColor: UI.goldAlpha20 }}>
+      <View style={{ backgroundColor: UI.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20, paddingBottom: 40, maxHeight: "90%", borderWidth: 1, borderColor: UI.goldAlpha20 }}>
         <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: UI.borderGold2, alignSelf: "center", marginBottom: 16 }} />
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, marginBottom: 6 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: UI.gold, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1.5 }}>AI MEAL SWAP</Text>
-            <Text style={{ color: MFG, fontSize: 20, fontFamily: "BebasNeue_400Regular", marginTop: 2 }}>
+            <Text style={{ color: UI.fg, fontSize: 20, fontFamily: "BebasNeue_400Regular", marginTop: 2 }}>
               Swap {mealType.charAt(0).toUpperCase() + mealType.slice(1)}
             </Text>
             {mealData && (
-              <Text style={{ color: MMUTED, fontSize: 11, marginTop: 2 }}>Replacing: {mealData.name} {"\u00b7"} {mealData.calories} kcal</Text>
+              <Text style={{ color: UI.muted, fontSize: 11, marginTop: 2 }}>Replacing: {mealData.name} {"\u00b7"} {mealData.calories} kcal</Text>
             )}
           </View>
           <TouchableOpacity
@@ -4418,7 +4416,7 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
             <MaterialIcons name="error-outline" size={36} color={UI.red2} />
             <Text style={{ color: UI.red2, fontFamily: "DMSans_700Bold", fontSize: 15, textAlign: "center" }}>{error}</Text>
             <TouchableOpacity style={{ backgroundColor: UI.gold, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10 }} onPress={onClose}>
-              <Text style={{ color: MBG, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Close</Text>
+              <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Close</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -4429,8 +4427,8 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
               <MaterialIcons name="arrow-back" size={16} color={UI.gold} />
               <Text style={{ color: UI.gold, fontFamily: "DMSans_500Medium", fontSize: 13 }}>Back to alternatives</Text>
             </TouchableOpacity>
-            <Text style={{ color: MFG, fontFamily: "BebasNeue_400Regular", fontSize: 20, marginBottom: 4 }}>{selectedItem.name}</Text>
-            <Text style={{ color: MMUTED, fontSize: 13, lineHeight: 20, marginBottom: 12 }}>{selectedItem.description}</Text>
+            <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 20, marginBottom: 4 }}>{selectedItem.name}</Text>
+            <Text style={{ color: UI.muted, fontSize: 13, lineHeight: 20, marginBottom: 12 }}>{selectedItem.description}</Text>
             <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
               {[
                 { label: "Calories", value: `${selectedItem.calories} kcal`, color: UI.gold2 },
@@ -4438,9 +4436,9 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
                 { label: "Carbs", value: `${selectedItem.carbs}g`, color: UI.gold3 },
                 { label: "Fat", value: `${selectedItem.fat}g`, color: UI.orange2 },
               ].map(m => (
-                <View key={m.label} style={{ flex: 1, backgroundColor: MSURFACE, borderRadius: 10, padding: 8, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha12 }}>
+                <View key={m.label} style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 10, padding: 8, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha12 }}>
                   <Text style={{ color: m.color, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{m.value}</Text>
-                  <Text style={{ color: MMUTED, fontSize: 10, marginTop: 2 }}>{m.label}</Text>
+                  <Text style={{ color: UI.muted, fontSize: 10, marginTop: 2 }}>{m.label}</Text>
                 </View>
               ))}
             </View>
@@ -4448,7 +4446,7 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
             {(selectedItem.ingredients ?? []).map((ing: string, i: number) => (
               <View key={i} style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
                 <Text style={{ color: UI.gold, fontSize: 12 }}>{"\u2022"}</Text>
-                <Text style={{ color: MFG, fontSize: 13, flex: 1, lineHeight: 20 }}>{ing}</Text>
+                <Text style={{ color: UI.fg, fontSize: 13, flex: 1, lineHeight: 20 }}>{ing}</Text>
               </View>
             ))}
             <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 13, marginTop: 14, marginBottom: 8, letterSpacing: 0.5 }}>HOW TO MAKE IT</Text>
@@ -4457,14 +4455,14 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
                 <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: UI.borderGold, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: UI.gold, fontSize: 11, fontFamily: "DMSans_700Bold" }}>{i + 1}</Text>
                 </View>
-                <Text style={{ color: MFG, fontSize: 13, flex: 1, lineHeight: 20 }}>{step}</Text>
+                <Text style={{ color: UI.fg, fontSize: 13, flex: 1, lineHeight: 20 }}>{step}</Text>
               </View>
             ))}
             <TouchableOpacity
               style={{ backgroundColor: UI.gold, borderRadius: 16, paddingVertical: 16, alignItems: "center", marginTop: 20 }}
               onPress={() => onSelect(selectedItem)}
             >
-              <Text style={{ color: MBG, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>Swap to This Meal</Text>
+              <Text style={{ color: UI.bg, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>Swap to This Meal</Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -4477,21 +4475,21 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (
               <TouchableOpacity
-                style={{ backgroundColor: MSURFACE, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha12, flexDirection: "row", alignItems: "center", gap: 12 }}
+                style={{ backgroundColor: UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha12, flexDirection: "row", alignItems: "center", gap: 12 }}
                 onPress={() => setSelectedItem(item)}
               >
                 <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" }}>
                   <MaterialIcons name="restaurant" size={22} color={UI.gold} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 13, marginBottom: 3 }} numberOfLines={1}>{item.name}</Text>
+                  <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13, marginBottom: 3 }} numberOfLines={1}>{item.name}</Text>
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     <Text style={{ color: UI.gold2, fontSize: 10, fontFamily: "DMSans_600SemiBold" }}>{item.calories} kcal</Text>
                     <Text style={{ color: "#3B82F6", fontSize: 10 }}>P:{item.protein}g</Text>
                     <Text style={{ color: UI.gold3, fontSize: 10 }}>C:{item.carbs}g</Text>
                   </View>
                 </View>
-                <MaterialIcons name="chevron-right" size={20} color={MMUTED} />
+                <MaterialIcons name="chevron-right" size={20} color={UI.muted} />
               </TouchableOpacity>
             )}
           />
@@ -4505,7 +4503,7 @@ function MealPlanDayCard({ day, dayIndex, onMealSwap }: { day: any; dayIndex: nu
   const [expanded, setExpanded] = React.useState(false);
   const dayCalories = day.meals?.reduce((s: number, m: any) => s + (m.calories ?? 0), 0) ?? 0;
   return (
-    <View style={{ backgroundColor: MSURFACE, borderRadius: 18, marginBottom: 10, borderWidth: 1, borderColor: UI.border, overflow: "hidden" }}>
+    <View style={{ backgroundColor: UI.surface, borderRadius: 18, marginBottom: 10, borderWidth: 1, borderColor: UI.border, overflow: "hidden" }}>
       <TouchableOpacity
         style={{ padding: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
         onPress={() => setExpanded(!expanded)}
@@ -4515,13 +4513,13 @@ function MealPlanDayCard({ day, dayIndex, onMealSwap }: { day: any; dayIndex: nu
             <MaterialIcons name="calendar-today" size={16} color={UI.gold} />
           </View>
           <View>
-            <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 15 }}>{day.day}</Text>
-            <Text style={{ color: MMUTED, fontSize: 12 }}>{day.meals?.length ?? 0} meals</Text>
+            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>{day.day}</Text>
+            <Text style={{ color: UI.muted, fontSize: 12 }}>{day.meals?.length ?? 0} meals</Text>
           </View>
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <Text style={{ color: UI.gold, fontFamily: "SpaceMono_700Bold", fontSize: 15 }}>{dayCalories} kcal</Text>
-          <MaterialIcons name={expanded ? "expand-less" : "expand-more"} size={18} color={MMUTED} style={{ marginTop: 2 }} />
+          <MaterialIcons name={expanded ? "expand-less" : "expand-more"} size={18} color={UI.muted} style={{ marginTop: 2 }} />
         </View>
       </TouchableOpacity>
 
@@ -4553,7 +4551,7 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
   const color = mealTypeColor[(meal.type ?? "").toLowerCase()] ?? UI.secondaryLight;
 
   return (
-    <View style={{ backgroundColor: MSURFACE, borderRadius: 16, overflow: "hidden", borderWidth: isPinned ? 2 : 1, borderColor: isPinned ? "rgba(34,197,94,0.6)" : UI.border }}>
+    <View style={{ backgroundColor: UI.surface, borderRadius: 16, overflow: "hidden", borderWidth: isPinned ? 2 : 1, borderColor: isPinned ? "rgba(34,197,94,0.6)" : UI.border }}>
       <Image
         source={{ uri: photoUrl }}
         style={{ width: "100%", height: 140 }}
@@ -4565,7 +4563,7 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
       )}
       <View style={{ position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 6 }}>
         <View style={{ backgroundColor: color, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <Text style={{ color: MBG, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase" }}>{meal.type ?? "Meal"}</Text>
+          <Text style={{ color: UI.bg, fontSize: 10, fontFamily: "DMSans_700Bold", textTransform: "uppercase" }}>{meal.type ?? "Meal"}</Text>
         </View>
         {isPinned && (
           <View style={{ backgroundColor: "rgba(34,197,94,0.9)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 3 }}>
@@ -4600,21 +4598,21 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
 
       <View style={{ padding: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-          <Text style={{ color: MFG, fontFamily: "DMSans_700Bold", fontSize: 15, flex: 1 }}>{sanitizeMealName(meal.name)}</Text>
+          <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 15, flex: 1 }}>{sanitizeMealName(meal.name)}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             {onTogglePin && (
               <TouchableOpacity onPress={onTogglePin} style={{ padding: 4 }}>
-                <MaterialIcons name="push-pin" size={20} color={isPinned ? UI.green : MMUTED} />
+                <MaterialIcons name="push-pin" size={20} color={isPinned ? UI.green : UI.muted} />
               </TouchableOpacity>
             )}
             {onToggleFav && (
               <TouchableOpacity onPress={onToggleFav} style={{ padding: 4 }}>
-                <MaterialIcons name={isFav ? "favorite" : "favorite-border"} size={20} color={isFav ? UI.red : MMUTED} />
+                <MaterialIcons name={isFav ? "favorite" : "favorite-border"} size={20} color={isFav ? UI.red : UI.muted} />
               </TouchableOpacity>
             )}
             {onRate && (
               <TouchableOpacity onPress={() => setShowRating(!showRating)} style={{ padding: 4 }}>
-                <MaterialIcons name="star" size={20} color={rating && rating > 0 ? UI.gold2 : MMUTED} />
+                <MaterialIcons name="star" size={20} color={rating && rating > 0 ? UI.gold2 : UI.muted} />
               </TouchableOpacity>
             )}
           </View>
@@ -4622,10 +4620,10 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
         {/* Star rating row */}
         {showRating && onRate && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 8, paddingVertical: 6, paddingHorizontal: 8, backgroundColor: "rgba(251,191,36,0.06)", borderRadius: 10, borderWidth: 1, borderColor: "rgba(251,191,36,0.15)" }}>
-            <Text style={{ color: MMUTED, fontSize: 11, marginRight: 4 }}>Rate:</Text>
+            <Text style={{ color: UI.muted, fontSize: 11, marginRight: 4 }}>Rate:</Text>
             {[1, 2, 3, 4, 5].map(star => (
               <TouchableOpacity key={star} onPress={() => { onRate(star); setShowRating(false); }} style={{ padding: 2 }}>
-                <MaterialIcons name={rating && star <= rating ? "star" : "star-border"} size={22} color={rating && star <= rating ? UI.gold2 : MMUTED} />
+                <MaterialIcons name={rating && star <= rating ? "star" : "star-border"} size={22} color={rating && star <= rating ? UI.gold2 : UI.muted} />
               </TouchableOpacity>
             ))}
             {onDislike && (
@@ -4641,28 +4639,28 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
           <Text style={{ color: UI.gold, fontSize: 12 }}>F: {meal.fat ?? 0}g</Text>
           {meal.prepTime && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-              <MaterialIcons name="timer" size={11} color={MMUTED} />
-              <Text style={{ color: MMUTED, fontSize: 12 }}>{meal.prepTime}</Text>
+              <MaterialIcons name="timer" size={11} color={UI.muted} />
+              <Text style={{ color: UI.muted, fontSize: 12 }}>{meal.prepTime}</Text>
             </View>
           )}
         </View>
 
         <TouchableOpacity
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: showPrep ? "rgba(34,197,94,0.08)" : MSURFACE, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: showPrep ? UI.borderGold3 : UI.border }}
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: showPrep ? "rgba(34,197,94,0.08)" : UI.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: showPrep ? UI.borderGold3 : UI.border }}
           onPress={() => setShowPrep(!showPrep)}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <MaterialIcons name="restaurant" size={16} color={showPrep ? UI.gold : MMUTED} />
-            <Text style={{ color: showPrep ? UI.gold : MMUTED, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>How to Prep This Meal</Text>
+            <MaterialIcons name="restaurant" size={16} color={showPrep ? UI.gold : UI.muted} />
+            <Text style={{ color: showPrep ? UI.gold : UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>How to Prep This Meal</Text>
           </View>
-          <MaterialIcons name={showPrep ? "expand-less" : "expand-more"} size={16} color={MMUTED} />
+          <MaterialIcons name={showPrep ? "expand-less" : "expand-more"} size={16} color={UI.muted} />
         </TouchableOpacity>
 
         {showPrep && (
           <View style={{ marginTop: 10, gap: 8 }}>
             {meal.ingredients?.length > 0 && (
-              <View style={{ backgroundColor: MBG, borderRadius: 12, padding: 12 }}>
-                <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8 }}>INGREDIENTS</Text>
+              <View style={{ backgroundColor: UI.bg, borderRadius: 12, padding: 12 }}>
+                <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8 }}>INGREDIENTS</Text>
                 {(Array.isArray(meal.ingredients) ? meal.ingredients : []).map((ing: string, i: number) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: UI.gold3, marginTop: 5 }} />
@@ -4672,21 +4670,21 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
               </View>
             )}
             {meal.instructions?.length > 0 && (
-              <View style={{ backgroundColor: MBG, borderRadius: 12, padding: 12 }}>
-                <Text style={{ color: MMUTED, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8 }}>PREP STEPS</Text>
+              <View style={{ backgroundColor: UI.bg, borderRadius: 12, padding: 12 }}>
+                <Text style={{ color: UI.muted, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 8 }}>PREP STEPS</Text>
                 {(Array.isArray(meal.instructions) ? meal.instructions : []).map((step: string, i: number) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 8 }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: UI.gold, alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Text style={{ color: MBG, fontSize: 11, fontFamily: "DMSans_700Bold" }}>{i + 1}</Text>
+                      <Text style={{ color: UI.bg, fontSize: 11, fontFamily: "DMSans_700Bold" }}>{i + 1}</Text>
                     </View>
-                    <Text style={{ color: MFG, fontSize: 13, flex: 1, lineHeight: 20 }}>{step}</Text>
+                    <Text style={{ color: UI.fg, fontSize: 13, flex: 1, lineHeight: 20 }}>{step}</Text>
                   </View>
                 ))}
               </View>
             )}
             {(!meal.ingredients?.length && !meal.instructions?.length) && (
-              <View style={{ backgroundColor: MBG, borderRadius: 12, padding: 12 }}>
-                <Text style={{ color: MMUTED, fontSize: 13, textAlign: "center" }}>
+              <View style={{ backgroundColor: UI.bg, borderRadius: 12, padding: 12 }}>
+                <Text style={{ color: UI.muted, fontSize: 13, textAlign: "center" }}>
                   Regenerate your meal plan to get detailed prep instructions for each meal.
                 </Text>
               </View>

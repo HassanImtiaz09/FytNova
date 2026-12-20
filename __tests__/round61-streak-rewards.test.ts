@@ -254,55 +254,14 @@ describe("Streak Tracking Service (lib/streak-tracking.ts)", () => {
 
 // ── Dashboard Integration ─────────────────────────────────────────────
 
-describe("Dashboard Integration (app/(tabs)/index.tsx)", () => {
-  it("imports streak tracking hooks and components", () => {
-    // Today screen uses AsyncStorage directly for streak, not useStreak hook
-    expect(dashboardSrc).toContain("streak");
+describe("Home screen and streaks (app/(tabs)/index.tsx)", () => {
+  // The redesign keeps streak pressure off Home: rest days never break progress.
+  it("does not show a streak badge on Home", () => {
+    expect(dashboardSrc).not.toContain("streakBadge");
   });
 
-  it("uses the useStreak hook to fetch streak information", () => {
-    // Today screen manages streak via local state
-    expect(dashboardSrc).toContain("streak");
-  });
-
-  it("displays the current streak badge in the header", () => {
-    // Today screen uses inline streak badge in Hero, not a StreakBadge component
-    expect(dashboardSrc).toContain("streakBadge");
-  });
-
-  it("renders the streak badge in the Hero component", () => {
-    // Today screen has Hero section with inline streak display
-    expect(dashboardSrc).toContain("Hero");
-    expect(dashboardSrc).toContain("streak");
-  });
-
-  it("navigates to streak details screen on badge press", () => {
-    // Streak details accessible via Explore grid or Insights
-    expect(dashboardSrc).toContain("streak-details");
-  });
-
-  it("displays a progress ring for the next milestone", () => {
-    // Moved to dedicated screen in Today redesign
-    // expect(dashboardSrc).toContain("<StreakProgressRing");
-    // expect(dashboardSrc).toContain("progress={milestoneProgress}");
-    // expect(dashboardSrc).toContain("weeksToNext={weeksToNext}");
-    // expect(dashboardSrc).toContain("nextMilestoneName={nextMilestone?.name}");
-  });
-
-  it("shows a motivational message based on streak", () => {
-    // Moved to dedicated screen in Today redesign
-    // expect(dashboardSrc).toContain("getStreakMotivation(streakData.currentStreak)");
-  });
-
-  it("displays a 'Share' button for streak progress", () => {
-    // Moved to dedicated screen in Today redesign
-    // expect(dashboardSrc).toContain("<ShareButton");
-    // expect(dashboardSrc).toContain("title=\"Share Your Streak!\"");
-  });
-
-  it("triggers a celebration modal for new milestones", () => {
-    // Moved to dedicated screen in Today redesign
-    // expect(dashboardSrc).toContain("useCelebrationModal(streakData);");
+  it("still links the Companion, where progress is shown", () => {
+    expect(dashboardSrc).toContain("/(tabs)/companion");
   });
 });
 

@@ -23,7 +23,7 @@ describe("Home Tab - Today's Workout fix", () => {
   });
 
   it("should set localWorkoutPlan from AsyncStorage cached plan", () => {
-    expect(homeTabSource).toContain("setLocalWorkoutPlan(plan)");
+    expect(homeTabSource).toContain("setLocalWorkoutPlan(local)");
   });
 
   it("should check schedule[0] from the plan", () => {
@@ -36,52 +36,17 @@ describe("Home Tab - Today's Workout fix", () => {
   });
 });
 
-describe("Home Tab - Muscle Balance diagram", () => {
-  it("should import BodyDiagramInteractive for muscle visualization", () => {
-    expect(homeTabSource).toContain("import { BodyDiagramInteractive");
-  });
-
+describe("Home Tab - focused layout", () => {
   it("should not use legacy BodyHeatmap", () => {
-    expect(homeTabSource).not.toContain("import { BodyHeatmap }");
-    expect(homeTabSource).not.toContain("<BodyHeatmap");
+    expect(homeTabSource).not.toContain("BodyHeatmap");
   });
 
-  it("should track muscle report state", () => {
-    expect(homeTabSource).toContain("muscleReport");
-  });
-});
-
-describe("Home Tab - Collapsible 'More' sections", () => {
-  it("should have showMore state variable", () => {
-    expect(homeTabSource).toContain("const [showMore, setShowMore] = useState(false)");
+  it("should group content under Today and Fuel headings", () => {
+    expect(homeTabSource).toContain('<SectionHeader title="Today"');
+    expect(homeTabSource).toContain('title="Fuel"');
   });
 
-  it("should have a 'More' toggle button", () => {
-    expect(homeTabSource).toContain('"Show Less"');
-    expect(homeTabSource).toContain('"More"');
-  });
-
-  it("should wrap later sections in showMore conditional", () => {
-    expect(homeTabSource).toContain("{showMore && (<>");
-  });
-
-  it("should close the showMore fragment", () => {
-    expect(homeTabSource).toContain("</>)}");
-  });
-
-  it("should have the MORE SECTIONS TOGGLE comment after Explore section", () => {
-    const exploreIdx = homeTabSource.indexOf("SECTION 6: Explore More Grid");
-    const moreToggleIdx = homeTabSource.indexOf("MORE SECTIONS TOGGLE");
-
-    expect(exploreIdx).toBeGreaterThan(-1);
-    expect(moreToggleIdx).toBeGreaterThan(exploreIdx);
-  });
-
-  it("should have haptic feedback on the More toggle", () => {
-    const toggleArea = homeTabSource.substring(
-      homeTabSource.indexOf("MORE SECTIONS TOGGLE"),
-      homeTabSource.indexOf("MORE SECTIONS TOGGLE") + 500
-    );
-    expect(toggleArea).toContain("Haptics.impactAsync");
+  it("should not hide sections behind a 'More' toggle", () => {
+    expect(homeTabSource).not.toContain("showMore");
   });
 });

@@ -246,8 +246,8 @@ describe("Dashboard Wearable Metrics Integration", () => {
   let src: string;
   beforeAll(() => { src = readFile("app/(tabs)/index.tsx"); });
 
-  it("Today screen has daily stats section", () => {
-    expect(src).toContain("Daily");
+  it("Home shows today's calories with a 7-day average", () => {
+    expect(src).toContain("7-day average");
   });
 
   // Moved to dedicated screen in Today redesign

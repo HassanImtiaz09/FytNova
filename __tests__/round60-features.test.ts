@@ -336,54 +336,31 @@ describe("Workout Templates Screen (app/workout-templates.tsx)", () => {
 
 // ── Dashboard Goal Progress Rings Integration ─────────────────────
 
-describe("Dashboard Home Screen (app/(tabs)/index.tsx)", () => {
+describe("Home screen (app/(tabs)/index.tsx)", () => {
   const src = read("app/(tabs)/index.tsx");
 
-  it("imports required components for Home dashboard", () => {
+  it("uses the design-system screen and router", () => {
     expect(src).toContain("useRouter");
-    expect(src).toContain("ScrollView");
+    expect(src).toContain("<Screen");
   });
 
-  it("imports social card sharing", () => {
-    // shareWeeklySummaryCard may or may not be present
+  it("shows the companion card with its time-of-day message", () => {
+    expect(src).toContain("<CompanionEgg");
+    expect(src).toContain("companionMessage(");
   });
 
-  it("uses goalProgress state for weekly progress rings", () => {
-    expect(src).toContain("goalProgress");
+  it("shows today's session and starts it through the energy check-in", () => {
+    expect(src).toContain("TodayWorkoutCard");
+    expect(src).toContain("/energy-checkin");
   });
 
-  it("uses goalsEnabled state for conditional rendering", () => {
-    expect(src).toContain("goalsEnabled");
+  it("shows today's calories and macros", () => {
+    expect(src).toContain("calorieGoal");
+    expect(src).toContain("macroTargets");
   });
 
-  it("renders Daily Stats for steps, calories, protein", () => {
-    expect(src).toMatch(/steps/i);
-    expect(src).toMatch(/calories/i);
-  });
-
-  it("does not use SVG Circle for ring rendering", () => {
-    // SVG may or may not be used in old dashboard
-  });
-
-  it("shows goal progress with percentages", () => {
-    expect(src).toContain("goalProgress");
-  });
-
-  it("shows streak info", () => {
-    expect(src).toContain("streak");
-  });
-
-  it("has Explore section with key navigation links", () => {
-    expect(src).toContain("Explore");
-    expect(src).toContain("Body Scan");
-  });
-
-  it("has Insights section", () => {
-    expect(src).toContain("Insight");
-  });
-
-  it("conditionally renders goals section", () => {
-    expect(src).toContain("goalsEnabled");
+  it("keeps the Explore grid for discovering features", () => {
+    expect(src).toContain("<ExploreGrid");
   });
 });
 

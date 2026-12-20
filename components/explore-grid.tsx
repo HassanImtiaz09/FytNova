@@ -96,6 +96,7 @@ export function ExploreGrid({ onPaywall }: ExploreGridProps) {
   const router = useRouter();
   const { canAccess } = useSubscription();
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const styles = makeStyles();
 
   function handlePress(tile: GridTile) {
     if (tile.feature && !canAccess(tile.feature)) {
@@ -179,7 +180,8 @@ export function ExploreGrid({ onPaywall }: ExploreGridProps) {
   );
 }
 
-const styles = StyleSheet.create({
+// Built at render time so the colours follow the current light/dark theme.
+const makeStyles = () => StyleSheet.create({
   container: {
     paddingHorizontal: 16,
     gap: 8,

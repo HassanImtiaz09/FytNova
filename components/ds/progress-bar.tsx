@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming, Easing } from "
 import { LinearGradient } from "expo-linear-gradient";
 import { UI } from "@/constants/ui-colors";
 import { motion, radius, withAlpha } from "@/design/tokens";
+import { useThemeScheme } from "@/lib/theme-provider";
 
 export interface ProgressBarProps {
   /** 0–1. Values outside are clamped. */
@@ -15,6 +16,8 @@ export interface ProgressBarProps {
 
 /** Animated gradient bar (XP to next evolution, goal progress). */
 export function ProgressBar({ progress, height = 10, colors, accessibilityLabel }: ProgressBarProps) {
+  "use no memo"; // colours come from a mutable palette, so skip compiler caching
+  useThemeScheme(); // re-render with the new palette when the theme changes
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const value = useSharedValue(0);
   useEffect(() => {

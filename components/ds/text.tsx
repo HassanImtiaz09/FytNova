@@ -2,6 +2,7 @@ import React from "react";
 import { Text as RNText, type TextProps } from "react-native";
 import { UI } from "@/constants/ui-colors";
 import { type, type TypeVariant } from "@/design/tokens";
+import { useThemeScheme } from "@/lib/theme-provider";
 
 export type DSTextTone = "default" | "muted" | "accent" | "success" | "danger";
 
@@ -16,5 +17,7 @@ export interface DSTextProps extends TextProps {
 
 /** Text in one of the design-system type styles. */
 export function Text({ variant = "body", tone = "default", align, style, ...rest }: DSTextProps) {
+  "use no memo"; // colours come from a mutable palette, so skip compiler caching
+  useThemeScheme(); // re-render with the new palette when the theme changes
   return <RNText {...rest} style={[type[variant], { color: toneColor(tone), textAlign: align }, style]} />;
 }

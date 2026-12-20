@@ -6,6 +6,7 @@ import { UI } from "@/constants/ui-colors";
 import { radius, space, withAlpha } from "@/design/tokens";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
+import { useThemeScheme } from "@/lib/theme-provider";
 
 export interface ButtonProps {
   label: string;
@@ -20,6 +21,8 @@ export interface ButtonProps {
 
 /** Primary (gold gradient), secondary (outlined) or ghost (text) button. */
 export function Button({ label, onPress, variant = "primary", icon, loading, disabled, fullWidth, accessibilityHint }: ButtonProps) {
+  "use no memo"; // colours come from a mutable palette, so skip compiler caching
+  useThemeScheme(); // re-render with the new palette when the theme changes
   const isPrimary = variant === "primary";
   const fg = isPrimary ? "#14100A" : UI.gold;
   const content = (

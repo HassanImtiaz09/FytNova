@@ -1,9 +1,10 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, type ScrollViewProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { UI } from "@/constants/ui-colors";
 import { space } from "@/design/tokens";
 import { Text } from "./text";
+import { useThemeScheme } from "@/lib/theme-provider";
 
 export interface ScreenProps {
   /** Small uppercase line above the title. */
@@ -13,15 +14,20 @@ export interface ScreenProps {
   children: React.ReactNode;
   /** Extra bottom space so content clears the floating tab bar. */
   tabBarInset?: boolean;
+  /** Optional pull-to-refresh control. */
+  refreshControl?: ScrollViewProps["refreshControl"];
 }
 
 /** Standard scrolling screen with a large title header. */
-export function Screen({ eyebrow, title, subtitle, children, tabBarInset = true }: ScreenProps) {
+export function Screen({ eyebrow, title, subtitle, children, tabBarInset = true, refreshControl }: ScreenProps) {
+  "use no memo"; // colours come from a mutable palette, so skip compiler caching
+  useThemeScheme(); // re-render with the new palette when the theme changes
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: UI.bg }}>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: tabBarInset ? 120 : space.xxxl, gap: space.lg }}
         showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
       >
         {(eyebrow || title) && (
           <View style={{ gap: space.xs, marginBottom: space.xs }}>

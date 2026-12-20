@@ -445,13 +445,9 @@ describe("Social Circle Integration", () => {
 describe("Dashboard Quick Actions Integration", () => {
   const src = readFile(path.join(APP, "(tabs)", "index.tsx"));
 
-  it("has Explore section with key tiles", () => {
+  it("has Explore section with the feature grid", () => {
     expect(src).toContain("Explore");
-    expect(src).toContain("Body Scan");
-  });
-
-  it("has Insights section", () => {
-    expect(src).toContain("Insight");
+    expect(src).toContain("<ExploreGrid");
   });
 });
 

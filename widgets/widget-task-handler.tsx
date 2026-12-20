@@ -1,15 +1,13 @@
 "use no memo";
 import React from "react";
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
+import { companionMessage } from "../lib/companion-messages";
 import { CompanionWidget } from "./companion-widget";
 
-/** Picks the companion's message for the time of day. */
-export function companionMessage(hour: number): { headline: string; detail: string } {
-  if (hour < 6 || hour >= 22) return { headline: "Resting", detail: "Recovery counts too. Sleep well." };
-  if (hour < 11) return { headline: "Good morning", detail: "Ready when you are." };
-  if (hour < 14) return { headline: "Lunch time?", detail: "Fuel up for later." };
-  if (hour < 19) return { headline: "Training window", detail: "Open FytNova for today's session." };
-  return { headline: "Winding down", detail: "Log dinner and rest up." };
+/** The widget keeps its own wording for the afternoon, which points into the app. */
+function widgetText(hour: number) {
+  const { headline, detail, mood } = companionMessage(hour);
+  return { headline, detail: mood === "train" ? "Open FytNova for today's session." : detail };
 }
 
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
@@ -17,7 +15,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     case "WIDGET_ADDED":
     case "WIDGET_UPDATE":
     case "WIDGET_RESIZED":
-      props.renderWidget(<CompanionWidget {...companionMessage(new Date().getHours())} />);
+      props.renderWidget(<CompanionWidget {...widgetText(new Date().getHours())} />);
       break;
     default:
       break;

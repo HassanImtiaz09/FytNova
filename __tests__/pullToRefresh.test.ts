@@ -30,14 +30,13 @@ describe("Pull-to-Refresh: Home Tab", () => {
     expect(HOME_TAB).toMatch(/RefreshControl[\s\S]*?onRefresh=\{onRefresh\}/);
   });
 
-  it("reloads TDEE, workout plan, analytics, and discovery prompt on refresh", () => {
+  it("reloads the calorie target, workout plan and completed days on refresh", () => {
     expect(HOME_TAB).toContain("@user_tdee");
     expect(HOME_TAB).toContain("@peakpulse_calorie_goal");
     expect(HOME_TAB).toContain("@cached_workout_plan");
-    expect(HOME_TAB).toContain("getStreakData");
-    expect(HOME_TAB).toContain("getPRSummary");
-    expect(HOME_TAB).toContain("analyzeMuscleBalance");
-    expect(HOME_TAB).toContain("getNextPrompt");
+    expect(HOME_TAB).toContain("@workout_completed_days");
+    expect(HOME_TAB).toContain("loadTDEEBreakdown");
+    expect(HOME_TAB).toMatch(/onRefresh[\s\S]*loadLocalData/);
   });
 });
 
@@ -100,6 +99,6 @@ describe("Pull-to-Refresh: Meals Tab", () => {
   });
 
   it("uses gold accent color for the refresh spinner", () => {
-    expect(MEALS_TAB).toContain("tintColor={MGOLD}");
+    expect(MEALS_TAB).toContain("tintColor={UI.gold}");
   });
 });

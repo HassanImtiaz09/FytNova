@@ -28,6 +28,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolvedScheme: ColorScheme =
     themePreference === "system" ? systemScheme : themePreference;
 
+  // Point the UI/SF/C colour proxy at the right palette before any child
+  // renders. Doing this only in an effect let screens render (and the React
+  // Compiler cache) the dark palette first, leaving light mode half dark.
+  setUIColorScheme(resolvedScheme);
+
   // Load persisted preference on mount
   useEffect(() => {
     AsyncStorage.getItem(THEME_STORAGE_KEY)
@@ -59,8 +64,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loaded) {
       applyScheme(resolvedScheme);
-      // Sync the reactive UI/SF/C color proxy with the current scheme
-      setUIColorScheme(resolvedScheme);
     }
   }, [applyScheme, resolvedScheme, loaded]);
 
@@ -102,7 +105,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
-      <View style={[{ flex: 1 }, themeVariables]}>{children}</View>
+      {/* Wait for the saved preference so screens never render in the wrong scheme first. */}
+      <View style={[{ flex: 1 }, themeVariables]}>{loaded ? children : null}</View>
     </ThemeContext.Provider>
   );
 }
@@ -113,4 +117,12 @@ export function useThemeContext(): ThemeContextValue {
     throw new Error("useThemeContext must be used within ThemeProvider");
   }
   return ctx;
+}
+
+/**
+ * Subscribes a component to theme changes without throwing outside the provider.
+ * Design-system components call this so they re-render with the new palette.
+ */
+export function useThemeScheme(): ColorScheme | undefined {
+  return useContext(ThemeContext)?.colorScheme;
 }
