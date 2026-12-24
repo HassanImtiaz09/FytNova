@@ -51,6 +51,14 @@ export interface RestState {
   pausedRemainingMs: number | null;
 }
 
+/** A timed set under way. Counted in workout time, so pausing the workout pauses it too. */
+export interface TimingState {
+  exercise: string;
+  set: string;
+  /** How long the workout had run when the set began. */
+  fromElapsedMs: number;
+}
+
 interface UndoEntry {
   label: string;
   /** Repeated edits of one set share a key and undo together. */
@@ -78,6 +86,7 @@ export interface WorkoutSession {
   currentExercise: number;
   exercises: SessionExercise[];
   rest: RestState | null;
+  timing: TimingState | null;
   undo: UndoEntry[];
   revision: number;
   updatedAt: number;
@@ -100,6 +109,8 @@ export type SessionEvent =
   | { type: "restoreExercise"; at: number; exercise: string }
   | { type: "swapExercise"; at: number; exercise: string; replacement: PlannedExercise; restSeconds: number }
   | { type: "goTo"; at: number; exercise: string }
+  | { type: "startTiming"; at: number; exercise: string; set: string }
+  | { type: "stopTiming"; at: number }
   | { type: "adjustRest"; at: number; deltaSeconds: number }
   | { type: "pauseRest"; at: number }
   | { type: "resumeRest"; at: number }
@@ -240,6 +251,7 @@ export function createSession(input: CreateSessionInput): WorkoutSession {
       buildExercise(`e${i + 1}`, ex, ex.restSeconds ?? input.defaultRest(ex.name), unit, input.previous?.[ex.exerciseId]),
     ),
     rest: null,
+    timing: null,
     undo: [],
     revision: 0,
     updatedAt: now,
@@ -258,6 +270,11 @@ export function restRemainingMs(session: WorkoutSession, now: number): number {
   if (!rest) return 0;
   // The upper bound covers a phone clock that was moved back mid-rest.
   return Math.min(rest.durationMs, Math.max(0, rest.pausedRemainingMs ?? rest.endsAt - now));
+}
+
+/** How long the timed set has run, or null when none is. */
+export function timedMs(session: WorkoutSession, now: number): number | null {
+  return session.timing ? Math.max(0, elapsedMs(session, now) - session.timing.fromElapsedMs) : null;
 }
 
 export type RestPhase = "none" | "resting" | "paused" | "ready";
@@ -324,9 +341,18 @@ export function nextUp(session: WorkoutSession): { exercise: SessionExercise; se
 /** Applies one event. Returns the same object when nothing changed. */
 export function reduceSession(session: WorkoutSession, event: SessionEvent): WorkoutSession {
   if (session.status === "completed") return session;
-  const next = apply(session, event);
+  const next = dropStaleTiming(apply(session, event));
   if (next === session) return session;
   return { ...next, revision: session.revision + 1, updatedAt: event.at };
+}
+
+/** The timer belongs to one open set. Once that set is logged, skipped or gone, so is the timer. */
+function dropStaleTiming(session: WorkoutSession): WorkoutSession {
+  const { timing } = session;
+  if (!timing) return session;
+  const exercise = session.exercises.find((ex) => ex.id === timing.exercise);
+  const open = !exercise?.skipped && exercise?.sets.some((s) => s.id === timing.set && s.status === "planned");
+  return open && session.status !== "completed" ? session : { ...session, timing: null };
 }
 
 function apply(session: WorkoutSession, event: SessionEvent): WorkoutSession {
@@ -385,6 +411,22 @@ function apply(session: WorkoutSession, event: SessionEvent): WorkoutSession {
     case "goTo": {
       const index = indexOf(session, event.exercise);
       return index < 0 || index === session.currentExercise ? session : { ...session, currentExercise: index };
+    }
+
+    case "startTiming": {
+      const set = session.exercises.find((ex) => ex.id === event.exercise)?.sets.find((s) => s.id === event.set);
+      if (set?.status !== "planned" || session.timing?.set === event.set) return session;
+      const active = resume(session, event.at);
+      const timing = { exercise: event.exercise, set: event.set, fromElapsedMs: elapsedMs(active, event.at) };
+      return { ...active, currentExercise: indexOf(active, event.exercise), rest: null, timing };
+    }
+
+    case "stopTiming": {
+      const { timing } = session;
+      if (!timing) return session;
+      const seconds = Math.round((timedMs(session, event.at) ?? 0) / 1000);
+      const next = changeExercise(session, timing.exercise, "Time recorded", (ex) => writeSet(ex, timing.set, { seconds }));
+      return { ...next, timing: null };
     }
 
     case "adjustRest": {
@@ -472,8 +514,10 @@ function logSet(session: WorkoutSession, event: Extract<SessionEvent, { type: "l
   if (!existing) return session;
 
   const active = resume(session, event.at);
+  const running = session.timing?.set === event.set ? timedMs(session, event.at) : null;
+  const values: SetValues = { ...(running === null ? null : { seconds: Math.round(running / 1000) }), ...event.values };
   const logged = changeExercise(active, event.exercise, "Set logged", (ex) => {
-    const next = writeSet(ex, event.set, event.values ?? {}, { status: "logged", loggedAt: existing.loggedAt ?? event.at });
+    const next = writeSet(ex, event.set, values, { status: "logged", loggedAt: existing.loggedAt ?? event.at });
     return next === ex ? ex : { ...next, skipped: false };
   });
   // A second tap on the same set carries the same values: nothing to do.

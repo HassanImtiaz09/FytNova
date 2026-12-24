@@ -28,18 +28,18 @@ interface WorkoutTypeConfig {
 
 const WORKOUT_TYPES: WorkoutTypeConfig[] = [
   { type: "running", label: "Running", icon: "directions-run", color: UI.green, caloriesPerMin: 11, hasDistance: true },
-  { type: "walking", label: "Walking", icon: "directions-walk", color: "#3B82F6", caloriesPerMin: 5, hasDistance: true },
+  { type: "walking", label: "Walking", icon: "directions-walk", color: UI.sky, caloriesPerMin: 5, hasDistance: true },
   { type: "cycling", label: "Cycling", icon: "pedal-bike", color: UI.gold, caloriesPerMin: 9, hasDistance: true },
-  { type: "swimming", label: "Swimming", icon: "pool", color: "#06B6D4", caloriesPerMin: 10, hasDistance: true },
+  { type: "swimming", label: "Swimming", icon: "pool", color: UI.selected, caloriesPerMin: 10, hasDistance: true },
   { type: "strength_training", label: "Strength", icon: "fitness-center", color: UI.red, caloriesPerMin: 7, hasDistance: false },
   { type: "hiit", label: "HIIT", icon: "bolt", color: UI.orange2, caloriesPerMin: 13, hasDistance: false },
-  { type: "yoga", label: "Yoga", icon: "self-improvement", color: "#8B5CF6", caloriesPerMin: 4, hasDistance: false },
-  { type: "pilates", label: "Pilates", icon: "accessibility", color: "#EC4899", caloriesPerMin: 5, hasDistance: false },
+  { type: "yoga", label: "Yoga", icon: "self-improvement", color: UI.recovery, caloriesPerMin: 4, hasDistance: false },
+  { type: "pilates", label: "Pilates", icon: "accessibility", color: UI.pink, caloriesPerMin: 5, hasDistance: false },
   { type: "dance", label: "Dance", icon: "music-note", color: UI.purple, caloriesPerMin: 8, hasDistance: false },
   { type: "elliptical", label: "Elliptical", icon: "directions-run", color: UI.teal, caloriesPerMin: 9, hasDistance: true },
-  { type: "rowing", label: "Rowing", icon: "rowing", color: "#0EA5E9", caloriesPerMin: 10, hasDistance: true },
+  { type: "rowing", label: "Rowing", icon: "rowing", color: UI.selected, caloriesPerMin: 10, hasDistance: true },
   { type: "stair_climbing", label: "Stairs", icon: "stairs", color: UI.gold2, caloriesPerMin: 11, hasDistance: false },
-  { type: "other", label: "Other", icon: "sports", color: "#9CA3AF", caloriesPerMin: 6, hasDistance: false },
+  { type: "other", label: "Other", icon: "sports", color: UI.textSecondary, caloriesPerMin: 6, hasDistance: false },
 ];
 
 // ── Calorie Auto-Estimate ──────────────────────────────────────
@@ -229,7 +229,7 @@ export default function LogWorkoutScreen() {
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero Header */}
       <ImageBackground source={{ uri: DASHBOARD_BG }} style={{ height: 140 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{
               position: "absolute", top: 52, left: 20, width: 36, height: 36, borderRadius: 10,
@@ -239,7 +239,7 @@ export default function LogWorkoutScreen() {
             <Text style={{ color: UI.fg, fontSize: 18 }}>←</Text>
           </TouchableOpacity>
           <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>MANUAL ENTRY</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26, letterSpacing: -0.5 }}>Log Workout</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>Log Workout</Text>
         </View>
       </ImageBackground>
 
@@ -558,15 +558,15 @@ export default function LogWorkoutScreen() {
               style={{
                 flexDirection: "row", alignItems: "center", gap: 12,
                 backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginBottom: 20,
-                borderWidth: 1, borderColor: syncToHealth ? "rgba(34,197,94,0.25)" : UI.borderGold,
+                borderWidth: 1, borderColor: syncToHealth ? "rgba(85,214,176,0.25)" : UI.borderGold,
               }}
               onPress={() => setSyncToHealth(!syncToHealth)}
             >
               <View style={{
                 width: 44, height: 44, borderRadius: 14,
-                backgroundColor: syncToHealth ? "rgba(34,197,94,0.12)" : UI.dim,
+                backgroundColor: syncToHealth ? "rgba(85,214,176,0.12)" : UI.dim,
                 alignItems: "center", justifyContent: "center",
-                borderWidth: 1, borderColor: syncToHealth ? "rgba(34,197,94,0.25)" : UI.borderGold,
+                borderWidth: 1, borderColor: syncToHealth ? "rgba(85,214,176,0.25)" : UI.borderGold,
               }}>
                 <MaterialIcons
                   name={Platform.OS === "ios" ? "favorite" : "health-and-safety"}
@@ -617,7 +617,7 @@ export default function LogWorkoutScreen() {
                   <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 9 }}>Type</Text>
                 </View>
                 <View style={{ alignItems: "center", flex: 1 }}>
-                  <MaterialIcons name="timer" size={20} color="#3B82F6" />
+                  <MaterialIcons name="timer" size={20} color={UI.sky} />
                   <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14, marginTop: 2 }}>
                     {totalDurationMin} min
                   </Text>

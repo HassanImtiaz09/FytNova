@@ -40,43 +40,9 @@ interface SessionConfig {
 
 export const QUICK_SESSION_CONFIG: Record<string, SessionConfig> = {
   low: { sets: 2, reps: 12, preferDifficulty: ["beginner", "intermediate"] },
-  normal: { sets: 3, reps: 10, preferDifficulty: ["beginner", "intermediate", "advanced"] },
-  high: { sets: 4, reps: 8, preferDifficulty: ["intermediate", "advanced"] },
+  normal: { sets: 3, reps: 10, preferDifficulty: ["beginner", "intermediate"] },
+  high: { sets: 4, reps: 8, preferDifficulty: ["intermediate"] },
 };
-
-// ── Motivational Messages ────────────────────────────────────────────────
-
-const MOTIVATIONAL_LOW = [
-  "Showing up is the hardest part. You're already winning.",
-  "One exercise is infinitely more than zero. Let's go.",
-  "Even a single set keeps the habit alive. You've got this.",
-  "Low energy days still count. Every rep matters.",
-  "The best workout is the one you actually do.",
-];
-
-const MOTIVATIONAL_NORMAL = [
-  "Quick and focused. Let's make this one count.",
-  "One great exercise can change your whole day.",
-  "Quality over quantity. Let's nail this one.",
-  "You showed up. Now let's make it worth it.",
-  "Focus on form, feel the muscle, own it.",
-];
-
-const MOTIVATIONAL_HIGH = [
-  "You're fired up! Let's channel that energy.",
-  "High energy day — let's push the limits on this one.",
-  "Bring the intensity. One exercise, maximum effort.",
-  "Let's make this the best set of the week.",
-  "Full power mode. Let's crush it.",
-];
-
-export function getMotivationalMessage(energyLevel: string): string {
-  const pool =
-    energyLevel === "low" ? MOTIVATIONAL_LOW :
-    energyLevel === "high" ? MOTIVATIONAL_HIGH :
-    MOTIVATIONAL_NORMAL;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
 
 // ── Muscle Recovery ──────────────────────────────────────────────────────
 
@@ -201,23 +167,13 @@ export function selectQuickExercise(
 
   const best = scored[0].exercise;
 
-  // Generate reason
-  const primaryRecovery = best.primaryMuscles.reduce((sum, m) => {
-    return sum + getMuscleRecoveryScore(m, history);
-  }, 0) / Math.max(best.primaryMuscles.length, 1);
-
-  let reason: string;
-  if (primaryRecovery >= 0.9) {
-    reason = `Your ${best.primaryMuscles[0]?.replace(/_/g, " ") || "target muscles"} are fully recovered and ready to work.`;
-  } else if (primaryRecovery >= 0.6) {
-    reason = `Good recovery on ${best.primaryMuscles[0]?.replace(/_/g, " ") || "target muscles"} — a solid pick for today.`;
-  } else {
-    reason = `A balanced choice that works well with your recent training.`;
-  }
-
-  if (best.secondaryMuscles.length > 0) {
-    reason += ` Also hits ${best.secondaryMuscles.slice(0, 2).map((m) => m.replace(/_/g, " ")).join(" and ")}.`;
-  }
+  const [muscle] = best.primaryMuscles;
+  const muscleName = muscle?.replace(/_/g, " ");
+  const reason = !muscleName
+    ? "A good one to do on its own."
+    : getMuscleRecoveryScore(muscle, history) === 1
+      ? `You haven't trained your ${muscleName} in the last few days.`
+      : `You trained your ${muscleName} recently, so take this one easy.`;
 
   return {
     name: best.name,

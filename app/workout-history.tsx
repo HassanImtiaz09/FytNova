@@ -25,18 +25,18 @@ interface WorkoutTypeConfig {
 
 const WORKOUT_TYPES: WorkoutTypeConfig[] = [
   { type: "running", label: "Running", icon: "directions-run", color: UI.green },
-  { type: "walking", label: "Walking", icon: "directions-walk", color: "#3B82F6" },
+  { type: "walking", label: "Walking", icon: "directions-walk", color: UI.sky },
   { type: "cycling", label: "Cycling", icon: "pedal-bike", color: UI.gold },
-  { type: "swimming", label: "Swimming", icon: "pool", color: "#06B6D4" },
+  { type: "swimming", label: "Swimming", icon: "pool", color: UI.selected },
   { type: "strength_training", label: "Strength", icon: "fitness-center", color: UI.red },
   { type: "hiit", label: "HIIT", icon: "bolt", color: UI.orange2 },
-  { type: "yoga", label: "Yoga", icon: "self-improvement", color: "#8B5CF6" },
-  { type: "pilates", label: "Pilates", icon: "accessibility", color: "#EC4899" },
+  { type: "yoga", label: "Yoga", icon: "self-improvement", color: UI.recovery },
+  { type: "pilates", label: "Pilates", icon: "accessibility", color: UI.pink },
   { type: "dance", label: "Dance", icon: "music-note", color: UI.purple },
   { type: "elliptical", label: "Elliptical", icon: "directions-run", color: UI.teal },
-  { type: "rowing", label: "Rowing", icon: "rowing", color: "#0EA5E9" },
+  { type: "rowing", label: "Rowing", icon: "rowing", color: UI.selected },
   { type: "stair_climbing", label: "Stairs", icon: "stairs", color: UI.gold2 },
-  { type: "other", label: "Other", icon: "sports", color: "#9CA3AF" },
+  { type: "other", label: "Other", icon: "sports", color: UI.textSecondary },
 ];
 
 function getTypeConfig(type: WorkoutType): WorkoutTypeConfig {
@@ -192,7 +192,7 @@ export default function WorkoutHistoryScreen() {
           {/* Health Platform Badge */}
           {item.savedToHealthPlatform && (
             <View style={{
-              backgroundColor: "#22C55E20", paddingHorizontal: 6, paddingVertical: 2,
+              backgroundColor: "#55D6B020", paddingHorizontal: 6, paddingVertical: 2,
               borderRadius: 6, flexDirection: "row", alignItems: "center", gap: 3,
             }}>
               <MaterialIcons name="check-circle" size={10} color={UI.green} />
@@ -277,7 +277,7 @@ export default function WorkoutHistoryScreen() {
             <TouchableOpacity
               onPress={() => setShowFilters(!showFilters)}
               style={{
-                padding: 8, backgroundColor: showFilters ? "#F59E0B20" : "transparent",
+                padding: 8, backgroundColor: showFilters ? "#FF6C3220" : "transparent",
                 borderRadius: 10,
               }}
             >
@@ -365,7 +365,7 @@ export default function WorkoutHistoryScreen() {
                     value={dateFrom}
                     onChangeText={setDateFrom}
                     placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#B4530960"
+                    placeholderTextColor="#A9B8CE60"
                     style={{
                       backgroundColor: UI.bg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
                       color: UI.gold3, fontFamily: "DMSans_400Regular", fontSize: 12,
@@ -379,7 +379,7 @@ export default function WorkoutHistoryScreen() {
                     value={dateTo}
                     onChangeText={setDateTo}
                     placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#B4530960"
+                    placeholderTextColor="#A9B8CE60"
                     style={{
                       backgroundColor: UI.bg, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
                       color: UI.gold3, fontFamily: "DMSans_400Regular", fontSize: 12,
@@ -396,7 +396,7 @@ export default function WorkoutHistoryScreen() {
                   style={{
                     marginTop: 12, alignSelf: "center", flexDirection: "row",
                     alignItems: "center", gap: 4, paddingHorizontal: 12, paddingVertical: 6,
-                    borderRadius: 8, backgroundColor: "rgba(239,68,68,0.10)",
+                    borderRadius: 8, backgroundColor: "rgba(255,141,152,0.10)",
                   }}
                 >
                   <MaterialIcons name="clear" size={14} color={UI.red} />

@@ -106,7 +106,7 @@ function buildHeatmapData(sessionsByDate: Record<string, any[]>): { days: Heatma
 function heatmapColor(count: number): string {
   if (count === 0) return UI.goldAlpha6;
   if (count === 1) return UI.goldAlpha30;
-  if (count === 2) return "rgba(245,158,11,0.55)";
+  if (count === 2) return "rgba(255,108,50,0.55)";
   return UI.gold; // 3+
 }
 
@@ -411,7 +411,7 @@ export default function WorkoutCalendarScreen() {
         <Animated.View entering={FadeInDown.delay(100).duration(300)} style={{ flexDirection: "row", paddingHorizontal: 20, gap: 8, marginBottom: 8, marginTop: 8 }}>
           <StatCard icon="local-fire-department" iconColor={UI.red} label="Current" value={`${currentStreak}d`} highlight={currentStreak > 0} />
           <StatCard icon="emoji-events" iconColor={UI.gold} label="Best" value={`${longestStreak}d`} />
-          <StatCard icon="fitness-center" iconColor="#3B82F6" label="Total" value={String(totalWorkouts)} />
+          <StatCard icon="fitness-center" iconColor={UI.sky} label="Total" value={String(totalWorkouts)} />
           <StatCard icon="calendar-today" iconColor={UI.green} label="This Mo." value={String(thisMonthCount)} />
         </Animated.View>
 
@@ -448,11 +448,11 @@ export default function WorkoutCalendarScreen() {
               <View style={{
                 flexDirection: "row", alignItems: "center", gap: 8,
                 marginHorizontal: 20, marginBottom: 8, padding: 10,
-                backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 10,
-                borderWidth: 1, borderColor: "rgba(59,130,246,0.2)",
+                backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 10,
+                borderWidth: 1, borderColor: "rgba(124,176,255,0.2)",
               }}>
-                <MaterialIcons name="compare-arrows" size={18} color="#3B82F6" />
-                <Text style={{ flex: 1, color: "#93C5FD", fontSize: 12, fontFamily: "DMSans_500Medium" }}>
+                <MaterialIcons name="compare-arrows" size={18} color={UI.sky} />
+                <Text style={{ flex: 1, color: UI.sky, fontSize: 12, fontFamily: "DMSans_500Medium" }}>
                   {compareDays[0] === null
                     ? "Tap a workout day to start comparing"
                     : compareDays[1] === null
@@ -460,7 +460,7 @@ export default function WorkoutCalendarScreen() {
                     : "Comparison ready — tap new days to reset"}
                 </Text>
                 <TouchableOpacity onPress={toggleCompareMode} style={{ padding: 4 }}>
-                  <MaterialIcons name="close" size={18} color="#93C5FD" />
+                  <MaterialIcons name="close" size={18} color={UI.sky} />
                 </TouchableOpacity>
               </View>
             )}
@@ -478,11 +478,11 @@ export default function WorkoutCalendarScreen() {
                   onPress={toggleCompareMode}
                   style={{
                     padding: 6, borderRadius: 8,
-                    backgroundColor: compareMode ? "rgba(59,130,246,0.15)" : "transparent",
-                    borderWidth: 1, borderColor: compareMode ? "rgba(59,130,246,0.3)" : "transparent",
+                    backgroundColor: compareMode ? "rgba(124,176,255,0.15)" : "transparent",
+                    borderWidth: 1, borderColor: compareMode ? "rgba(124,176,255,0.3)" : "transparent",
                   }}
                 >
-                  <MaterialIcons name="compare-arrows" size={20} color={compareMode ? "#3B82F6" : SF.muted} />
+                  <MaterialIcons name="compare-arrows" size={20} color={compareMode ? UI.sky : SF.muted} />
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => navigateMonth(1)} style={{ padding: 8 }}>
                   <MaterialIcons name="chevron-right" size={28} color={SF.gold} />
@@ -516,12 +516,12 @@ export default function WorkoutCalendarScreen() {
                         width: 38, height: 38, borderRadius: 19,
                         alignItems: "center", justifyContent: "center",
                         backgroundColor: isCompareSelected
-                          ? "rgba(59,130,246,0.7)"
+                          ? "rgba(124,176,255,0.7)"
                           : cell.hasWorkout
-                            ? (cell.workoutCount >= 2 ? SF.gold : "rgba(245,158,11,0.65)")
+                            ? (cell.workoutCount >= 2 ? SF.gold : "rgba(255,108,50,0.65)")
                             : "transparent",
                         borderWidth: isCompareSelected ? 2.5 : cell.isToday && !cell.hasWorkout ? 1.5 : 0,
-                        borderColor: isCompareSelected ? "#3B82F6" : cell.isToday ? SF.gold : "transparent",
+                        borderColor: isCompareSelected ? UI.sky : cell.isToday ? SF.gold : "transparent",
                         opacity: cell.isFuture ? 0.3 : 1,
                       }}>
                         <Text style={{
@@ -532,7 +532,7 @@ export default function WorkoutCalendarScreen() {
                           {cell.day}
                         </Text>
                         {isCompareSelected && (
-                          <View style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: "#3B82F6", alignItems: "center", justifyContent: "center" }}>
+                          <View style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: UI.sky, alignItems: "center", justifyContent: "center" }}>
                             <Text style={{ color: "#fff", fontSize: 9, fontWeight: "700" }}>{compareIndex}</Text>
                           </View>
                         )}
@@ -553,7 +553,7 @@ export default function WorkoutCalendarScreen() {
             {/* ── Legend ── */}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 20, marginTop: 12, paddingHorizontal: 20 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: "rgba(245,158,11,0.65)" }} />
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: "rgba(255,108,50,0.65)" }} />
                 <Text style={{ color: SF.muted, fontSize: 11 }}>1 workout</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -604,7 +604,7 @@ export default function WorkoutCalendarScreen() {
                           style={{
                             aspectRatio: 1,
                             borderRadius: 3,
-                            backgroundColor: day ? heatmapColor(day.count) : "rgba(245,158,11,0.03)",
+                            backgroundColor: day ? heatmapColor(day.count) : "rgba(255,108,50,0.03)",
                           }}
                           disabled={!day || day.count === 0}
                           onPress={() => day && day.count > 0 ? handleDayPress(day.date) : undefined}
@@ -668,8 +668,8 @@ export default function WorkoutCalendarScreen() {
         >
           <MaterialIcons name="share" size={20} color={SF.gold} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Share Your Streak</Text>
-            <Text style={{ color: SF.muted, fontSize: 11 }}>Branded templates for Instagram, TikTok & more</Text>
+            <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Share a workout</Text>
+            <Text style={{ color: SF.muted, fontSize: 11 }}>Make a card of your latest session</Text>
           </View>
           <MaterialIcons name="chevron-right" size={20} color={SF.gold} />
         </TouchableOpacity>
@@ -793,7 +793,7 @@ export default function WorkoutCalendarScreen() {
               padding: 20, borderBottomWidth: 1, borderBottomColor: SF.border,
             }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <MaterialIcons name="compare-arrows" size={22} color="#3B82F6" />
+                <MaterialIcons name="compare-arrows" size={22} color={UI.sky} />
                 <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 18 }}>Compare Days</Text>
               </View>
               <TouchableOpacity onPress={() => { setCompareModalVisible(false); setCompareDays([null, null]); }} style={{ padding: 4 }}>
@@ -807,29 +807,29 @@ export default function WorkoutCalendarScreen() {
                 const day2 = getDayStats(compareDays[1]);
 
                 const metrics: { label: string; key: string; v1: number; v2: number; unit: string; icon: string; iconColor: string }[] = [
-                  { label: "Duration", key: "dur", v1: day1.totalDuration, v2: day2.totalDuration, unit: "min", icon: "timer", iconColor: "#3B82F6" },
+                  { label: "Duration", key: "dur", v1: day1.totalDuration, v2: day2.totalDuration, unit: "min", icon: "timer", iconColor: UI.sky },
                   { label: "Exercises", key: "ex", v1: day1.totalExercises, v2: day2.totalExercises, unit: "", icon: "fitness-center", iconColor: SF.gold },
                   { label: "Volume", key: "vol", v1: day1.totalVolume, v2: day2.totalVolume, unit: "kg", icon: "monitor-weight", iconColor: UI.green },
                   { label: "Calories", key: "cal", v1: day1.totalCalories, v2: day2.totalCalories, unit: "kcal", icon: "local-fire-department", iconColor: UI.red },
-                  { label: "Sessions", key: "sess", v1: day1.sessionCount, v2: day2.sessionCount, unit: "", icon: "repeat", iconColor: "#8B5CF6" },
+                  { label: "Sessions", key: "sess", v1: day1.sessionCount, v2: day2.sessionCount, unit: "", icon: "repeat", iconColor: UI.recovery },
                 ];
 
                 return (
                   <View style={{ gap: 16 }}>
                     {/* Day Labels */}
                     <View style={{ flexDirection: "row", gap: 8 }}>
-                      <View style={{ flex: 1, backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(59,130,246,0.2)" }}>
+                      <View style={{ flex: 1, backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(124,176,255,0.2)" }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "#3B82F6", alignItems: "center", justifyContent: "center" }}>
+                          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: UI.sky, alignItems: "center", justifyContent: "center" }}>
                             <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>1</Text>
                           </View>
                           <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{day1.dayName}</Text>
                         </View>
                         <Text style={{ color: SF.muted, fontSize: 11 }}>{day1.displayDate}</Text>
                       </View>
-                      <View style={{ flex: 1, backgroundColor: "rgba(139,92,246,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(139,92,246,0.2)" }}>
+                      <View style={{ flex: 1, backgroundColor: "rgba(185,165,255,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(185,165,255,0.2)" }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "#8B5CF6", alignItems: "center", justifyContent: "center" }}>
+                          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: UI.recovery, alignItems: "center", justifyContent: "center" }}>
                             <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>2</Text>
                           </View>
                           <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{day2.dayName}</Text>
@@ -853,7 +853,7 @@ export default function WorkoutCalendarScreen() {
                             {diff !== 0 && (m.v1 > 0 || m.v2 > 0) && (
                               <View style={{
                                 flexDirection: "row", alignItems: "center", gap: 2,
-                                backgroundColor: diff > 0 ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.1)",
+                                backgroundColor: diff > 0 ? "rgba(85,214,176,0.1)" : "rgba(255,141,152,0.1)",
                                 borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
                               }}>
                                 <MaterialIcons name={diff > 0 ? "trending-up" : "trending-down"} size={12} color={diff > 0 ? UI.green : UI.red} />
@@ -866,22 +866,22 @@ export default function WorkoutCalendarScreen() {
                           {/* Bar comparison */}
                           <View style={{ gap: 6 }}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                              <View style={{ width: 20, height: 14, borderRadius: 4, backgroundColor: "#3B82F6", alignItems: "center", justifyContent: "center" }}>
+                              <View style={{ width: 20, height: 14, borderRadius: 4, backgroundColor: UI.sky, alignItems: "center", justifyContent: "center" }}>
                                 <Text style={{ color: "#fff", fontSize: 8, fontWeight: "700" }}>1</Text>
                               </View>
-                              <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(59,130,246,0.1)" }}>
-                                <View style={{ height: 8, borderRadius: 4, backgroundColor: "#3B82F6", width: `${Math.max((m.v1 / maxVal) * 100, 2)}%` }} />
+                              <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(124,176,255,0.1)" }}>
+                                <View style={{ height: 8, borderRadius: 4, backgroundColor: UI.sky, width: `${Math.max((m.v1 / maxVal) * 100, 2)}%` }} />
                               </View>
                               <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13, minWidth: 50, textAlign: "right" }}>
                                 {m.v1}{m.unit ? ` ${m.unit}` : ""}
                               </Text>
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                              <View style={{ width: 20, height: 14, borderRadius: 4, backgroundColor: "#8B5CF6", alignItems: "center", justifyContent: "center" }}>
+                              <View style={{ width: 20, height: 14, borderRadius: 4, backgroundColor: UI.recovery, alignItems: "center", justifyContent: "center" }}>
                                 <Text style={{ color: "#fff", fontSize: 8, fontWeight: "700" }}>2</Text>
                               </View>
-                              <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(139,92,246,0.1)" }}>
-                                <View style={{ height: 8, borderRadius: 4, backgroundColor: "#8B5CF6", width: `${Math.max((m.v2 / maxVal) * 100, 2)}%` }} />
+                              <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(185,165,255,0.1)" }}>
+                                <View style={{ height: 8, borderRadius: 4, backgroundColor: UI.recovery, width: `${Math.max((m.v2 / maxVal) * 100, 2)}%` }} />
                               </View>
                               <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13, minWidth: 50, textAlign: "right" }}>
                                 {m.v2}{m.unit ? ` ${m.unit}` : ""}
@@ -925,7 +925,7 @@ export default function WorkoutCalendarScreen() {
                               <Text style={{ color: SF.muted, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 4 }}>DAY 1 ONLY ({only1.length})</Text>
                               {only1.map((ex, i) => (
                                 <View key={`o1-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 3 }}>
-                                  <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#3B82F6" }} />
+                                  <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: UI.sky }} />
                                   <Text style={{ color: SF.fg, fontSize: 12 }}>{ex}</Text>
                                 </View>
                               ))}
@@ -936,7 +936,7 @@ export default function WorkoutCalendarScreen() {
                               <Text style={{ color: SF.muted, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1, marginBottom: 4 }}>DAY 2 ONLY ({only2.length})</Text>
                               {only2.map((ex, i) => (
                                 <View key={`o2-${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 3 }}>
-                                  <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#8B5CF6" }} />
+                                  <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: UI.recovery }} />
                                   <Text style={{ color: SF.fg, fontSize: 12 }}>{ex}</Text>
                                 </View>
                               ))}
@@ -950,12 +950,12 @@ export default function WorkoutCalendarScreen() {
                     <TouchableOpacity
                       onPress={() => { setCompareModalVisible(false); setCompareDays([null, null]); }}
                       style={{
-                        backgroundColor: "rgba(59,130,246,0.12)", borderRadius: 12,
+                        backgroundColor: "rgba(124,176,255,0.12)", borderRadius: 12,
                         paddingVertical: 14, alignItems: "center",
-                        borderWidth: 1, borderColor: "rgba(59,130,246,0.2)",
+                        borderWidth: 1, borderColor: "rgba(124,176,255,0.2)",
                       }}
                     >
-                      <Text style={{ color: "#93C5FD", fontFamily: "DMSans_700Bold", fontSize: 14 }}>Compare Different Days</Text>
+                      <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Compare Different Days</Text>
                     </TouchableOpacity>
                   </View>
                 );

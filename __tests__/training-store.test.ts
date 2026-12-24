@@ -224,6 +224,16 @@ describe("two people on one phone", () => {
     expect(store.getState().session?.id).toBe("alice-1");
   });
 
+  it("puts the open workout away on signing out, and has it again on signing in", async () => {
+    const store = await launch(ALICE);
+    store.start(workout());
+    store.dispatch(log(1));
+    store.close();
+    expect(store.getState()).toMatchObject({ owner: null, session: null, ready: false });
+    await store.open(ALICE);
+    expect(countLoggedSets(store.getState().session!)).toBe(1);
+  });
+
   it("does not match user 1 with user 12", async () => {
     storage.data.set(donePrefix("user:12") + "x", JSON.stringify({ schemaVersion: 1, id: "x", startedAt: "2026-12-24T18:00:00Z", exercises: [] }));
     expect(await listCompleted(storage, "user:1")).toEqual([]);

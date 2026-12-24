@@ -108,7 +108,7 @@ export default function WorkoutTemplatesScreen() {
           onPress={() => handleDelete(item)}
           style={{
             width: 42, height: 42, borderRadius: 10, alignItems: "center", justifyContent: "center",
-            backgroundColor: "rgba(239,68,68,0.10)", borderWidth: 1, borderColor: "rgba(239,68,68,0.20)",
+            backgroundColor: "rgba(255,141,152,0.10)", borderWidth: 1, borderColor: "rgba(255,141,152,0.20)",
           }}
         >
           <MaterialIcons name="delete-outline" size={18} color={UI.red} />

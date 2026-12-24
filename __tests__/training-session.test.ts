@@ -15,6 +15,7 @@ import {
   reduceSession,
   restPhase,
   restRemainingMs,
+  timedMs,
   toCompletedWorkout,
   type CreateSessionInput,
   type SessionEvent,
@@ -288,6 +289,44 @@ describe("the finished record", () => {
   });
 });
 
+describe("timing a set", () => {
+  const begin: SessionEvent = { type: "startTiming", at: START + MIN, exercise: "e3", set: "e3:1" };
+
+  it("records the time that passed, without counting a pause", () => {
+    const s = run(
+      start(),
+      begin,
+      { type: "pause", at: START + 2 * MIN },
+      { type: "resume", at: START + 10 * MIN },
+    );
+    expect(timedMs(s, START + 10 * MIN + 30 * SEC)).toBe(90 * SEC);
+    const logged = run(s, { type: "logSet", at: START + 10 * MIN + 30 * SEC, exercise: "e3", set: "e3:1" });
+    expect(logged.exercises[2].sets[0]).toMatchObject({ status: "logged", seconds: 90 });
+    expect(logged.timing).toBeNull();
+  });
+
+  it("keeps running when the app is closed and opened again", () => {
+    const reopened = JSON.parse(JSON.stringify(run(start(), begin))) as WorkoutSession;
+    expect(timedMs(reopened, START + 26 * MIN)).toBe(25 * MIN);
+    expect(isForgotten(reopened, START + 26 * MIN)).toBe(false);
+  });
+
+  it("fills in the time when stopped, and uses a typed time over the clock", () => {
+    const stopped = run(start(), begin, { type: "stopTiming", at: START + MIN + 40 * SEC });
+    expect(stopped.exercises[2].sets[0]).toMatchObject({ status: "planned", seconds: 40 });
+    expect(stopped.timing).toBeNull();
+    const typed = run(start(), begin, log("e3", 1, START + 5 * MIN, { seconds: 60 }));
+    expect(typed.exercises[2].sets[0].seconds).toBe(60);
+  });
+
+  it("ends the rest, and stops when its exercise is skipped", () => {
+    const s = run(start(), log("e1", 1, START), begin);
+    expect(s.rest).toBeNull();
+    expect(s.currentExercise).toBe(2);
+    expect(run(s, { type: "skipExercise", at: START + 2 * MIN, exercise: "e3" }).timing).toBeNull();
+  });
+});
+
 describe("any order of taps", () => {
   /** Small seeded generator, so a failure can be repeated. */
   function random(seed: number) {
@@ -321,6 +360,8 @@ describe("any order of taps", () => {
           { type: "skipExercise", ...target },
           { type: "restoreExercise", ...target },
           { type: "goTo", ...target },
+          { type: "startTiming", ...target, set },
+          { type: "stopTiming", at },
           { type: "adjustRest", at, deltaSeconds: pick([-15, 15]) },
           { type: "pauseRest", at },
           { type: "resumeRest", at },
@@ -347,6 +388,11 @@ describe("any order of taps", () => {
         expect(elapsedMs(s, at)).toBeGreaterThanOrEqual(0);
         expect(elapsedMs(s, at)).toBeLessThanOrEqual(at - START);
         expect(restRemainingMs(s, at)).toBeGreaterThanOrEqual(0);
+        if (s.timing) {
+          const timed = s.exercises.find((ex) => ex.id === s.timing!.exercise)!;
+          expect(timed.skipped).toBe(false);
+          expect(timed.sets.find((x) => x.id === s.timing!.set)?.status).toBe("planned");
+        }
         s = JSON.parse(JSON.stringify(s));
       }
       const logged = countLoggedSets(s);

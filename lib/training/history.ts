@@ -6,10 +6,14 @@
  * reads from here now.
  */
 import type { WorkoutData } from "@/lib/health-service";
+import { localDateOf } from "@/lib/local-date";
 import { exerciseIdFor } from "./exercise-identity";
 import { convertWeight, type PreviousSets, type WeightUnit } from "./session";
 import { currentOwner, trainingStorage } from "./runtime";
-import { listCompleted, type KeyValueStorage, type Owner } from "./store";
+import { listCompleted, ownsEarlierData, type KeyValueStorage, type Owner } from "./store";
+
+export { moveEarlierData } from "./store";
+export { localDateOf } from "@/lib/local-date";
 
 /** Guided workouts from before V5: exercise names only. */
 const EARLIER_SESSIONS_KEY = "@workout_sessions_local";
@@ -17,8 +21,6 @@ const EARLIER_SESSIONS_KEY = "@workout_sessions_local";
 const EARLIER_LOGS_KEY = "@workout_log_history";
 /** Average weight and reps per exercise, kept by earlier versions. */
 const EARLIER_PROGRESSION_KEY = "@workout_progression_history";
-/** The stores above are not tied to an account, so exactly one person may see them. */
-const EARLIER_OWNER_KEY = "@training/v1/earlier-owner";
 
 const typedPrefix = (owner: Owner) => `@training/v1/${owner}/typed/`;
 
@@ -53,11 +55,6 @@ export interface TypedWorkout {
   loggedAt: string;
 }
 
-export function localDateOf(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 function parseList(raw: string | null): any[] {
   try {
     const value = raw ? JSON.parse(raw) : [];
@@ -70,19 +67,6 @@ function parseList(raw: string | null): any[] {
 function validDate(value: unknown): Date | null {
   const date = new Date(value as string);
   return value && !Number.isNaN(date.getTime()) ? date : null;
-}
-
-/** The first person to open the app after updating keeps the earlier data. Nobody else sees it. */
-async function ownsEarlierData(storage: KeyValueStorage, owner: Owner): Promise<boolean> {
-  const saved = await storage.getItem(EARLIER_OWNER_KEY);
-  if (saved) return saved === owner;
-  await storage.setItem(EARLIER_OWNER_KEY, owner);
-  return true;
-}
-
-/** Moves the earlier data along when a guest's workouts are added to their account. */
-export async function moveEarlierData(storage: KeyValueStorage, from: Owner, to: Owner): Promise<void> {
-  if (await ownsEarlierData(storage, from)) await storage.setItem(EARLIER_OWNER_KEY, to);
 }
 
 function fromTyped(entry: TypedWorkout): PastWorkout | null {
@@ -168,10 +152,25 @@ export async function loadPastWorkouts(
 
 // ── Workouts typed in by hand ────────────────────────────────────────────────
 
+const historyListeners = new Set<() => void>();
+
+/** Called when the list of past workouts may have changed. */
+export function onHistoryChange(listener: () => void): () => void {
+  historyListeners.add(listener);
+  return () => {
+    historyListeners.delete(listener);
+  };
+}
+
+export function historyChanged(): void {
+  historyListeners.forEach((listener) => listener());
+}
+
 export async function saveTypedWorkout(entry: TypedWorkout, storage: KeyValueStorage = trainingStorage): Promise<void> {
   const owner = await currentOwner();
   if (!owner) throw new Error("Saved workouts have not loaded yet.");
   await storage.setItem(typedPrefix(owner) + entry.id, JSON.stringify(entry));
+  historyChanged();
 }
 
 /** Removes a typed-in workout, wherever that version of the app kept it. */
@@ -179,10 +178,11 @@ export async function deleteTypedWorkout(id: string, storage: KeyValueStorage = 
   const owner = await currentOwner();
   if (!owner) return;
   await storage.removeItem(typedPrefix(owner) + id);
-  if (!(await ownsEarlierData(storage, owner))) return;
+  if (!(await ownsEarlierData(storage, owner))) return historyChanged();
   const logs = parseList(await storage.getItem(EARLIER_LOGS_KEY));
   const kept = logs.filter((entry) => entry?.id !== id);
   if (kept.length !== logs.length) await storage.setItem(EARLIER_LOGS_KEY, JSON.stringify(kept));
+  historyChanged();
 }
 
 // ── What was done last time ──────────────────────────────────────────────────

@@ -6,7 +6,6 @@ import { describe, it, expect } from "vitest";
 import {
   selectQuickExercise,
   parseWorkoutHistory,
-  getMotivationalMessage,
   getMuscleRecoveryScore,
   QUICK_SESSION_CONFIG,
   type QuickPickOptions,
@@ -229,28 +228,3 @@ describe("getMuscleRecoveryScore", () => {
   });
 });
 
-describe("getMotivationalMessage", () => {
-  it("returns a string for each energy level", () => {
-    expect(typeof getMotivationalMessage("low")).toBe("string");
-    expect(typeof getMotivationalMessage("normal")).toBe("string");
-    expect(typeof getMotivationalMessage("high")).toBe("string");
-  });
-
-  it("returns non-empty messages", () => {
-    expect(getMotivationalMessage("low").length).toBeGreaterThan(5);
-    expect(getMotivationalMessage("normal").length).toBeGreaterThan(5);
-    expect(getMotivationalMessage("high").length).toBeGreaterThan(5);
-  });
-
-  it("returns different messages for different energy levels", () => {
-    // Run multiple times — at least some should differ
-    const lowMsgs = new Set(Array.from({ length: 10 }, () => getMotivationalMessage("low")));
-    const highMsgs = new Set(Array.from({ length: 10 }, () => getMotivationalMessage("high")));
-    // Messages pools should be different
-    const lowArr = [...lowMsgs];
-    const highArr = [...highMsgs];
-    const overlap = lowArr.filter((m) => highArr.includes(m));
-    // Not all messages should overlap
-    expect(overlap.length).toBeLessThan(Math.max(lowArr.length, highArr.length));
-  });
-});

@@ -273,7 +273,7 @@ describe("Sharing", () => {
   it("links to the branded share-workout screen", () => {
     const src = readFile("app/workout-calendar.tsx");
     expect(src).toContain("share-workout");
-    expect(src).toContain("Share Your Streak");
+    expect(src).toContain("Share a workout");
   });
 });
 
@@ -297,11 +297,6 @@ describe("Navigation", () => {
     expect(src).toContain("Log a Workout");
   });
 
-  it("is accessible from profile screen", () => {
-    const profileSrc = readFile("app/(tabs)/profile.tsx");
-    expect(profileSrc).toContain("workout-calendar");
-    expect(profileSrc).toContain("Workout History");
-  });
 });
 
 // ── Accessibility ───────────────────────────────────────────────

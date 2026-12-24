@@ -152,7 +152,7 @@ export default function WorkoutAnalyticsScreen() {
             <Text style={s.summaryValue}>{summary.workoutsThisWeek}</Text>
             <Text style={s.summaryLabel}>This Week</Text>
             {summary.weekOverWeekChange !== 0 && (
-              <View style={[s.changeBadge, { backgroundColor: summary.weekOverWeekChange > 0 ? "rgba(34,197,94,0.15)" : "rgba(239,68,68,0.15)" }]}>
+              <View style={[s.changeBadge, { backgroundColor: summary.weekOverWeekChange > 0 ? "rgba(85,214,176,0.15)" : "rgba(255,141,152,0.15)" }]}>
                 <Text style={[s.changeText, { color: summary.weekOverWeekChange > 0 ? C.green : C.red }]}>
                   {summary.weekOverWeekChange > 0 ? "+" : ""}{summary.weekOverWeekChange}%
                 </Text>
@@ -415,7 +415,7 @@ const s = StyleSheet.create({
   headerCenter: { flex: 1 },
   headerTitle: {
     color: C.fg,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 22,
   },
   headerSub: {
@@ -441,7 +441,7 @@ const s = StyleSheet.create({
   },
   summaryValue: {
     color: C.gold,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 26,
     lineHeight: 30,
   },
@@ -639,7 +639,7 @@ const s = StyleSheet.create({
   },
   lineStem: {
     width: 2,
-    backgroundColor: "rgba(34,197,94,0.3)",
+    backgroundColor: "rgba(85,214,176,0.3)",
     borderRadius: 1,
   },
   lineLabel: {
@@ -664,7 +664,7 @@ const s = StyleSheet.create({
   },
   statValue: {
     color: C.fg,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 22,
     lineHeight: 26,
   },

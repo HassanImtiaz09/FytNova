@@ -52,6 +52,22 @@ export interface TrainingState {
   saveFailed: boolean;
 }
 
+/** Data from before V5 is not tied to an account, so exactly one person may see it. */
+export const EARLIER_OWNER_KEY = `${ROOT}/earlier-owner`;
+
+/** The first person to open the app after updating keeps the earlier data. Nobody else sees it. */
+export async function ownsEarlierData(storage: KeyValueStorage, owner: Owner): Promise<boolean> {
+  const saved = await storage.getItem(EARLIER_OWNER_KEY);
+  if (saved) return saved === owner;
+  await storage.setItem(EARLIER_OWNER_KEY, owner);
+  return true;
+}
+
+/** Moves the earlier data along when a guest's workouts are added to their account. */
+export async function moveEarlierData(storage: KeyValueStorage, from: Owner, to: Owner): Promise<void> {
+  if (await ownsEarlierData(storage, from)) await storage.setItem(EARLIER_OWNER_KEY, to);
+}
+
 function parse<T>(raw: string | null): T | null {
   if (!raw) return null;
   try {
@@ -95,6 +111,13 @@ export class TrainingStore {
     this.set({ owner, ready: false, session: null, saveFailed: false });
     this.opening = this.read(owner);
     return this.opening;
+  }
+
+  /** Nobody is signed in: put the open workout away until its owner is back. */
+  close(): void {
+    if (this.state.owner === null) return;
+    this.set({ owner: null, ready: false, session: null, saveFailed: false });
+    this.opening = this.flush();
   }
 
   private async read(owner: Owner): Promise<void> {
