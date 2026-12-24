@@ -2,7 +2,7 @@ import * as Print from "expo-print";
 import { shareAsync } from "expo-sharing";
 import { Platform, Alert } from "react-native";
 import { classifyExercise } from "./rest-timer-settings";
-import { UI } from "@/constants/ui-colors";
+import { PRINT } from "./print-page";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -30,7 +30,7 @@ interface WorkoutPlan {
 // ─── Exercise type badge colors ─────────────────────────────────────────────
 
 const TYPE_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-  compound:   { bg: "#FEF3C7", text: UI.secondaryDim, label: "Compound" },
+  compound:   { bg: PRINT.pale, text: PRINT.accent, label: "Compound" },
   isolation:  { bg: "#DBEAFE", text: "#1E40AF", label: "Isolation" },
   cardio:     { bg: "#D1FAE5", text: "#065F46", label: "Cardio" },
   stretching: { bg: "#EDE9FE", text: "#5B21B6", label: "Stretching" },
@@ -135,8 +135,8 @@ function buildWorkoutPdfHtml(
 
     /* ─── Header ─── */
     .header {
-      background: linear-gradient(135deg, #1C0A00 0%, #2D1600 50%, #1C0A00 100%);
-      color: #F1F5F9;
+      background: linear-gradient(135deg, ${PRINT.band}, ${PRINT.bandRaised});
+      color: ${PRINT.onBand};
       padding: 28px 24px;
       border-radius: 12px;
       margin-bottom: 16px;
@@ -150,19 +150,19 @@ function buildWorkoutPdfHtml(
       right: -20%;
       width: 200px;
       height: 200px;
-      background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(255,108,50,0.2) 0%, transparent 70%);
       border-radius: 50%;
     }
     .header-brand {
       font-size: 28px;
       font-weight: 800;
       letter-spacing: -0.5px;
-      color: #F59E0B;
+      color: ${PRINT.accentOnBand};
       margin-bottom: 2px;
     }
     .header-subtitle {
       font-size: 13px;
-      color: #FBBF24;
+      color: ${PRINT.onBand};
       opacity: 0.8;
       margin-bottom: 12px;
     }
@@ -174,11 +174,11 @@ function buildWorkoutPdfHtml(
     .header-user {
       font-size: 14px;
       font-weight: 600;
-      color: #FDE68A;
+      color: ${PRINT.quietOnBand};
     }
     .header-date {
       font-size: 11px;
-      color: #D97706;
+      color: ${PRINT.quietOnBand};
     }
 
     /* ─── Summary Stats ─── */
@@ -189,8 +189,8 @@ function buildWorkoutPdfHtml(
     }
     .stat-card {
       flex: 1;
-      background: #FFFBEB;
-      border: 1px solid #FDE68A;
+      background: ${PRINT.pale};
+      border: 1px solid ${PRINT.line};
       border-radius: 10px;
       padding: 12px;
       text-align: center;
@@ -198,11 +198,11 @@ function buildWorkoutPdfHtml(
     .stat-value {
       font-size: 22px;
       font-weight: 800;
-      color: #92400E;
+      color: ${PRINT.ink};
     }
     .stat-label {
       font-size: 10px;
-      color: #B45309;
+      color: ${PRINT.quiet};
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-top: 2px;
@@ -210,13 +210,13 @@ function buildWorkoutPdfHtml(
 
     /* ─── Insight ─── */
     .insight {
-      background: #FEF3C7;
-      border-left: 4px solid #F59E0B;
+      background: ${PRINT.pale};
+      border-left: 4px solid ${PRINT.accent};
       border-radius: 0 8px 8px 0;
       padding: 10px 14px;
       margin-bottom: 16px;
       font-size: 12px;
-      color: #78350F;
+      color: ${PRINT.ink};
       font-style: italic;
     }
 
@@ -228,29 +228,29 @@ function buildWorkoutPdfHtml(
       overflow: hidden;
     }
     .day-header {
-      background: linear-gradient(135deg, #1C0A00, #2D1600);
+      background: ${PRINT.band};
       padding: 10px 14px;
       display: flex;
       align-items: center;
       gap: 12px;
     }
     .rest-header {
-      background: linear-gradient(135deg, #1E293B, #334155);
+      background: ${PRINT.bandRaised};
     }
     .day-name {
       font-size: 14px;
       font-weight: 700;
-      color: #F59E0B;
+      color: ${PRINT.accentOnBand};
       min-width: 80px;
     }
     .day-focus {
       font-size: 12px;
-      color: #FDE68A;
+      color: ${PRINT.quietOnBand};
       flex: 1;
     }
     .day-count {
       font-size: 10px;
-      color: #D97706;
+      color: ${PRINT.quietOnBand};
       white-space: nowrap;
     }
     .rest-body {
@@ -345,7 +345,7 @@ function buildWorkoutPdfHtml(
       color: #9CA3AF;
     }
     .footer-brand {
-      color: #F59E0B;
+      color: ${PRINT.accent};
       font-weight: 700;
     }
   </style>

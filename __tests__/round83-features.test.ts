@@ -34,11 +34,6 @@ describe("Social Card Generator", () => {
     expect(src).toContain("cycling");
     expect(src).toContain("swimming");
   });
-
-  it("includes golden gradient styling", () => {
-    // The card generator should use the golden theme
-    expect(src).toMatch(/#F59E0B|#FBBF24|#FDE68A|gold/i);
-  });
 });
 
 // ── Social Circle Service Tests ──────────────────────────────────

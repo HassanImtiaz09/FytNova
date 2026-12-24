@@ -205,7 +205,7 @@ export default function LogWorkoutScreen() {
                   typeName: selectedConfig.label,
                   title: title || `${selectedConfig.label} Session`,
                   durationMinutes: totalDurationMin,
-                  caloriesBurned: effectiveCalories,
+                  caloriesBurned: autoCalories ? undefined : effectiveCalories,
                   distanceKm: distance ? parseFloat(distance) : undefined,
                   heartRateAvg: heartRate ? parseInt(heartRate) : undefined,
                   date: new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),

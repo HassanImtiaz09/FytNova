@@ -6,6 +6,7 @@
  */
 // Platform-specific imports are only used in export functions below.
 // For pure logic (extractGroceryList, generateGroceryText), no RN imports needed.
+import { PRINT } from "./print-page";
 let Platform: any, Share: any, Alert: any, Clipboard: any;
 try {
   Platform = require("react-native").Platform;
@@ -184,16 +185,16 @@ function generateGroceryHTML(categories: GroceryCategory[]): string {
 
   const sections = categories.map(cat => `
     <div style="margin-bottom: 20px;">
-      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #F59E0B;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid ${PRINT.accent};">
         <span style="font-size: 18px;">${cat.icon}</span>
         <h3 style="margin: 0; color: #1a1a1a; font-size: 15px; font-weight: 700;">${cat.name}</h3>
-        <span style="background: #FEF3C7; color: #92400E; font-size: 11px; padding: 2px 8px; border-radius: 8px; font-weight: 600;">${cat.items.length}</span>
+        <span style="background: ${PRINT.pale}; color: ${PRINT.ink}; font-size: 11px; padding: 2px 8px; border-radius: 8px; font-weight: 600;">${cat.items.length}</span>
       </div>
       <table style="width: 100%; border-collapse: collapse;">
         ${cat.items.map((item, idx) => `
           <tr style="border-bottom: 1px solid #f0f0f0; ${idx % 2 === 1 ? "background: #fafafa;" : ""}">
             <td style="padding: 8px 10px; width: 24px;">
-              <span style="width: 16px; height: 16px; border: 2px solid #F59E0B; border-radius: 3px; display: inline-block;"></span>
+              <span style="width: 16px; height: 16px; border: 2px solid ${PRINT.accent}; border-radius: 3px; display: inline-block;"></span>
             </td>
             <td style="padding: 8px 4px; font-size: 13px; font-weight: 500; color: #1a1a1a;">${item.name}</td>
             <td style="padding: 8px 10px; font-size: 11px; color: #888; text-align: right;">${item.days.length === 7 ? "All week" : item.days.join(", ")}</td>
@@ -215,15 +216,15 @@ function generateGroceryHTML(categories: GroceryCategory[]): string {
       </style>
     </head>
     <body>
-      <div style="background: linear-gradient(135deg, #1a0a00 0%, #2d1800 50%, #1a0a00 100%); padding: 28px 24px; margin: -18mm -14mm 20px -14mm; color: white;">
+      <div style="background: linear-gradient(135deg, ${PRINT.band}, ${PRINT.bandRaised}); padding: 28px 24px; margin: -18mm -14mm 20px -14mm; color: white;">
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
           <div>
-            <div style="font-size: 11px; color: #F59E0B; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px;">FytNova</div>
-            <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 4px; color: #FBBF24;">Weekly Grocery List</h1>
+            <div style="font-size: 11px; color: ${PRINT.accentOnBand}; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px;">FytNova</div>
+            <h1 style="font-size: 24px; font-weight: 800; margin-bottom: 4px; color: ${PRINT.onBand};">Weekly Grocery List</h1>
             <div style="font-size: 12px; color: rgba(255,255,255,0.7);">${date}</div>
           </div>
           <div style="text-align: right;">
-            <div style="font-size: 32px; font-weight: 800; color: #F59E0B;">${totalItems}</div>
+            <div style="font-size: 32px; font-weight: 800; color: ${PRINT.accentOnBand};">${totalItems}</div>
             <div style="font-size: 10px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px;">Items</div>
           </div>
         </div>
@@ -231,9 +232,9 @@ function generateGroceryHTML(categories: GroceryCategory[]): string {
 
       <div style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
         ${categories.map(cat => `
-          <div style="background: #FEF3C7; border-radius: 8px; padding: 8px 12px; text-align: center; border: 1px solid #FDE68A;">
+          <div style="background: ${PRINT.pale}; border-radius: 8px; padding: 8px 12px; text-align: center; border: 1px solid ${PRINT.line};">
             <span style="font-size: 14px;">${cat.icon}</span>
-            <span style="font-size: 11px; font-weight: 600; color: #92400E; margin-left: 4px;">${cat.items.length}</span>
+            <span style="font-size: 11px; font-weight: 600; color: ${PRINT.ink}; margin-left: 4px;">${cat.items.length}</span>
           </div>
         `).join("")}
       </div>

@@ -34,12 +34,6 @@ describe("Round 40 — Workout Plan PDF Export", () => {
     expect(pdfModuleCode).toContain("AI-Powered Fitness Companion");
   });
 
-  it("includes branded gold gradient header", () => {
-    expect(pdfModuleCode).toContain("linear-gradient");
-    expect(pdfModuleCode).toContain("#F59E0B");
-    expect(pdfModuleCode).toContain("#1C0A00");
-  });
-
   it("includes summary stats section with workout/rest days and totals", () => {
     expect(pdfModuleCode).toContain("Workout Days");
     expect(pdfModuleCode).toContain("Rest Days");

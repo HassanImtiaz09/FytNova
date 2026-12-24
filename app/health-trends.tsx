@@ -18,6 +18,7 @@ import {
 } from "@/lib/health-report-generator";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
+import { Notice } from "@/components/ds";
 import { UI } from "@/constants/ui-colors";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
@@ -314,6 +315,7 @@ export default function HealthTrendsScreen() {
   const [data, setData] = useState<DailyHealthSummary[]>([]);
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("steps");
   const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const [showReportConfig, setShowReportConfig] = useState(false);
   const [reportMetrics, setReportMetrics] = useState<ReportMetricKey[]>([...DEFAULT_SELECTED_METRICS]);
   const [personalNotes, setPersonalNotes] = useState("");
@@ -341,16 +343,15 @@ export default function HealthTrendsScreen() {
 
   const handleExport = useCallback(async (mode: "share" | "print") => {
     setExporting(true);
+    setExportFailed(false);
     try {
       await saveReportPreferences(reportMetrics, personalNotes);
       const config = { period, selectedMetrics: reportMetrics, personalNotes: personalNotes.trim() || undefined };
-      if (mode === "share") {
-        await generateAndShareHealthReport(config);
-      } else {
-        await printHealthReport(config);
-      }
+      const { success } = await (mode === "share" ? generateAndShareHealthReport(config) : printHealthReport(config));
+      setExportFailed(!success);
     } catch (e) {
       console.warn("[HealthTrends] Export failed:", e);
+      setExportFailed(true);
     } finally {
       setExporting(false);
     }
@@ -608,8 +609,8 @@ export default function HealthTrendsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* ═══ Export Health Report ═══ */}
-        <View style={{
+        {/* ═══ Print or share ═══ */}
+        {data.length > 0 ? <View style={{
           backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginTop: 16,
           borderWidth: 1, borderColor: UI.goldAlpha20,
         }}>
@@ -619,20 +620,20 @@ export default function HealthTrendsScreen() {
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <MaterialIcons name="picture-as-pdf" size={18} color={UI.gold} />
-              <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Export Health Report</Text>
+              <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Print or share</Text>
             </View>
             <MaterialIcons name={showReportConfig ? "expand-less" : "expand-more"} size={20} color={UI.secondaryLight} />
           </TouchableOpacity>
 
           <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 8, marginBottom: showReportConfig ? 14 : 0, lineHeight: 18 }}>
-            Generate a customised PDF report to share with your trainer, physio, or doctor.
+            A PDF with these numbers, day by day. A day without a reading stays empty.
           </Text>
 
           {showReportConfig && (
             <View>
               {/* Metric Selection */}
               <Text style={{ color: UI.gold3, fontFamily: "DMSans_600SemiBold", fontSize: 12, marginBottom: 8 }}>
-                Select Metrics to Include
+                What to include
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
                 {ALL_REPORT_METRICS.map((m) => {
@@ -662,12 +663,12 @@ export default function HealthTrendsScreen() {
 
               {/* Personal Notes */}
               <Text style={{ color: UI.gold3, fontFamily: "DMSans_600SemiBold", fontSize: 12, marginBottom: 8 }}>
-                Notes for Healthcare Provider
+                Your notes
               </Text>
               <TextInput
                 value={personalNotes}
                 onChangeText={setPersonalNotes}
-                placeholder="Add notes for your trainer, physio, or doctor (e.g., current goals, injuries, medications)..."
+                placeholder="Optional"
                 placeholderTextColor="#A9B8CE60"
                 multiline
                 numberOfLines={4}
@@ -680,7 +681,7 @@ export default function HealthTrendsScreen() {
                 }}
               />
               <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 4, marginBottom: 14 }}>
-                These notes will appear at the top of your PDF report.
+                They are printed near the top.
               </Text>
             </View>
           )}
@@ -702,7 +703,7 @@ export default function HealthTrendsScreen() {
                 <MaterialIcons name="share" size={16} color={UI.bg} />
               )}
               <Text style={{ color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>
-                {exporting ? "Generating..." : `Share ${period}-Day Report`}
+                {exporting ? "Making the PDF" : `Share ${period} days`}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -713,11 +714,17 @@ export default function HealthTrendsScreen() {
               }}
               disabled={exporting}
               onPress={() => handleExport("print")}
+              {...a11yButton("Print")}
             >
               <MaterialIcons name="print" size={18} color={UI.gold} />
             </TouchableOpacity>
           </View>
-        </View>
+          {exportFailed ? (
+            <View style={{ marginTop: 12 }}>
+              <Notice tone="danger" title="That didn't work" body="The PDF could not be made. Please try again." />
+            </View>
+          ) : null}
+        </View> : null}
       </ScrollView>
     </View>
     </ScreenErrorBoundary>

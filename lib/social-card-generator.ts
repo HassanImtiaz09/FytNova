@@ -8,7 +8,11 @@
 
 import { Platform } from "react-native";
 import type { WorkoutType } from "@/lib/health-service";
-import { UI } from "@/constants/ui-colors";
+import { PALETTES } from "@/constants/ui-colors";
+import { escapeHtml, PRINT } from "./print-page";
+
+/** The cards are always dark. */
+const UI = PALETTES.dark;
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -17,7 +21,8 @@ export interface WorkoutCardData {
   typeName: string;
   title: string;
   durationMinutes: number;
-  caloriesBurned: number;
+  /** Left out when it is only an estimate. */
+  caloriesBurned?: number;
   distanceKm?: number;
   heartRateAvg?: number;
   date: string;
@@ -89,10 +94,10 @@ export function generateWorkoutCardHTML(data: WorkoutCardData): string {
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', -apple-system, sans-serif; background: #0A0E14; color: #F1F5F9; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: ${PRINT.band}; color: ${PRINT.onBand}; }
   .card {
     width: 400px; min-height: 520px; margin: 0 auto;
-    background: linear-gradient(160deg, #1A2030 0%, #0A0E14 50%, #141A22 100%);
+    background: linear-gradient(160deg, ${PRINT.bandRaised} 0%, ${PRINT.band} 50%, ${PRINT.band} 100%);
     border: 2px solid rgba(245,158,11,0.25);
     border-radius: 24px; overflow: hidden; position: relative;
   }
@@ -115,10 +120,10 @@ export function generateWorkoutCardHTML(data: WorkoutCardData): string {
     color: ${color}; margin-bottom: 6px;
   }
   .workout-title {
-    font-size: 22px; font-weight: 900; color: #F1F5F9; line-height: 1.2;
+    font-size: 22px; font-weight: 900; color: ${PRINT.onBand}; line-height: 1.2;
   }
   .date {
-    font-size: 12px; color: #B45309; margin-top: 6px;
+    font-size: 12px; color: ${PRINT.quietOnBand}; margin-top: 6px;
   }
   .stats {
     display: flex; flex-wrap: wrap; gap: 10px; padding: 0 24px 20px;
@@ -130,10 +135,10 @@ export function generateWorkoutCardHTML(data: WorkoutCardData): string {
     padding: 14px; text-align: center;
   }
   .stat-value {
-    font-size: 26px; font-weight: 900; color: #FBBF24;
+    font-size: 26px; font-weight: 900; color: ${PRINT.onBand};
   }
   .stat-label {
-    font-size: 10px; font-weight: 600; color: #B45309; letter-spacing: 1px;
+    font-size: 10px; font-weight: 600; color: ${PRINT.quietOnBand}; letter-spacing: 1px;
     text-transform: uppercase; margin-top: 4px;
   }
   .branding {
@@ -141,14 +146,14 @@ export function generateWorkoutCardHTML(data: WorkoutCardData): string {
     border-top: 1px solid rgba(245,158,11,0.10); position: relative;
   }
   .brand-name {
-    font-size: 14px; font-weight: 800; color: #F59E0B;
+    font-size: 14px; font-weight: 800; color: ${PRINT.accentOnBand};
     letter-spacing: 3px;
   }
   .brand-sub {
-    font-size: 10px; color: #78350F; margin-top: 4px;
+    font-size: 10px; color: ${PRINT.quietOnBand}; margin-top: 4px;
   }
   .user-name {
-    font-size: 12px; color: #B45309; margin-top: 8px; font-weight: 600;
+    font-size: 12px; color: ${PRINT.quietOnBand}; margin-top: 8px; font-weight: 600;
   }
   .accent-line {
     width: 40px; height: 3px; background: ${color}; border-radius: 2px;
@@ -169,10 +174,11 @@ export function generateWorkoutCardHTML(data: WorkoutCardData): string {
       <div class="stat-value">${durationStr}</div>
       <div class="stat-label">Duration</div>
     </div>
+    ${data.caloriesBurned ? `
     <div class="stat-box">
       <div class="stat-value">${data.caloriesBurned}</div>
       <div class="stat-label">Calories</div>
-    </div>
+    </div>` : ""}
     ${data.distanceKm ? `
     <div class="stat-box">
       <div class="stat-value">${data.distanceKm.toFixed(1)}</div>
@@ -213,17 +219,17 @@ export function generateWeeklySummaryCardHTML(data: WeeklySummaryCardData): stri
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', -apple-system, sans-serif; background: #0A0E14; color: #F1F5F9; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: ${PRINT.band}; color: ${PRINT.onBand}; }
   .card {
     width: 400px; min-height: 580px; margin: 0 auto;
-    background: linear-gradient(160deg, #1A2030 0%, #0A0E14 50%, #141A22 100%);
+    background: linear-gradient(160deg, ${PRINT.bandRaised} 0%, ${PRINT.band} 50%, ${PRINT.band} 100%);
     border: 2px solid rgba(245,158,11,0.25);
     border-radius: 24px; overflow: hidden; position: relative;
   }
   .card::before {
     content: ''; position: absolute; top: -50%; left: -50%;
     width: 200%; height: 200%;
-    background: radial-gradient(circle at 70% 20%, #F59E0B08 0%, transparent 50%);
+    background: radial-gradient(circle at 70% 20%, ${PRINT.accentOnBand}08 0%, transparent 50%);
   }
   .header {
     padding: 28px 24px 20px; text-align: center; position: relative;
@@ -231,10 +237,10 @@ export function generateWeeklySummaryCardHTML(data: WeeklySummaryCardData): stri
   }
   .week-label {
     font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
-    color: #F59E0B; margin-bottom: 6px;
+    color: ${PRINT.accentOnBand}; margin-bottom: 6px;
   }
   .week-range {
-    font-size: 18px; font-weight: 900; color: #F1F5F9;
+    font-size: 18px; font-weight: 900; color: ${PRINT.onBand};
   }
   .stats {
     padding: 20px 24px; position: relative;
@@ -251,29 +257,29 @@ export function generateWeeklySummaryCardHTML(data: WeeklySummaryCardData): stri
   }
   .stat-info { flex: 1; }
   .stat-name {
-    font-size: 11px; font-weight: 600; color: #B45309; letter-spacing: 0.5px;
+    font-size: 11px; font-weight: 600; color: ${PRINT.quietOnBand}; letter-spacing: 0.5px;
   }
   .stat-val {
-    font-size: 20px; font-weight: 900; color: #FBBF24; margin-top: 2px;
+    font-size: 20px; font-weight: 900; color: ${PRINT.onBand}; margin-top: 2px;
   }
   .stat-unit {
-    font-size: 12px; font-weight: 600; color: #78350F;
+    font-size: 12px; font-weight: 600; color: ${PRINT.quietOnBand};
   }
   .branding {
     padding: 16px 24px 24px; text-align: center;
     border-top: 1px solid rgba(245,158,11,0.10); position: relative;
   }
   .brand-name {
-    font-size: 14px; font-weight: 800; color: #F59E0B; letter-spacing: 3px;
+    font-size: 14px; font-weight: 800; color: ${PRINT.accentOnBand}; letter-spacing: 3px;
   }
   .brand-sub {
-    font-size: 10px; color: #78350F; margin-top: 4px;
+    font-size: 10px; color: ${PRINT.quietOnBand}; margin-top: 4px;
   }
   .user-name {
-    font-size: 12px; color: #B45309; margin-top: 8px; font-weight: 600;
+    font-size: 12px; color: ${PRINT.quietOnBand}; margin-top: 8px; font-weight: 600;
   }
   .accent-line {
-    width: 40px; height: 3px; background: #F59E0B; border-radius: 2px;
+    width: 40px; height: 3px; background: ${PRINT.accentOnBand}; border-radius: 2px;
     margin: 12px auto 0;
   }
 </style>
@@ -293,7 +299,7 @@ export function generateWeeklySummaryCardHTML(data: WeeklySummaryCardData): stri
       </div>
     </div>
     <div class="stat-row">
-      <div class="stat-icon" style="background:#F59E0B18;">🔥</div>
+      <div class="stat-icon" style="background:${PRINT.accentOnBand}18;">🔥</div>
       <div class="stat-info">
         <div class="stat-name">TOTAL CALORIES ${goalBadge(data.caloriesGoalPct)}</div>
         <div class="stat-val">${data.totalCalories.toLocaleString()} <span class="stat-unit">kcal</span></div>
@@ -363,10 +369,10 @@ export function generateMilestoneCardHTML(data: MilestoneCardData): string {
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Inter', -apple-system, sans-serif; background: #0A0E14; color: #F1F5F9; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: ${PRINT.band}; color: ${PRINT.onBand}; }
   .card {
     width: 400px; min-height: 560px; margin: 0 auto;
-    background: linear-gradient(160deg, #1A2030 0%, #0A0E14 40%, #141A22 100%);
+    background: linear-gradient(160deg, ${PRINT.bandRaised} 0%, ${PRINT.band} 40%, ${PRINT.band} 100%);
     border: 2px solid ${c}40;
     border-radius: 24px; overflow: hidden; position: relative;
   }
@@ -398,10 +404,10 @@ export function generateMilestoneCardHTML(data: MilestoneCardData): string {
     padding: 4px 12px; border-radius: 6px; margin-bottom: 10px;
   }
   .milestone-name {
-    font-size: 28px; font-weight: 900; color: #F1F5F9; line-height: 1.2;
+    font-size: 28px; font-weight: 900; color: ${PRINT.onBand}; line-height: 1.2;
   }
   .milestone-desc {
-    font-size: 13px; color: #B45309; margin-top: 8px; line-height: 1.5;
+    font-size: 13px; color: ${PRINT.quietOnBand}; margin-top: 8px; line-height: 1.5;
     max-width: 300px; margin-left: auto; margin-right: auto;
   }
   .divider {
@@ -419,7 +425,7 @@ export function generateMilestoneCardHTML(data: MilestoneCardData): string {
     font-size: 28px; font-weight: 900; color: ${c};
   }
   .stat-label {
-    font-size: 9px; font-weight: 700; color: #78350F; letter-spacing: 1px;
+    font-size: 9px; font-weight: 700; color: ${PRINT.quietOnBand}; letter-spacing: 1px;
     text-transform: uppercase; margin-top: 4px;
   }
   .streak-fire {
@@ -433,13 +439,13 @@ export function generateMilestoneCardHTML(data: MilestoneCardData): string {
     border-top: 1px solid ${c}10; position: relative;
   }
   .brand-name {
-    font-size: 14px; font-weight: 800; color: #F59E0B; letter-spacing: 3px;
+    font-size: 14px; font-weight: 800; color: ${PRINT.accentOnBand}; letter-spacing: 3px;
   }
   .brand-sub {
-    font-size: 10px; color: #78350F; margin-top: 4px;
+    font-size: 10px; color: ${PRINT.quietOnBand}; margin-top: 4px;
   }
   .user-name {
-    font-size: 12px; color: #B45309; margin-top: 8px; font-weight: 600;
+    font-size: 12px; color: ${PRINT.quietOnBand}; margin-top: 8px; font-weight: 600;
   }
   .accent-line {
     width: 40px; height: 3px; background: ${c}; border-radius: 2px;
@@ -570,14 +576,4 @@ export async function shareMilestoneCard(data: MilestoneCardData): Promise<boole
     console.warn("[SocialCard] Milestone share failed:", e);
   }
   return false;
-}
-
-// ── Utility ───────────────────────────────────────────────────────
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }

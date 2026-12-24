@@ -5,7 +5,7 @@
 import * as Print from "expo-print";
 import { shareAsync } from "expo-sharing";
 import { Platform, Alert } from "react-native";
-import { UI } from "@/constants/ui-colors";
+import { PRINT } from "./print-page";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -42,7 +42,7 @@ interface MealLogExportData {
 // ─── Meal type badge colors ─────────────────────────────────────────────────
 
 const MEAL_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-  breakfast: { bg: "#FEF3C7", text: UI.secondaryDim, label: "Breakfast" },
+  breakfast: { bg: PRINT.pale, text: PRINT.accent, label: "Breakfast" },
   lunch:     { bg: "#DBEAFE", text: "#1E40AF", label: "Lunch" },
   dinner:    { bg: "#FCE7F3", text: "#9D174D", label: "Dinner" },
   snack:     { bg: "#D1FAE5", text: "#065F46", label: "Snack" },
@@ -182,8 +182,8 @@ function buildMealPdfHtml(data: MealLogExportData): string {
 
     /* ─── Header ─── */
     .header {
-      background: linear-gradient(135deg, #1C0A00 0%, #2D1600 50%, #1C0A00 100%);
-      color: #F1F5F9;
+      background: linear-gradient(135deg, ${PRINT.band}, ${PRINT.bandRaised});
+      color: ${PRINT.onBand};
       padding: 28px 24px;
       border-radius: 12px;
       margin-bottom: 16px;
@@ -197,19 +197,19 @@ function buildMealPdfHtml(data: MealLogExportData): string {
       right: -20%;
       width: 200px;
       height: 200px;
-      background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(255,108,50,0.2) 0%, transparent 70%);
       border-radius: 50%;
     }
     .header-brand {
       font-size: 28px;
       font-weight: 800;
       letter-spacing: -0.5px;
-      color: #F59E0B;
+      color: ${PRINT.accentOnBand};
       margin-bottom: 2px;
     }
     .header-subtitle {
       font-size: 13px;
-      color: #FBBF24;
+      color: ${PRINT.onBand};
       opacity: 0.8;
       margin-bottom: 12px;
     }
@@ -221,11 +221,11 @@ function buildMealPdfHtml(data: MealLogExportData): string {
     .header-user {
       font-size: 14px;
       font-weight: 600;
-      color: #FDE68A;
+      color: ${PRINT.quietOnBand};
     }
     .header-date {
       font-size: 11px;
-      color: #D97706;
+      color: ${PRINT.quietOnBand};
     }
 
     /* ─── Summary Stats ─── */
@@ -236,8 +236,8 @@ function buildMealPdfHtml(data: MealLogExportData): string {
     }
     .stat-card {
       flex: 1;
-      background: #FFFBEB;
-      border: 1px solid #FDE68A;
+      background: ${PRINT.pale};
+      border: 1px solid ${PRINT.line};
       border-radius: 10px;
       padding: 10px;
       text-align: center;
@@ -245,11 +245,11 @@ function buildMealPdfHtml(data: MealLogExportData): string {
     .stat-value {
       font-size: 20px;
       font-weight: 800;
-      color: #92400E;
+      color: ${PRINT.ink};
     }
     .stat-label {
       font-size: 9px;
-      color: #B45309;
+      color: ${PRINT.quiet};
       text-transform: uppercase;
       letter-spacing: 0.5px;
       margin-top: 2px;
@@ -263,29 +263,29 @@ function buildMealPdfHtml(data: MealLogExportData): string {
       overflow: hidden;
     }
     .day-header {
-      background: linear-gradient(135deg, #1C0A00, #2D1600);
+      background: ${PRINT.band};
       padding: 10px 14px;
       display: flex;
       align-items: center;
       gap: 12px;
     }
     .rest-header {
-      background: linear-gradient(135deg, #1E293B, #334155);
+      background: ${PRINT.bandRaised};
     }
     .day-name {
       font-size: 14px;
       font-weight: 700;
-      color: #F59E0B;
+      color: ${PRINT.accentOnBand};
       min-width: 100px;
     }
     .day-focus {
       font-size: 12px;
-      color: #FDE68A;
+      color: ${PRINT.quietOnBand};
       flex: 1;
     }
     .day-count {
       font-size: 11px;
-      color: #D97706;
+      color: ${PRINT.quietOnBand};
       font-weight: 700;
       white-space: nowrap;
     }
@@ -319,10 +319,10 @@ function buildMealPdfHtml(data: MealLogExportData): string {
       border-radius: 3px;
       transition: width 0.3s;
     }
-    .cal-fill { background: #F59E0B; }
-    .prot-fill { background: #3B82F6; }
-    .carb-fill { background: #F59E0B; }
-    .fat-fill { background: #EF4444; }
+    .cal-fill { background: ${PRINT.accent}; }
+    .prot-fill { background: ${PRINT.protein}; }
+    .carb-fill { background: ${PRINT.carbs}; }
+    .fat-fill { background: ${PRINT.fat}; }
 
     /* ─── Meal Table ─── */
     .meal-table {
@@ -388,7 +388,7 @@ function buildMealPdfHtml(data: MealLogExportData): string {
       color: #9CA3AF;
     }
     .footer-brand {
-      color: #F59E0B;
+      color: ${PRINT.accent};
       font-weight: 700;
     }
   </style>

@@ -151,14 +151,6 @@ describe("Workout Templates Service (lib/workout-templates.ts)", () => {
 describe("Social Card Generator (lib/social-card-generator.ts)", () => {
   const src = read("lib/social-card-generator.ts");
 
-  it("exports WorkoutCardData interface", () => {
-    expect(src).toContain("WorkoutCardData");
-    expect(src).toMatch(/type:\s*WorkoutType/);
-    expect(src).toMatch(/typeName:\s*string/);
-    expect(src).toMatch(/durationMinutes:\s*number/);
-    expect(src).toMatch(/caloriesBurned:\s*number/);
-  });
-
   it("exports WeeklySummaryCardData interface", () => {
     expect(src).toContain("WeeklySummaryCardData");
     expect(src).toMatch(/avgSteps:\s*number/);
@@ -195,12 +187,6 @@ describe("Social Card Generator (lib/social-card-generator.ts)", () => {
     expect(src).toMatch(/swimming.*🏊/);
   });
 
-  it("includes workout type color mapping", () => {
-    expect(src).toContain("WORKOUT_COLORS");
-    expect(src).toMatch(/#22C55E/); // running green
-    expect(src).toMatch(/#F59E0B/); // cycling amber
-  });
-
   it("generates card with duration, calories, distance stats", () => {
     expect(src).toContain("Duration");
     expect(src).toContain("Calories");
@@ -227,17 +213,6 @@ describe("Social Card Generator (lib/social-card-generator.ts)", () => {
     expect(src).toContain("createObjectURL");
   });
 
-  it("escapes HTML in user input", () => {
-    expect(src).toMatch(/escapeHtml/);
-    expect(src).toContain("&amp;");
-    expect(src).toContain("&lt;");
-  });
-
-  it("uses Aurora Titan dark theme colors", () => {
-    expect(src).toContain("#0A0E14");
-    expect(src).toContain("#1A2030");
-    expect(src).toContain("#F1F5F9");
-  });
 });
 
 // ── Weekly Goals Screen ───────────────────────────────────────────

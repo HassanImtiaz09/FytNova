@@ -5,7 +5,7 @@
  * shopping suggestions from the Pantry feature.
  */
 import { Platform, Share, Alert } from "react-native";
-import { UI } from "@/constants/ui-colors";
+import { PRINT } from "./print-page";
 
 export interface ShoppingExportItem {
   name: string;
@@ -161,16 +161,16 @@ function generateShoppingListHTML(
     </head>
     <body>
       <!-- Header -->
-      <div style="background: linear-gradient(135deg, #1a0a00 0%, #2d1800 50%, #1a0a00 100%); padding: 32px 28px; margin: -20mm -15mm 24px -15mm; color: white;">
+      <div style="background: linear-gradient(135deg, ${PRINT.band}, ${PRINT.bandRaised}); padding: 32px 28px; margin: -20mm -15mm 24px -15mm; color: white;">
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
           <div>
-            <div style="font-size: 12px; color: #F59E0B; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;">FytNova</div>
-            <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 4px; color: #FBBF24;">Shopping List</h1>
+            <div style="font-size: 12px; color: ${PRINT.accentOnBand}; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;">FytNova</div>
+            <h1 style="font-size: 28px; font-weight: 800; margin-bottom: 4px; color: ${PRINT.onBand};">Shopping List</h1>
             <div style="font-size: 13px; color: rgba(255,255,255,0.7);">${date}</div>
             ${userName ? `<div style="font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 2px;">Prepared for: ${userName}</div>` : ""}
           </div>
           <div style="text-align: right;">
-            <div style="font-size: 36px; font-weight: 800; color: #F59E0B;">${items.length}</div>
+            <div style="font-size: 36px; font-weight: 800; color: ${PRINT.accentOnBand};">${items.length}</div>
             <div style="font-size: 11px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px;">Items</div>
           </div>
         </div>
@@ -178,9 +178,9 @@ function generateShoppingListHTML(
 
       <!-- Summary Bar -->
       <div style="display: flex; gap: 12px; margin-bottom: 24px;">
-        ${essential.length > 0 ? `<div style="flex: 1; background: #FEF3C7; border-radius: 10px; padding: 12px; text-align: center; border: 1px solid #FDE68A;">
-          <div style="font-size: 20px; font-weight: 800; color: #92400E;">${essential.length}</div>
-          <div style="font-size: 10px; color: #92400E; font-weight: 600; text-transform: uppercase;">Essential</div>
+        ${essential.length > 0 ? `<div style="flex: 1; background: ${PRINT.pale}; border-radius: 10px; padding: 12px; text-align: center; border: 1px solid ${PRINT.line};">
+          <div style="font-size: 20px; font-weight: 800; color: ${PRINT.ink};">${essential.length}</div>
+          <div style="font-size: 10px; color: ${PRINT.ink}; font-weight: 600; text-transform: uppercase;">Essential</div>
         </div>` : ""}
         ${recommended.length > 0 ? `<div style="flex: 1; background: #DCFCE7; border-radius: 10px; padding: 12px; text-align: center; border: 1px solid #BBF7D0;">
           <div style="font-size: 20px; font-weight: 800; color: #166534;">${recommended.length}</div>
@@ -193,7 +193,7 @@ function generateShoppingListHTML(
       </div>
 
       <!-- Sections -->
-      ${renderSection("Essential — Must Buy", "⭐", UI.secondary, essential)}
+      ${renderSection("Essential — Must Buy", "⭐", PRINT.accent, essential)}
       ${renderSection("Recommended", "✅", "#16A34A", recommended)}
       ${renderSection("Nice to Have", "💡", "#2563EB", niceToHave)}
 

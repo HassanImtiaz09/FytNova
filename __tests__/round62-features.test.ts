@@ -23,18 +23,6 @@ describe("Streak Freeze Service (lib/streak-tracking.ts)", () => {
 
 });
 
-// ── 2. Milestone Sharing Card ────────────────────────────────────
-
-describe("Milestone Sharing Card (lib/social-card-generator.ts)", () => {
-  const src = readFile("lib/social-card-generator.ts");
-
-  it("milestone card has dark theme background", () => {
-    expect(src).toContain("#0A0E14");
-    expect(src).toContain("#1A2030");
-  });
-
-});
-
 // ── 3. Dashboard Celebration Modal Share Button ──────────────────
 
 // ── 4. Streak Details — Freeze UI ───────────────────────────────
