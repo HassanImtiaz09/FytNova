@@ -1,69 +1,63 @@
-/** Progress tab: one place for body, training and report screens. */
+/** Progress: what was really done, and where to look closer. */
 import React from "react";
-import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { UI } from "@/constants/ui-colors";
-import { space } from "@/design/tokens";
-import { ListRow, ProgressBar, Screen, SectionHeader, Surface, Text } from "@/components/ds";
-import { useXP } from "@/lib/xp-context";
+import { Empty, Screen, SectionHeader, Surface } from "@/components/ds";
+import { LinkList, type LinkRow } from "@/components/navigation/link-list";
+import { TabHeader } from "@/components/navigation/tab-header";
+import { WeekProgress } from "@/components/training/week-progress";
+import { WeeksChart } from "@/components/training/weeks-chart";
+import { useToday } from "@/hooks/use-today";
+import type { PastWorkout } from "@/lib/training/history";
+import { weeklyTotals } from "@/lib/training/progress";
+import { usePlan, useTraining } from "@/lib/training/training-provider";
 
-type Row = { icon: React.ComponentProps<typeof ListRow>["icon"]; title: string; subtitle: string; route: string; accent?: string };
-
-const SECTIONS: { title: string; rows: Row[] }[] = [
-  {
-    title: "Body",
-    rows: [
-      { icon: "monitor-weight", title: "Body trends", subtitle: "Weight, body fat and check-ins", route: "/progress-dashboard" },
-      { icon: "photo-library", title: "Progress photos", subtitle: "See how far you've come", route: "/progress-photos", accent: UI.purple },
-      { icon: "compare", title: "Compare scans", subtitle: "Side-by-side body scans", route: "/body-scan-compare", accent: UI.ice },
-    ],
-  },
-  {
-    title: "Training",
-    rows: [
-      { icon: "history", title: "Workout history", subtitle: "Every session you've logged", route: "/workout-history", accent: UI.emerald },
-      { icon: "insights", title: "Analytics", subtitle: "Volume, frequency and personal bests", route: "/workout-analytics", accent: UI.blue },
-      { icon: "calendar-month", title: "Calendar", subtitle: "Your training month at a glance", route: "/workout-calendar", accent: UI.teal },
-      { icon: "emoji-events", title: "Achievements", subtitle: "Milestones you've earned", route: "/achievements" },
-    ],
-  },
-  {
-    title: "Reports",
-    rows: [
-      { icon: "summarize", title: "Weekly report", subtitle: "Your week in review", route: "/weekly-report", accent: UI.rose },
-      { icon: "favorite", title: "Health trends", subtitle: "Sleep, steps and heart rate", route: "/health-trends", accent: UI.red },
-    ],
-  },
+const TRAINING: LinkRow[] = [
+  { icon: "history", title: "Workout history", route: "/workout-history" },
+  { icon: "insights", title: "Volume and personal bests", route: "/workout-analytics" },
+  { icon: "calendar-month", title: "Calendar", route: "/workout-calendar" },
+  { icon: "emoji-events", title: "Achievements", route: "/achievements" },
 ];
+const BODY: LinkRow[] = [
+  { icon: "monitor-weight", title: "Body trends", subtitle: "Weight and check-ins you add yourself", route: "/progress-dashboard" },
+  { icon: "photo-library", title: "Progress photos", route: "/progress-photos" },
+];
+
+const describe = ({ completedAt, durationMinutes, exercises }: PastWorkout) =>
+  [
+    new Date(completedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+    durationMinutes > 0 && `${durationMinutes} min`,
+    exercises.length > 0 && `${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 export default function ProgressScreen() {
   const router = useRouter();
-  const { state } = useXP();
+  const today = useToday();
+  const { past } = useTraining();
+  const { view } = usePlan();
+  if (!past) return <Screen><TabHeader title="Progress." /></Screen>;
   return (
-    <Screen eyebrow="Progress" title="Your progress" subtitle="Body, training and weekly reports in one place.">
-      <Surface tone="accent">
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: space.md }}>
-          <View>
-            <Text variant="label" tone="muted">Total XP</Text>
-            <Text variant="metric">{state?.data.totalXP ?? 0}</Text>
-          </View>
-          <View style={{ alignItems: "flex-end" }}>
-            <Text variant="label" tone="muted">Level</Text>
-            <Text variant="metric" tone="accent">{state?.levelInfo.level ?? 1}</Text>
-          </View>
-        </View>
-        <ProgressBar progress={state?.levelInfo.progress ?? 0} accessibilityLabel="Progress to next level" />
-      </Surface>
-      {SECTIONS.map((section) => (
-        <View key={section.title} style={{ gap: space.xs }}>
-          <SectionHeader title={section.title} />
-          <Surface padding="md">
-            {section.rows.map((row) => (
-              <ListRow key={row.route} icon={row.icon} title={row.title} subtitle={row.subtitle} accent={row.accent} onPress={() => router.push(row.route as never)} />
-            ))}
+    <Screen>
+      <TabHeader title="Progress." />
+      <WeekProgress week={view} />
+      {past.length === 0 ? (
+        <Empty icon="bar-chart" title="Nothing here yet" body="Finish or log a workout and your weeks start to fill in." action={{ label: "Go to Train", onPress: () => router.push("/(tabs)/plans" as never) }} />
+      ) : (
+        <>
+          <Surface>
+            <WeeksChart weeks={weeklyTotals(past, today)} />
           </Surface>
-        </View>
-      ))}
+          <SectionHeader title="Latest" />
+          <LinkList rows={past.slice(0, 3).map((workout) => ({ icon: "check-circle-outline", title: workout.title, subtitle: describe(workout), route: "/workout-history" }))} />
+        </>
+      )}
+      <SectionHeader title="Training" />
+      <LinkList rows={TRAINING} />
+      <SectionHeader title="Body" />
+      <LinkList rows={BODY} />
+      <SectionHeader title="Reports" />
+      <LinkList rows={[{ icon: "summarize", title: "Weekly report", route: "/weekly-report" }]} />
     </Screen>
   );
 }

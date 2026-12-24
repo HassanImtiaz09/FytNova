@@ -1,14 +1,13 @@
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import "@/lib/_core/nativewind-pressable";
-import { ThemeProvider } from "@/lib/theme-provider";
+import { ThemeProvider, useThemeScheme } from "@/lib/theme-provider";
 import { GuestAuthProvider } from "@/lib/guest-auth";
 import { CalorieProvider } from "@/lib/calorie-context";
 import { XPProvider } from "@/lib/xp-context";
@@ -28,23 +27,17 @@ import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
 import * as Linking from "expo-linking";
 import { useFonts } from "expo-font";
-import { useRouter } from "expo-router";
 import { extractReferralCodeFromUrl, storePendingReferralCode } from "@/lib/referral";
-import { FloatingAssistant } from "@/components/floating-assistant";
 import { AiLimitProvider } from "@/components/ai-limit-modal";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { useOtaUpdate } from "@/hooks/use-ota-update";
-import { scheduleAllAINotifications } from "@/lib/ai-notification-scheduler";
-import { evaluateAndScheduleSmartReminders } from "@/lib/smart-reminders";
+import { ReminderSync } from "@/lib/reminders/use-reminders";
 import { defineBackgroundHealthSyncTask, registerBackgroundHealthSync } from "@/lib/background-health-sync";
-import { initWeeklyDigest } from "@/lib/weekly-health-digest";
 
 import { FavoritesProvider } from "@/lib/favorites-context";
 import { UserProfileProvider } from "@/lib/user-profile-context";
 import { ExerciseCompletionProvider } from "@/lib/exercise-completion-context";
-
-// Define background task in global scope (required by expo-task-manager)
-defineBackgroundHealthSyncTask();
+import { TrainingProvider } from "@/lib/training/training-provider";
 import {
   DMSans_300Light,
   DMSans_400Regular,
@@ -54,7 +47,11 @@ import {
   DMSans_800ExtraBold,
   DMSans_900Black,
 } from "@expo-google-fonts/dm-sans";
-import { BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
+import { BarlowCondensed_800ExtraBold_Italic } from "@expo-google-fonts/barlow-condensed/800ExtraBold_Italic";
+import { Doto_900Black } from "@expo-google-fonts/doto/900Black";
+
+// Define background task in global scope (required by expo-task-manager)
+defineBackgroundHealthSyncTask();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -69,34 +66,6 @@ export const unstable_settings = {
  * Listens for notification taps and deep-links to the URL stored in notification data.
  * Handles both cold-start (app launched from notification) and foreground tap scenarios.
  */
-/** Find today's workout from a schedule array based on current day of week */
-function findTodayWorkout(schedule: any[]): any | null {
-  if (!schedule?.length) return null;
-  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const todayName = dayNames[new Date().getDay()];
-  const match = schedule.find((d: any) => {
-    const dayStr = (d.day ?? "").toLowerCase();
-    return dayStr === todayName.toLowerCase() || dayStr.startsWith(todayName.toLowerCase().slice(0, 3));
-  });
-  return match ?? schedule[0];
-}
-
-/** Load workout plan from AsyncStorage and return today's workout day data */
-async function loadTodayWorkoutData(): Promise<any | null> {
-  try {
-    const [cached, guest] = await Promise.all([
-      AsyncStorage.getItem("@cached_workout_plan"),
-      AsyncStorage.getItem("@guest_workout_plan"),
-    ]);
-    const raw = cached || guest;
-    if (!raw) return null;
-    const plan = JSON.parse(raw);
-    return findTodayWorkout(plan?.schedule);
-  } catch {
-    return null;
-  }
-}
-
 function useNotificationDeepLink(ready: boolean) {
   const router = useRouter();
 
@@ -109,19 +78,9 @@ function useNotificationDeepLink(ready: boolean) {
       else router.push(data.url as any);
       return;
     }
-    // Workout reminder: load today's workout and deep-link to active-workout
+    // Home shows what is next, whether that is a session, a rest day or no plan yet.
     if (data.type === "workout_reminder") {
-      const todayData = await loadTodayWorkoutData();
-      const nav = () => {
-        if (todayData) {
-          router.push({ pathname: "/energy-checkin", params: { dayData: JSON.stringify(todayData) } } as any);
-        } else {
-          // No plan found — go to plans tab
-          router.push("/(tabs)/plans" as any);
-        }
-      };
-      if (delay > 0) setTimeout(nav, delay);
-      else nav();
+      setTimeout(() => router.push("/(tabs)" as never), delay);
       return;
     }
     // Meal reminder: go to meals tab
@@ -142,7 +101,7 @@ function useNotificationDeepLink(ready: boolean) {
         if (lastResponse) {
           await handleNotificationResponse(lastResponse.notification.request.content.data, 400);
         }
-      } catch (_) { /* cold-start: navigator may not be ready */ }
+      } catch { /* cold-start: navigator may not be ready */ }
     })();
     // Handle notification taps while the app is already running
     const subscription = Notifications.addNotificationResponseReceivedListener(async (response) => {
@@ -186,6 +145,11 @@ function useReferralDeepLink(ready: boolean) {
   }, [ready]);
 }
 
+/** Clock and battery stay readable on both themes. */
+function ThemedStatusBar() {
+  return <StatusBar style={useThemeScheme() === "dark" ? "light" : "dark"} />;
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     DMSans_300Light,
@@ -194,7 +158,10 @@ export default function RootLayout() {
     DMSans_600SemiBold,
     DMSans_700Bold,
     DMSans_800ExtraBold,
-    DMSans_900Black,    BebasNeue_400Regular,  });
+    DMSans_900Black,
+    BarlowCondensed_800ExtraBold_Italic,
+    Doto_900Black,
+  });
 
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
@@ -244,17 +211,6 @@ export default function RootLayout() {
   useNotificationDeepLink(fontsLoaded);
   useReferralDeepLink(fontsLoaded);
 
-  // Schedule AI-powered notifications on app launch (runs silently, no permission prompt)
-  useEffect(() => {
-    if (!fontsLoaded || Platform.OS === "web") return;
-    // Delay slightly to avoid blocking initial render
-    const timer = setTimeout(() => {
-      scheduleAllAINotifications().catch(() => {});
-      evaluateAndScheduleSmartReminders().catch(() => {});
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [fontsLoaded]);
-
   // Register background health sync on native platforms
   useEffect(() => {
     if (!fontsLoaded || Platform.OS === "web") return;
@@ -263,16 +219,6 @@ export default function RootLayout() {
     }, 5000);
     return () => clearTimeout(timer);
   }, [fontsLoaded]);
-
-  // Initialize weekly health digest notifications
-  useEffect(() => {
-    if (!fontsLoaded || Platform.OS === "web") return;
-    const timer = setTimeout(() => {
-      initWeeklyDigest().catch(() => {});
-    }, 6000);
-    return () => clearTimeout(timer);
-  }, [fontsLoaded]);
-
 
   // Ensure minimum 8px padding for top and bottom on mobile
   const providerInitialMetrics = useMemo(() => {
@@ -304,6 +250,8 @@ export default function RootLayout() {
       <WearableProvider>
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
+          <TrainingProvider>
+          <ReminderSync />
           <AiLimitProvider>
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
@@ -312,9 +260,9 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="oauth/callback" />
           </Stack>
-          <FloatingAssistant />
-          <StatusBar style="light" />
+          <ThemedStatusBar />
           </AiLimitProvider>
+          </TrainingProvider>
         </QueryClientProvider>
       </trpc.Provider>
       </WearableProvider>
