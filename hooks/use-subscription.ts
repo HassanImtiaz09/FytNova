@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { scheduleTrialReminders, cancelTrialReminders } from "@/lib/notifications";
 import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
 
@@ -238,8 +237,6 @@ export function useSubscription(): FullSubscriptionState & {
     expiresAt.setMonth(expiresAt.getMonth() + months);
     const data = { tier, billingCycle, expiresAt: expiresAt.toISOString() };
     await AsyncStorage.setItem(SUBSCRIPTION_KEY, JSON.stringify(data));
-    // Cancel trial reminders — user has subscribed, no longer needs the nudge
-    cancelTrialReminders().catch(() => {});
     await load();
   }, [load]);
 
@@ -256,8 +253,6 @@ export function useSubscription(): FullSubscriptionState & {
     // Store duration so computeTrialState can use the correct end date
     const trialData = { startDate, durationDays };
     await AsyncStorage.setItem(TRIAL_KEY, JSON.stringify(trialData));
-    // Schedule Day 5 and Day 7 reminder notifications
-    scheduleTrialReminders(startDate).catch(() => {}); // fire-and-forget; permission may be denied
     await load();
   }, [load]);
 
