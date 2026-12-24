@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
+import { isFilledList, readAiJson, unreadableAnswer } from "./ai-json";
 import { persistGuestImport } from "./guest-import";
 import { db, invokeLLM, generateImage, storagePut, checkAiLimit, getDietaryRestrictions, randomSuffix } from "./helpers";
 
@@ -115,8 +116,7 @@ Return: {"dailyCalories":${calories},"days":[{"day":"Monday","meals":[{"name":".
             rawContent = (response.choices[0].message.content as string) ?? "{}";
             planData = JSON.parse(rawContent);
           } catch {
-            console.warn("[MealPlan] Second attempt also failed, using fallback");
-            planData = { dailyCalories: calories, days: [], insight: "Eat balanced meals and stay hydrated." };
+            console.warn("[MealPlan] Second attempt also failed");
           }
         }
         // Validate that we got 7 days with meals — if not, the response was likely truncated
@@ -133,45 +133,7 @@ Format: {"dailyCalories":${calories},"days":[{"day":"Monday","meals":[{"name":"E
             if (retryData?.days?.length >= 7) planData = retryData;
           } catch { /* keep whatever we had */ }
         }
-        // Post-generation deduplication: ensure no two days share the same meals
-        if (planData?.days && Array.isArray(planData.days)) {
-          const seenMealNames = new Set<string>();
-          for (const day of planData.days) {
-            if (!day.meals || !Array.isArray(day.meals)) continue;
-            for (const meal of day.meals) {
-              const key = (meal.name ?? "").toLowerCase().trim();
-              if (key && seenMealNames.has(key)) {
-                // Duplicate found — append day name to make it unique and update photoQuery
-                meal.name = `${meal.name} (${day.day} Special)`;
-                meal.photoQuery = `${meal.photoQuery || meal.name} ${day.day?.toLowerCase() || ""} style`.trim();
-              }
-              if (key) seenMealNames.add(key);
-            }
-          }
-          // Ensure each day has a unique set of meals (detect if AI copied same array)
-          const daySignatures = planData.days.map((d: any) => 
-            (d.meals ?? []).map((m: any) => (m.name ?? "").toLowerCase().trim()).sort().join("|")
-          );
-          const uniqueSignatures = new Set(daySignatures);
-          if (uniqueSignatures.size < Math.min(planData.days.length, 3)) {
-            // Most days have identical meals — this is a critical failure
-            // Add day-specific suffixes to differentiate
-            const dayThemes = ["Mediterranean", "Asian", "Latin", "Middle Eastern", "Nordic", "Indian", "American"];
-            planData.days.forEach((day: any, idx: number) => {
-              if (idx === 0) return; // Keep first day as-is
-              const sig = daySignatures[idx];
-              const firstOccurrence = daySignatures.indexOf(sig);
-              if (firstOccurrence < idx) {
-                // This day is a duplicate of an earlier day
-                day.meals?.forEach((meal: any) => {
-                  const theme = dayThemes[idx % dayThemes.length];
-                  meal.name = `${theme} ${meal.name}`;
-                  meal.photoQuery = `${theme.toLowerCase()} ${meal.photoQuery || meal.name}`;
-                });
-              }
-            });
-          }
-        }
+        if (!planData?.days?.some((d: any) => isFilledList(d.meals))) throw unreadableAnswer();
         // Only save to DB if user is authenticated
         let planId: number | undefined;
         if (ctx.user) {
@@ -235,23 +197,20 @@ Return ONLY this structure: {"day":"${input.dayName}","meals":[{"name":"Meal Nam
           max_tokens: 8192,
         });
         let dayData: any;
-        try { dayData = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch {
+        try {
+          dayData = readAiJson(response, (a) => isFilledList(a.meals));
+        } catch {
           console.warn("[MealPlan] regenerateDay JSON parse failed, retrying...");
-          try {
-            const retry = await invokeLLM({
-              messages: [
-                { role: "system", content: "You are a dietitian. Respond with compact JSON only. Short meal names, 3 ingredients max, 2 steps max." },
-                { role: "user", content: `Generate 4 meals for ${input.dayName}. ~${calories} kcal total. ${input.dietaryPreference} diet. Return: {"day":"${input.dayName}","meals":[{"name":"Short Name","type":"breakfast","calories":400,"protein":30,"carbs":40,"fat":15,"ingredients":["item"],"prepTime":"10 min","instructions":["Cook"],"photoQuery":"dish name"}]}` },
-              ],
-              response_format: { type: "json_object" },
-              model: "flash-lite",
-              max_tokens: 4096,
-            });
-            dayData = JSON.parse((retry.choices[0].message.content as string) ?? "{}");
-          } catch {
-            dayData = { day: input.dayName, meals: [] };
-          }
+          const retry = await invokeLLM({
+            messages: [
+              { role: "system", content: "You are a dietitian. Respond with compact JSON only. Short meal names, 3 ingredients max, 2 steps max." },
+              { role: "user", content: `Generate 4 meals for ${input.dayName}. ~${calories} kcal total. ${input.dietaryPreference} diet. Return: {"day":"${input.dayName}","meals":[{"name":"Short Name","type":"breakfast","calories":400,"protein":30,"carbs":40,"fat":15,"ingredients":["item"],"prepTime":"10 min","instructions":["Cook"],"photoQuery":"dish name"}]}` },
+            ],
+            response_format: { type: "json_object" },
+            model: "flash-lite",
+            max_tokens: 4096,
+          });
+          dayData = readAiJson(retry, (a) => isFilledList(a.meals));
         }
         if (!dayData.day) dayData.day = input.dayName;
         return dayData;
@@ -302,10 +261,7 @@ Return ONLY this structure: {"day":"${input.dayName}","meals":[{"name":"Meal Nam
       .mutation(async ({ input }) => {
         const prompt = `Generate a weekly batch cooking meal prep plan as JSON. Diet: ${input.dietaryPreference}, Servings: ${input.servings}, Budget: ${input.budget}. Return: {"prepTime":"2-3 hours","recipes":[{"name":"Chicken Bowls","servings":${input.servings},"calories":450,"protein":40,"carbs":45,"fat":12,"ingredients":["500g chicken"],"instructions":["Step 1"],"storageInstructions":"4 days","mealType":"lunch"}],"shoppingList":["item1"],"tips":["tip1"]}. Respect dietary restrictions.`;
         const response = await invokeLLM({ messages: [{ role: "system", content: "You are a meal prep expert. Always respond with valid JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" }, model: "flash-lite" });
-        let prepData: any;
-        try { prepData = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { prepData = { prepTime: "2-3 hours", recipes: [], shoppingList: [], tips: [] }; }
-        return prepData;
+        return readAiJson(response, (a) => isFilledList(a.recipes));
       }),
     // Generate meal prep from expiring pantry items
     fromExpiring: guestOrUserProcedure
@@ -313,10 +269,7 @@ Return ONLY this structure: {"day":"${input.dayName}","meals":[{"name":"Meal Nam
       .mutation(async ({ input }) => {
         const prompt = `You are a zero-waste chef. These pantry items are EXPIRING SOON and must be used first:\n${input.expiringItems}\n\nFull pantry:\n${input.allPantryItems}\n\nCreate 3-5 batch-cooking recipes that PRIORITIZE using the expiring items. Each recipe should make ${input.servings} servings and store well.\n\nReturn JSON:\n{"recipes":[{"name":"Recipe Name","usesExpiring":["item1","item2"],"servings":${input.servings},"calories":450,"protein":30,"carbs":45,"fat":15,"prepTime":"30 min","cookTime":"45 min","ingredients":[{"name":"Chicken","amount":"500g","fromPantry":true}],"instructions":["Step 1","Step 2"],"storageInstructions":"Fridge 4 days, freezer 2 weeks","mealType":"lunch"}],"tips":["Tip to reduce waste"]}`;
         const response = await invokeLLM({ messages: [{ role: "system", content: "You are a zero-waste meal prep expert. Always respond with valid JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" } });
-        let data: any;
-        try { data = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { data = { recipes: [], tips: ["Check your pantry for items expiring soon."] }; }
-        return data;
+        return readAiJson(response, (a) => isFilledList(a.recipes));
       }),
 
   }),
@@ -333,9 +286,7 @@ Return ONLY this structure: {"day":"${input.dayName}","meals":[{"name":"Meal Nam
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { foods: [], totalCalories: 0, totalProtein: 0, totalCarbs: 0, totalFat: 0, confidence: "low", notes: "Could not analyze" }; }
+        const result = readAiJson(response, (a) => Array.isArray(a.foods));
 
         // Server-side macro recalculation: validate every food item with p×4 + c×4 + f×9
         if (result.foods && Array.isArray(result.foods)) {
@@ -395,10 +346,7 @@ Return ONLY this structure: {"day":"${input.dayName}","meals":[{"name":"Meal Nam
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { alternatives: [] }; }
-        return { alternatives: result.alternatives ?? [] };
+        return { alternatives: readAiJson(response, (a) => isFilledList(a.alternatives)).alternatives };
       }),
 
   }),
@@ -443,9 +391,7 @@ Return JSON:
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { alternatives: [] }; }
+        const result = readAiJson(response, (a) => isFilledList(a.alternatives));
         // Generate image URLs for each alternative using Unsplash
         // Curated food photos for variety — each suggestion gets a unique image
         const FOOD_PHOTOS = [
@@ -460,7 +406,7 @@ Return JSON:
           "photo-1482049016688-2d3e1b311543", // avocado toast
           "photo-1432139509613-5c4255a1d764", // pasta dish
         ];
-        const alternatives = (result.alternatives ?? []).map((alt: any, idx: number) => {
+        const alternatives = result.alternatives.map((alt: any, idx: number) => {
           const photoId = FOOD_PHOTOS[idx % FOOD_PHOTOS.length];
           return {
             ...alt,
@@ -506,10 +452,7 @@ Return JSON:
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { meals: [] }; }
-        return { meals: result.meals ?? [] };
+        return { meals: readAiJson(response, (a) => isFilledList(a.meals)).meals };
       }),
 
     // AI scan pantry/fridge photo to identify items
@@ -528,10 +471,7 @@ Return JSON:
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { items: [] }; }
-        return { items: result.items ?? [] };
+        return { items: readAiJson(response, (a) => Array.isArray(a.items)).items };
       }),
 
     // Smart shopping suggestions based on nutritional gaps
@@ -558,10 +498,7 @@ Return JSON:
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { suggestions: [] }; }
-        return { suggestions: result.suggestions ?? [] };
+        return { suggestions: readAiJson(response, (a) => isFilledList(a.suggestions)).suggestions };
       }),
 
     // Generate a full daily meal plan from pantry items, respecting caloric/macro targets
@@ -594,10 +531,7 @@ Return JSON:
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try { result = JSON.parse((response.choices[0].message.content as string) ?? "{}"); }
-        catch { result = { dailyPlan: null }; }
-        return result;
+        return readAiJson(response, (a) => Boolean(a.dailyPlan));
       }),
 
   }),
@@ -623,14 +557,7 @@ Return JSON:
           ],
           response_format: { type: "json_object" },
         });
-        let result: any;
-        try {
-          result = JSON.parse((response.choices[0].message.content as string) ?? "{}");
-        } catch {
-          result = { items: [], storeName: null, total: 0, date: null, itemCount: 0 };
-        }
-        // Ensure items array exists
-        if (!Array.isArray(result.items)) result.items = [];
+        const result = readAiJson(response, (a) => Array.isArray(a.items));
         result.itemCount = result.items.length;
         return result;
       }),

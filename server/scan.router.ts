@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
 import { db, invokeLLM, generateImage, storagePut, checkAiLimit, getBFDescription, getFaceTransformationDesc, randomSuffix } from "./helpers";
+import { isNumber, isText, readAiJson } from "./ai-json";
 import { generateBodyVisualization, generateTransformationImage } from "./fal-ai";
 
 export const scanRouter = router({
@@ -24,15 +25,7 @@ export const scanRouter = router({
           ],
           response_format: { type: "json_object" },
         });
-        let analysis: any;
-        try { analysis = JSON.parse((aiResult.choices[0].message.content as string) ?? "{}"); }
-        catch { analysis = { estimated_body_fat: 20, confidence_low: 17, confidence_high: 23, muscle_mass_estimate: "moderate", analysis_notes: "Analysis complete.", transformations: [
-          { target_bf: 25, description: "Slightly softer physique.", estimated_weeks: 4, effort_level: "moderate" },
-          { target_bf: 20, description: "Average healthy build.", estimated_weeks: 8, effort_level: "moderate" },
-          { target_bf: 15, description: "Athletic build with visible definition.", estimated_weeks: 16, effort_level: "high" },
-          { target_bf: 12, description: "Lean athletic physique.", estimated_weeks: 24, effort_level: "very_high" },
-          { target_bf: 10, description: "Very lean with excellent definition.", estimated_weeks: 32, effort_level: "extreme" },
-        ]}; }
+        const analysis = readAiJson(aiResult, (a) => isNumber(a.estimated_body_fat));
         // Sequential generation with retries + exponential backoff to prevent rate limit failures
         const transformationsWithImages: any[] = [];
         for (const t of (analysis.transformations ?? [])) {
@@ -191,20 +184,7 @@ ${input.baselinePhotoUrl ? "The first image is the BASELINE photo from their ini
 
         const response = await invokeLLM({ messages, response_format: { type: "json_object" } });
 
-        let result: any;
-        try {
-          result = JSON.parse((response.choices[0].message.content as string));
-        } catch {
-          result = {
-            summary: "Great progress! Keep up the consistent work.",
-            bodyFatEstimate: null,
-            details: ["Visible improvements in overall physique", "Posture appears improved", "Muscle tone developing well"],
-            improvements: ["Continue current training approach", "Focus on nutrition consistency"],
-            recommendation: "Stay consistent with your current plan. Consider increasing protein intake for better recovery.",
-            progressRating: "Steady Progress",
-          };
-        }
-        return result;
+        return readAiJson(response, (a) => isText(a.summary));
       }),
     getAll: protectedProcedure.query(async ({ ctx }) => db.getProgressPhotos(ctx.user.id)),
   }),

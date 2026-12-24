@@ -70,42 +70,6 @@ function getFaceTransformationDesc(currentBf: number, targetBf: number): string 
   return "FACE at " + targetBf + "% BF: The face appears noticeably full and rounded — the jawline is soft and not clearly defined; cheeks are full and prominent; visible double-chin or significant under-chin softness; the face has a wider, rounder appearance overall. The person must be clearly recognisable as the same individual from the reference photo.";
 }
 
-function getFallbackWorkoutPlan(goal: string) {
-  return [
-    { day: "Monday", focus: "Push Day", isRest: false, exercises: [
-      { name: "Bench Press", sets: "4x8", rest: "90s", notes: "" },
-      { name: "Shoulder Press", sets: "3x10", rest: "75s", notes: "" },
-      { name: "Tricep Pushdown", sets: "3x12", rest: "60s", notes: "" },
-    ]},
-    { day: "Tuesday", focus: "Pull Day", isRest: false, exercises: [
-      { name: "Deadlift", sets: "4x6", rest: "120s", notes: "" },
-      { name: "Bent-over Row", sets: "4x8", rest: "90s", notes: "" },
-      { name: "Pull-ups", sets: "3xMax", rest: "90s", notes: "" },
-    ]},
-    { day: "Wednesday", focus: "Rest & Recovery", isRest: true, exercises: [
-      { name: "Light Walk", sets: "20-30min", rest: "", notes: "" },
-      { name: "Stretching", sets: "10min", rest: "", notes: "" },
-    ]},
-    { day: "Thursday", focus: "Leg Day", isRest: false, exercises: [
-      { name: "Barbell Squat", sets: "4x8", rest: "120s", notes: "" },
-      { name: "Romanian Deadlift", sets: "3x10", rest: "90s", notes: "" },
-      { name: "Leg Press", sets: "3x12", rest: "75s", notes: "" },
-    ]},
-    { day: "Friday", focus: "Upper Body", isRest: false, exercises: [
-      { name: "Overhead Press", sets: "4x8", rest: "90s", notes: "" },
-      { name: "Weighted Pull-ups", sets: "3x8", rest: "90s", notes: "" },
-      { name: "DB Flies", sets: "3x12", rest: "60s", notes: "" },
-    ]},
-    { day: "Saturday", focus: "Rest & Recovery", isRest: true, exercises: [
-      { name: "Foam Rolling", sets: "10min", rest: "", notes: "" },
-      { name: "Yoga/Stretching", sets: "20min", rest: "", notes: "" },
-    ]},
-    { day: "Sunday", focus: "Rest", isRest: true, exercises: [
-      { name: "Sleep 7-9hrs", sets: "tonight", rest: "", notes: "" },
-    ]},
-  ];
-}
-
 /** Build strict dietary restriction instructions for the AI prompt */
 function getDietaryRestrictions(preference: string): string {
   const restrictions: Record<string, string> = {
@@ -176,5 +140,5 @@ function getDietaryRestrictions(preference: string): string {
 }
 
 
-export { randomSuffix, getUserPlan, checkAiLimit, getBFDescription, getFaceTransformationDesc, getFallbackWorkoutPlan, getDietaryRestrictions };
+export { randomSuffix, getUserPlan, checkAiLimit, getBFDescription, getFaceTransformationDesc, getDietaryRestrictions };
 export { db, invokeLLM, uploadVideoToGeminiFileAPI, generateImage, storagePut };
