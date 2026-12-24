@@ -85,85 +85,6 @@ describe("server/stripe.ts — Stripe service", () => {
   });
 });
 
-// ── 2. Subscription Hook Tests ──────────────────────────────────────────────
-
-describe("hooks/use-subscription.ts — Enhanced with Stripe", () => {
-  const hookPath = path.join(process.cwd(), "hooks/use-subscription.ts");
-  let hookSource: string;
-
-  beforeEach(() => {
-    hookSource = fs.readFileSync(hookPath, "utf-8");
-  });
-
-  it("imports trpc for server-side subscription queries", () => {
-    expect(hookSource).toContain("import { trpc }");
-  });
-
-  it("imports useAuth for authentication detection", () => {
-    expect(hookSource).toContain("import { useAuth }");
-  });
-
-  it("exports SubscriptionState with stripeManaged field", () => {
-    expect(hookSource).toContain("stripeManaged: boolean");
-  });
-
-  it("exports SubscriptionState with stripeStatus field", () => {
-    expect(hookSource).toContain("stripeStatus: string | null");
-  });
-
-  it("exports SubscriptionState with cancelAtPeriodEnd field", () => {
-    expect(hookSource).toContain("cancelAtPeriodEnd: boolean");
-  });
-
-  it("provides openCheckout method", () => {
-    expect(hookSource).toContain("openCheckout");
-    expect(hookSource).toContain("createCheckout");
-  });
-
-  it("provides openPortal method", () => {
-    expect(hookSource).toContain("openPortal");
-    expect(hookSource).toContain("createPortal");
-  });
-
-  it("provides cancelStripeSubscription method", () => {
-    expect(hookSource).toContain("cancelStripeSubscription");
-  });
-
-  it("provides reactivateStripeSubscription method", () => {
-    expect(hookSource).toContain("reactivateStripeSubscription");
-  });
-
-  it("queries server subscription when authenticated", () => {
-    expect(hookSource).toContain("getCurrentPlan");
-    expect(hookSource).toContain("enabled: isAuthenticated");
-  });
-
-  it("syncs server subscription to local AsyncStorage for offline access", () => {
-    expect(hookSource).toMatch(/AsyncStorage\.setItem.*stripeManaged.*true/s);
-  });
-
-  it("server subscription takes priority over local storage", () => {
-    // The server check comes before the rawSub check
-    const serverCheckIndex = hookSource.indexOf("serverSubRef.current");
-    const localCheckIndex = hookSource.indexOf("} else if (rawSub)");
-    expect(serverCheckIndex).toBeLessThan(localCheckIndex);
-  });
-
-  it("maintains backward compatibility — still exports setSubscription, clearSubscription, startTrial, canAccess", () => {
-    expect(hookSource).toContain("setSubscription");
-    expect(hookSource).toContain("clearSubscription");
-    expect(hookSource).toContain("startTrial");
-    expect(hookSource).toContain("canAccess");
-  });
-
-  it("FEATURE_TIERS still defines free, basic, and pro features", () => {
-    expect(hookSource).toContain("FEATURE_TIERS");
-    expect(hookSource).toContain("\"free\"");
-    expect(hookSource).toContain("\"basic\"");
-    expect(hookSource).toContain("\"pro\"");
-  });
-});
-
 // ── 3. Database Schema Tests ────────────────────────────────────────────────
 
 describe("drizzle/schema.ts — userSubscriptions table", () => {
@@ -253,45 +174,6 @@ describe("server/_core/index.ts — Stripe webhook endpoint", () => {
   });
 });
 
-// ── 5. Subscription Plans Screen Tests ──────────────────────────────────────
-
-describe("app/subscription-plans.tsx — Stripe checkout integration", () => {
-  const plansPath = path.join(process.cwd(), "app/subscription-plans.tsx");
-  let plansSource: string;
-
-  beforeEach(() => {
-    plansSource = fs.readFileSync(plansPath, "utf-8");
-  });
-
-  it("imports WebBrowser for native Stripe checkout redirect", () => {
-    expect(plansSource).toContain("expo-web-browser");
-  });
-
-  it("imports useAuth for authentication detection", () => {
-    expect(plansSource).toContain("useAuth");
-  });
-
-  it("calls openCheckout for authenticated users", () => {
-    expect(plansSource).toContain("openCheckout");
-  });
-
-  it("falls back to local setSubscription when Stripe is unavailable", () => {
-    expect(plansSource).toContain("setSubscription(selectedPlan, billing)");
-  });
-
-  it("uses WebBrowser.openBrowserAsync for native checkout", () => {
-    expect(plansSource).toContain("WebBrowser.openBrowserAsync");
-  });
-
-  it("uses window.location.href for web checkout redirect", () => {
-    expect(plansSource).toContain("window.location.href");
-  });
-
-  it("refreshes subscription after returning from Stripe", () => {
-    expect(plansSource).toContain("await refresh()");
-  });
-});
-
 // ── 6. Subscription Success Screen Tests ────────────────────────────────────
 
 describe("app/subscription-success.tsx — Post-checkout callback", () => {
@@ -306,20 +188,6 @@ describe("app/subscription-success.tsx — Post-checkout callback", () => {
     expect(successSource).toContain("export default function");
   });
 
-  it("refreshes subscription status on mount", () => {
-    expect(successSource).toContain("refresh()");
-  });
-
-  it("shows loading, success, and error states", () => {
-    expect(successSource).toContain("loading");
-    expect(successSource).toContain("success");
-    expect(successSource).toContain("error");
-  });
-
-  it("navigates to dashboard after successful verification", () => {
-    expect(successSource).toContain("router.replace");
-    expect(successSource).toContain("/(tabs)");
-  });
 });
 
 // ── 7. tRPC Subscription Routes Tests ───────────────────────────────────────

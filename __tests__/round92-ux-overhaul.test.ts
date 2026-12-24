@@ -251,38 +251,6 @@ describe("Feature Discovery Service", () => {
   });
 });
 
-// ─── Subscription Tier Structure Tests ──────────────────────────────────────
-describe("Subscription Tiers (Free/Basic/Pro)", () => {
-  it("should export FEATURE_TIERS with correct tier assignments", async () => {
-    const { FEATURE_TIERS } = await import("../hooks/use-subscription");
-    expect(FEATURE_TIERS).toBeDefined();
-
-    // Free tier features
-    expect(FEATURE_TIERS.calorie_estimator).toBe("free");
-    expect(FEATURE_TIERS.gym_finder).toBe("free");
-    expect(FEATURE_TIERS.daily_checkin).toBe("free");
-
-    // Basic tier features
-    expect(FEATURE_TIERS.ai_workout_plans).toBe("basic");
-    expect(FEATURE_TIERS.ai_meal_plans).toBe("basic");
-    expect(FEATURE_TIERS.progress_photos).toBe("basic");
-
-    // Pro tier features
-    expect(FEATURE_TIERS.form_checker).toBe("pro");
-    expect(FEATURE_TIERS.social_feed).toBe("basic");  // moved from Pro (read-only)
-    expect(FEATURE_TIERS.challenges).toBe("pro");
-  });
-
-  it("should only contain free, basic, or pro tier values", async () => {
-    const { FEATURE_TIERS } = await import("../hooks/use-subscription");
-    const values = Object.values(FEATURE_TIERS);
-    const validTiers = new Set(["free", "basic", "pro"]);
-    values.forEach(tier => {
-      expect(validTiers.has(tier as string)).toBe(true);
-    });
-  });
-});
-
 // ─── Workout Analytics Service Tests ────────────────────────────────────────
 describe("Workout Analytics Service", () => {
   it("should export all required analytics functions", async () => {

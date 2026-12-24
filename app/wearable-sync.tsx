@@ -1,10 +1,8 @@
 /** Connecting Apple Health or Health Connect, and what they recorded today. */
 import React, { useState } from "react";
-import { Linking, View } from "react-native";
-import { FeatureGate } from "@/components/feature-gate";
-import { Button, Divider, Header, Notice, Screen, SectionHeader, Surface, Text } from "@/components/ds";
+import { Linking } from "react-native";
+import { Button, Divider, Header, ListRow, Notice, Screen, SectionHeader, Surface, Text } from "@/components/ds";
 import { LinkList } from "@/components/navigation/link-list";
-import { space } from "@/design/tokens";
 import { useWearable, type WearableStats } from "@/lib/wearable-context";
 
 type Problem = "denied" | "missing" | "nothing-new";
@@ -20,13 +18,10 @@ function Today({ stats }: { stats: WearableStats }) {
   ];
   return (
     <Surface padding="md">
-      {rows.map(([name, value], i) => (
-        <React.Fragment key={name}>
+      {rows.map(([title, value], i) => (
+        <React.Fragment key={title}>
           {i > 0 ? <Divider /> : null}
-          <View accessible style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space.sm, paddingVertical: space.md }}>
-            <Text>{name}</Text>
-            <Text variant="bodyStrong">{value}</Text>
-          </View>
+          <ListRow title={title} value={value} />
         </React.Fragment>
       ))}
     </Surface>
@@ -77,11 +72,9 @@ function HealthConnection() {
 
 export default function HealthConnectionScreen() {
   return (
-    <FeatureGate feature="wearable_sync" message="Read steps, heart rate and sleep from Apple Health or Health Connect.">
-      <Screen header={<Header back />} title="Health data." subtitle="From your phone, watch or ring.">
-        <HealthConnection />
-        <Text variant="caption" tone="muted">Fitbit, Garmin, WHOOP, Samsung Health and Oura can share with Apple Health or Health Connect. Switch that on in their own app.</Text>
-      </Screen>
-    </FeatureGate>
+    <Screen header={<Header back />} title="Health data." subtitle="From your phone, watch or ring.">
+      <HealthConnection />
+      <Text variant="caption" tone="muted">Fitbit, Garmin, WHOOP, Samsung Health and Oura can share with Apple Health or Health Connect. Switch that on in their own app.</Text>
+    </Screen>
   );
 }

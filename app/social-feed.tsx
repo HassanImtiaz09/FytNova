@@ -18,7 +18,6 @@ import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { trpc } from "@/lib/trpc";
 import { useGuestAuth } from "@/lib/guest-auth";
-import { FeatureGate } from "@/components/feature-gate";
 import { getSeedPosts, getCurrentWeeklyChallenge, WEEKLY_CHALLENGE_TEMPLATES, type SeedPost } from "@/lib/social-feed-seeds";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
@@ -211,7 +210,6 @@ export default function SocialFeedScreen() {
 
   return (
     <ScreenErrorBoundary screenName="social-feed">
-    <FeatureGate feature="social_feed" message="Join the FytNova community, share progress, and compete in challenges. Available on Pro plan.">
     <ScreenContainer edges={["top", "left", "right"]} containerClassName="bg-black">
       {/* Hero */}
       <ImageBackground source={{ uri: HERO_BG }} style={styles.hero}>
@@ -464,7 +462,6 @@ export default function SocialFeedScreen() {
         </View>
       </Modal>
     </ScreenContainer>
-    </FeatureGate>
     </ScreenErrorBoundary>
   );
 }

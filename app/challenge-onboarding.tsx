@@ -6,7 +6,6 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
-import { FeatureGate } from "@/components/feature-gate";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
 
@@ -115,7 +114,6 @@ export default function ChallengeOnboardingScreen() {
   const totalXP = getTotalXP();
 
   return (
-    <FeatureGate feature="challenges" message="Unlock 7-day fitness challenges and leaderboards. Available on Pro plan.">
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero */}
       <ImageBackground source={{ uri: HERO_BG }} style={{ height: 200 }} resizeMode="cover">
@@ -258,6 +256,5 @@ export default function ChallengeOnboardingScreen() {
         </View>
       </ScrollView>
     </View>
-    </FeatureGate>
   );
 }

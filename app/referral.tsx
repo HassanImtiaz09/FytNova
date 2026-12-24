@@ -10,7 +10,6 @@ import {
   buildReferralUrl,
   type ReferralData,
 } from "@/lib/referral";
-import { FeatureGate } from "@/components/feature-gate";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
 
@@ -64,7 +63,6 @@ export default function ReferralScreen() {
   const rewards = REWARD_TIERS.map((t: typeof REWARD_TIERS[number]) => ({ ...t, achieved: referralCount >= t.referrals }));
 
   return (
-    <FeatureGate feature="referral" message="Refer friends and earn rewards. Available on Basic plan and above.">
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero */}
       <ImageBackground source={{ uri: HERO_BG }} style={{ height: 200 }} resizeMode="cover">
@@ -166,6 +164,5 @@ export default function ReferralScreen() {
         </View>
       </ScrollView>
     </View>
-    </FeatureGate>
   );
 }

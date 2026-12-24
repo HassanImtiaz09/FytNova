@@ -11,7 +11,6 @@ import { GuestWorkoutsNotice } from "@/components/training/guest-workouts-notice
 import { UI } from "@/constants/ui-colors";
 import { cut, space } from "@/design/tokens";
 import { useAuth } from "@/hooks/use-auth";
-import { useSubscription } from "@/hooks/use-subscription";
 import { useGuestAuth } from "@/lib/guest-auth";
 import { useThemeScheme } from "@/lib/theme-provider";
 import { useTraining, type BackupState } from "@/lib/training/training-provider";
@@ -25,9 +24,8 @@ const APP_ROWS: LinkRow[] = [
   { icon: "timer", title: "Rest timer", route: "/rest-timer-settings" },
 ];
 const HELP_ROWS: LinkRow[] = [
+  { icon: "workspace-premium", title: "Membership", route: "/subscription" },
   { icon: "help-outline", title: "User guide", route: "/user-guide" },
-  { icon: "chat-bubble-outline", title: "Send feedback", route: "/feedback" },
-  { icon: "card-giftcard", title: "Invite a friend", route: "/referral" },
 ];
 
 function describeBackup({ available, waiting, refused }: BackupState): string {
@@ -42,7 +40,6 @@ export default function YouScreen() {
   const { user, isAuthenticated } = useAuth();
   const { guestProfile } = useGuestAuth();
   const { displayName, profilePhotoUri } = useUserProfile();
-  const { tier } = useSubscription();
   const { backup, past } = useTraining();
   const name = displayName ?? (isAuthenticated ? user?.name : guestProfile?.name) ?? "Your profile";
 
@@ -81,12 +78,7 @@ export default function YouScreen() {
       <LinkList rows={APP_ROWS} />
 
       <SectionHeader title="Membership and help" />
-      <LinkList
-        rows={[
-          { icon: "workspace-premium", title: "Membership", subtitle: tier === "free" ? "Free plan" : `${tier[0].toUpperCase()}${tier.slice(1)} plan`, route: tier === "free" ? "/subscription" : "/subscription-manage" },
-          ...HELP_ROWS,
-        ]}
-      />
+      <LinkList rows={HELP_ROWS} />
     </Screen>
   );
 }

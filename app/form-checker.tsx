@@ -1,10 +1,8 @@
 /** Form check. New checks are off until the AI's answers have been compared with real coaches. */
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { Divider, Header, Notice, Screen, SectionHeader, Surface, Text } from "@/components/ds";
-import { space } from "@/design/tokens";
+import { Divider, Header, ListRow, Notice, Screen, SectionHeader, Surface } from "@/components/ds";
 
 /** Saved by earlier versions of this screen. */
 const HISTORY_KEY = "@peakpulse_form_history";
@@ -43,13 +41,7 @@ export default function FormCheckScreen() {
             {checks.map(({ id, exercise, score, date }, i) => (
               <React.Fragment key={id}>
                 {i > 0 ? <Divider /> : null}
-                <View accessible style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingVertical: space.md }}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="bodyStrong">{exercise}</Text>
-                    <Text variant="caption" tone="muted">{new Date(date).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })}</Text>
-                  </View>
-                  <Text tone="muted">{`AI score ${score}`}</Text>
-                </View>
+                <ListRow title={exercise} subtitle={new Date(date).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })} value={`AI score ${score}`} />
               </React.Fragment>
             ))}
           </Surface>

@@ -3,26 +3,20 @@ import { invokeLLM, uploadVideoToGeminiFileAPI } from "./_core/llm";
 import { generateImage } from "./_core/imageGeneration";
 import { storagePut } from "./storage";
 import * as db from "./db";
+import { getSubscriptionStatus } from "./stripe";
 
 function randomSuffix() { return Math.random().toString(36).slice(2, 8); }
-
-/** Get the subscription plan for a user (defaults to 'free' for guests) */
-async function getUserPlan(userId: number | undefined): Promise<string> {
-  if (!userId) return "free";
-  const sub = await db.getUserSubscription(userId);
-  return sub?.plan ?? "free";
-}
 
 /** Enforce AI limit for a user. Throws TRPCError if limit exceeded. */
 async function checkAiLimit(userId: number | undefined, endpoint: string): Promise<void> {
   if (!userId) return; // guests bypass metering (limited by auth anyway)
-  const plan = await getUserPlan(userId);
+  const { plan } = await getSubscriptionStatus(userId);
   try {
     await db.enforceAiLimit(userId, plan, endpoint);
   } catch (err: any) {
     if (typeof err?.message === "string" && err.message.startsWith("AI_LIMIT_EXCEEDED")) {
-      const [, tierName, limit] = err.message.split(":");
-      throw new Error(`AI_LIMIT_EXCEEDED:You have used all ${limit} AI calls for this month on the ${tierName} plan. Upgrade to Advanced for unlimited access.`);
+      const [, , limit] = err.message.split(":");
+      throw new Error(`AI_LIMIT_EXCEEDED:You have used this month's ${limit} AI answers. You get new ones on the first of next month.`);
     }
     throw err;
   }
@@ -140,5 +134,5 @@ function getDietaryRestrictions(preference: string): string {
 }
 
 
-export { randomSuffix, getUserPlan, checkAiLimit, getBFDescription, getFaceTransformationDesc, getDietaryRestrictions };
+export { randomSuffix, checkAiLimit, getBFDescription, getFaceTransformationDesc, getDietaryRestrictions };
 export { db, invokeLLM, uploadVideoToGeminiFileAPI, generateImage, storagePut };
