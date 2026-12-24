@@ -19,7 +19,7 @@ import {
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 import { Notice } from "@/components/ds";
-import { UI } from "@/constants/ui-colors";
+import { PALETTES, UI } from "@/constants/ui-colors";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
 
@@ -383,7 +383,7 @@ export default function HealthTrendsScreen() {
     <ScreenErrorBoundary screenName="health-trends">
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero Header */}
-      <ImageBackground source={{ uri: DASHBOARD_BG }} style={{ height: 150 }} resizeMode="cover">
+      <ImageBackground source={{ uri: DASHBOARD_BG }} style={{ height: 168 }} resizeMode="cover">
         <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{
@@ -391,10 +391,10 @@ export default function HealthTrendsScreen() {
               backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center",
             }}
             onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
-            <Text style={{ color: UI.fg, fontSize: 18 }}>←</Text>
+            <Text style={{ color: PALETTES.dark.fg, fontSize: 18 }}>←</Text>
           </TouchableOpacity>
-          <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>ANALYTICS</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>Health Trends</Text>
+          <Text style={{ color: PALETTES.dark.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>ANALYTICS</Text>
+          <Text style={{ color: PALETTES.dark.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>Health Trends</Text>
         </View>
       </ImageBackground>
 

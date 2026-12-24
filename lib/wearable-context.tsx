@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { localDateOf, shiftDate } from "@/lib/local-date";
 import {
   fetchHealthData,
   requestHealthPermissions,
@@ -202,14 +203,12 @@ export function WearableProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addToHistory = (newStats: WearableStats) => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = localDateOf(new Date());
     setHistory(prev => {
       const filtered = prev.filter(e => e.date !== today);
       const updated = [...filtered, { date: today, stats: newStats }];
       // Keep last 30 days
-      const cutoff = new Date();
-      cutoff.setDate(cutoff.getDate() - 30);
-      const trimmed = updated.filter(e => new Date(e.date) >= cutoff);
+      const trimmed = updated.filter(e => e.date >= shiftDate(today, -30));
       saveHistory(trimmed);
       return trimmed;
     });

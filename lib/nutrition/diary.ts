@@ -31,6 +31,16 @@ const waterKey = (date: string) => `@water_intake_${date}`;
 /** Earlier versions named days by UTC, so a day's meals can sit under the day before or after. */
 const keysAround = (date: string) => [shiftDate(date, -1), date, shiftDate(date, 1)];
 
+/** Fills in what an AI or an earlier version left out, so that a day still adds up. */
+const whole = (meal: MealEntry): MealEntry => ({
+  ...meal,
+  calories: Number(meal.calories) || 0,
+  protein: Number(meal.protein) || 0,
+  carbs: Number(meal.carbs) || 0,
+  fat: Number(meal.fat) || 0,
+  loggedAt: String(meal.loggedAt ?? ""),
+});
+
 /** Which day a meal belongs to. One without a usable time belongs to the day it was saved under. */
 function dayOf(meal: MealEntry, savedUnder: string): string {
   const time = new Date(meal.loggedAt);
@@ -147,7 +157,7 @@ export class Diary {
     if (!raw) return [];
     try {
       const list: unknown = JSON.parse(raw);
-      if (Array.isArray(list)) return list.filter((meal) => meal && typeof meal === "object" && typeof meal.id === "string");
+      if (Array.isArray(list)) return list.filter((meal) => meal && typeof meal === "object" && typeof meal.id === "string").map(whole);
     } catch {}
     // Unreadable. Keep a copy, so writing a new day does not destroy it.
     await this.storage.setItem(`${mealsKey(date)}_unreadable`, raw);

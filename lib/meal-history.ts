@@ -10,7 +10,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 // ── Storage Keys ──
 const MEAL_HISTORY_KEY = "@meal_history_v1";
 const PHOTO_CACHE_KEY = "@meal_photo_cache_v1";
-const WEEKLY_REFRESH_KEY = "@meal_plan_last_refresh_week";
 const PINNED_MEALS_KEY = "@pinned_meals_v1";
 
 // ── Types ──
@@ -178,48 +177,6 @@ export async function updatePhotoCacheFromPlan(plan: any): Promise<MealPhotoCach
   return cache;
 }
 
-// ── Weekly Auto-Refresh ──
-
-/**
- * Get the ISO week number for a given date.
- * Week starts on Monday (ISO 8601).
- */
-function getISOWeekNumber(date: Date): string {
-  const d = new Date(date.getTime());
-  d.setHours(0, 0, 0, 0);
-  // Set to nearest Thursday: current date + 4 - current day number (Monday=1)
-  d.setDate(d.getDate() + 4 - (d.getDay() || 7));
-  const yearStart = new Date(d.getFullYear(), 0, 1);
-  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${d.getFullYear()}-W${weekNo}`;
-}
-
-/**
- * Check if a weekly refresh is needed.
- * Returns true if the current week is different from the last refresh week.
- */
-export async function isWeeklyRefreshNeeded(): Promise<boolean> {
-  try {
-    const lastWeek = await AsyncStorage.getItem(WEEKLY_REFRESH_KEY);
-    const currentWeek = getISOWeekNumber(new Date());
-    return lastWeek !== currentWeek;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Mark the current week as refreshed.
- * Call this after a successful meal plan regeneration.
- */
-export async function markWeeklyRefreshDone(): Promise<void> {
-  try {
-    const currentWeek = getISOWeekNumber(new Date());
-    await AsyncStorage.setItem(WEEKLY_REFRESH_KEY, currentWeek);
-  } catch {
-    // Silently fail
-  }
-}
 
 // ── Pinned Meals ──
 

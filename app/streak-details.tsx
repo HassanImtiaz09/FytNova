@@ -25,7 +25,8 @@ import {
   shareMilestoneCard, type MilestoneCardData,
 } from "@/lib/social-card-generator";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
-import { UI } from "@/constants/ui-colors";
+import { useTraining } from "@/lib/training/training-provider";
+import { PALETTES, UI } from "@/constants/ui-colors";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
 
@@ -345,6 +346,8 @@ export default function StreakDetailsScreen() {
   const [freezing, setFreezing] = useState(false);
   const [sharing, setSharing] = useState(false);
 
+  // Again whenever a workout is added, removed or arrives from the account.
+  const { past } = useTraining();
   useEffect(() => {
     (async () => {
       const data = await getStreakData();
@@ -356,7 +359,7 @@ export default function StreakDetailsScreen() {
         console.warn("[StreakDetails] Failed to load workout history:", e);
       }
     })();
-  }, []);
+  }, [past]);
 
   const handleFreeze = async () => {
     if (!streakData) return;
@@ -443,10 +446,10 @@ export default function StreakDetailsScreen() {
               backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center",
             }}
             onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
-            <Text style={{ color: UI.fg, fontSize: 18 }}>←</Text>
+            <Text style={{ color: PALETTES.dark.fg, fontSize: 18 }}>←</Text>
           </TouchableOpacity>
-          <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>CONSISTENCY TRACKER</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, letterSpacing: -0.5 }}>Goal Streaks</Text>
+          <Text style={{ color: PALETTES.dark.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>CONSISTENCY TRACKER</Text>
+          <Text style={{ color: PALETTES.dark.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, letterSpacing: -0.5 }}>Goal Streaks</Text>
         </View>
       </ImageBackground>
 

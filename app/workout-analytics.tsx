@@ -23,6 +23,7 @@ import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { useTraining } from "@/lib/training/training-provider";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 
 const { width: SCREEN_W } = Dimensions.get("window");
@@ -96,9 +97,11 @@ export default function WorkoutAnalyticsScreen() {
     setLoading(false);
   }, [tab, period, selectedExercise]);
 
+  // Again whenever a workout is added, removed or arrives from the account.
+  const { past } = useTraining();
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [loadData, past]);
 
   function handleTabChange(t: Tab) {
     setTab(t);

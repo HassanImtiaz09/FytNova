@@ -2,10 +2,10 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { useAiLimit } from "@/components/ai-limit-modal";
 import { Button, Chip, Header, Notice, Screen, Text } from "@/components/ds";
 import { DayPicker } from "@/components/training/day-picker";
 import { space } from "@/design/tokens";
+import { AI_TROUBLE, aiTrouble } from "@/lib/ai-trouble";
 import { WEEKDAYS, splitSchedule } from "@/lib/training/plan-store";
 import { isRestDay } from "@/lib/training/plan-parser";
 import { planStore } from "@/lib/training/runtime";
@@ -18,13 +18,12 @@ const DAYS_FOR: Record<number, number[]> = { 3: DEFAULT_DAYS, 4: [0, 1, 3, 4], 5
 
 export default function PlanSetupScreen() {
   const router = useRouter();
-  const { showLimitModal } = useAiLimit();
   const { plan, ready } = usePlan();
   const preferences = usePreferences();
   const generate = trpc.workoutPlan.generate.useMutation();
   const [choice, setChoice] = useState<{ goal?: Goal; place?: Place; weekdays?: number[] }>({});
   const [busy, setBusy] = useState<"ready" | "ai" | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ title: string; body: string } | null>(null);
 
   const current = (plan?.schedule ?? []).filter((day) => !isRestDay(day)).map((day) => WEEKDAYS.indexOf(day.day as (typeof WEEKDAYS)[number]));
   const goal = choice.goal ?? GOALS.find((g) => g.key === preferences?.goal)?.key ?? "build_muscle";
@@ -38,12 +37,10 @@ export default function PlanSetupScreen() {
       await make();
       router.dismissTo("/(tabs)/plans" as never);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (message.includes("AI_LIMIT_EXCEEDED") || message.includes("rate limit")) showLimitModal(message);
       setProblem(
         how === "ai"
-          ? "The AI plan could not be made just now. Your current plan has not changed. A ready-made plan works without a connection."
-          : "The plan could not be saved on this phone. Please try again.",
+          ? { title: AI_TROUBLE[aiTrouble(error)].title, body: "Your plan has not changed. A ready-made plan works at any time, also without a connection." }
+          : { title: "The plan was not saved", body: "Please try again." },
       );
     } finally {
       setBusy(null);
@@ -81,7 +78,7 @@ export default function PlanSetupScreen() {
         </>
       }
     >
-      {problem ? <Notice tone="warning" title="No plan yet" body={problem} /> : null}
+      {problem ? <Notice tone="warning" title={problem.title} body={problem.body} /> : null}
       <Group title="What are you after?" role="radiogroup">
         {GOALS.map((g) => (
           <Chip key={g.key} role="radio" label={g.label} selected={goal === g.key} onPress={() => setChoice({ ...choice, goal: g.key })} />

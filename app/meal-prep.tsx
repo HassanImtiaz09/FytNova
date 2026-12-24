@@ -13,7 +13,7 @@ import * as Haptics from "expo-haptics";
 import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
-import { useAiLimit } from "@/components/ai-limit-modal";
+import { useAiProblem } from "@/components/ai-problem";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 // ── Ingredient Matching ──────────────────────────────────────────
@@ -118,7 +118,7 @@ function scaleAmount(amount: string, multiplier: number): string {
 
 export default function MealPrepScreen() {
   const router = useRouter();
-  const { showLimitModal } = useAiLimit();
+  const showAiProblem = useAiProblem();
   const { items: pantryItems, removeItem, logUsage } = usePantry();
   const { addMeal } = useCalories();
   const generatePrep = trpc.mealPrep.fromExpiring.useMutation();
@@ -314,11 +314,8 @@ export default function MealPrepScreen() {
       setRecipes(result.recipes ?? []);
       setTips(result.tips ?? []);
       setGenerated(true);
-    } catch (e: any) {
-      if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); setLoading(false); return; }
-      setRecipes([]);
-      setTips(["Could not generate recipes. Try again."]);
-      setGenerated(true);
+    } catch (e) {
+      showAiProblem(e);
     } finally { setLoading(false); }
   }
 

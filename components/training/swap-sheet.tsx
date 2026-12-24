@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React from "react";
 import { View } from "react-native";
 import { Button, Divider, Notice, Sheet, Text } from "@/components/ds";
-import { useAiLimit } from "@/components/ai-limit-modal";
+import { AI_TROUBLE, aiTrouble } from "@/lib/ai-trouble";
 import { alternativesFor } from "@/lib/training/alternatives";
 import { findCatalogueExercise } from "@/lib/training/exercise-identity";
 import { trpc } from "@/lib/trpc";
@@ -25,9 +25,7 @@ export function SwapSheet({ exercise, sessionTitle, onClose, onSwap }: SwapSheet
 }
 
 function Alternatives({ exercise, sessionTitle, onSwap }: { exercise: NonNullable<SwapSheetProps["exercise"]>; sessionTitle: string; onSwap: (name: string) => void }) {
-  const { showLimitModal } = useAiLimit();
   const ask = trpc.exerciseSwap.generate.useMutation();
-  const [failed, setFailed] = useState(false);
   const known = findCatalogueExercise(exercise.name);
   const local = known ? alternativesFor(known, 8).map((ex) => ({ name: ex.name, detail: ex.equipment })) : [];
   const ideas = ((ask.data?.alternatives ?? []) as { name?: unknown; equipment?: unknown }[])
@@ -35,16 +33,8 @@ function Alternatives({ exercise, sessionTitle, onSwap }: { exercise: NonNullabl
     .map((idea) => ({ name: idea.name.trim(), detail: typeof idea.equipment === "string" ? idea.equipment : "" }))
     .filter((idea) => !local.some((own) => own.name.toLowerCase() === idea.name.toLowerCase()));
 
-  const askAi = async () => {
-    setFailed(false);
-    try {
-      await ask.mutateAsync({ exerciseName: exercise.name, muscleGroup: exercise.muscleGroup ?? known?.primaryMuscles[0] ?? sessionTitle, dayFocus: sessionTitle });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (message.includes("AI_LIMIT_EXCEEDED")) showLimitModal(message);
-      else setFailed(true);
-    }
-  };
+  const askAi = () =>
+    ask.mutate({ exerciseName: exercise.name, muscleGroup: exercise.muscleGroup ?? known?.primaryMuscles[0] ?? sessionTitle, dayFocus: sessionTitle });
 
   return (
     <>
@@ -59,8 +49,8 @@ function Alternatives({ exercise, sessionTitle, onSwap }: { exercise: NonNullabl
           </React.Fragment>
         ))}
       </View>
-      {failed ? <Notice tone="warning" title="No AI ideas right now" body="Please try again later." /> : null}
-      {ask.isSuccess && !failed ? null : <Button label="Ask AI for ideas" icon="auto-awesome" variant="ghost" loading={ask.isPending} onPress={askAi} fullWidth />}
+      {ask.error ? <Notice tone="warning" {...AI_TROUBLE[aiTrouble(ask.error)]} /> : null}
+      {ask.isSuccess ? null : <Button label="Ask AI for ideas" icon="auto-awesome" variant="ghost" loading={ask.isPending} onPress={askAi} fullWidth />}
     </>
   );
 }

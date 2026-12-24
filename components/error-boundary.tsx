@@ -1,7 +1,8 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import { View } from "react-native";
+import { Empty } from "@/components/ds";
+import { UI } from "@/constants/ui-colors";
 import { captureError } from "@/lib/sentry";
-// Error boundary is a class component - no UI color imports needed
 
 interface Props {
   children: ReactNode;
@@ -9,17 +10,32 @@ interface Props {
   screenName?: string;
 }
 
-interface State {
-  hasError: boolean;
-  error: Error | null;
-}
+/** Shows a page with a way on instead of nothing when something inside it breaks. */
+export class ErrorBoundary extends Component<Props, { broken: boolean }> {
+  state = { broken: false };
 
-export class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) { super(props); this.state = { hasError: false, error: null }; }
-  static getDerivedStateFromError(error: Error): Partial<State> { return { hasError: true, error }; }
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) { captureError(error, { componentStack: errorInfo.componentStack ?? "unknown", fallbackScreen: this.props.fallbackScreen ?? "root" }); }
-  handleRetry = () => { this.setState({ hasError: false, error: null }); };
-  render() { return this.state.hasError ? null : this.props.children; }
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    const { screenName, fallbackScreen = "root" } = this.props;
+    captureError(error, { componentStack: info.componentStack ?? "unknown", screen: screenName ?? fallbackScreen });
+  }
+
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <View style={{ flex: 1, justifyContent: "center", backgroundColor: UI.canvas }}>
+        <Empty
+          icon="refresh"
+          title="This page could not be shown"
+          body="What you have saved is still there."
+          action={{ label: "Try again", onPress: () => this.setState({ broken: false }) }}
+        />
+      </View>
+    );
+  }
 }
 
 /** Alias for backward compatibility with screens that import ScreenErrorBoundary */

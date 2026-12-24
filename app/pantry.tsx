@@ -14,15 +14,29 @@ import { useGuestAuth } from "@/lib/guest-auth";
 import { usePantry, PANTRY_CATEGORIES, COMMON_PANTRY_ITEMS, CATEGORY_ICONS, type PantryItem, type PantryCategory, type AISuggestedMeal, type ShoppingSuggestion, type CookedMeal, type PantryUsageEntry } from "@/lib/pantry-context";
 import { useCalories } from "@/lib/calorie-context";
 import { trpc } from "@/lib/trpc";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { earlierAnswers } from "@/lib/profile/use-save-profile";
+import { targetForAi } from "@/lib/nutrition/food-target";
+import { mealWindow } from "@/lib/nutrition/meal-window";
+import { useAiProblem } from "@/components/ai-problem";
+import { cameraAllowed } from "@/lib/camera-allowed";
 import { shareShoppingListAsText, exportShoppingListPdf, type ShoppingExportItem } from "@/lib/shopping-pdf";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
-import { UI } from "@/constants/ui-colors";
+import { PALETTES, UI } from "@/constants/ui-colors";
 
 const PANTRY_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/golden-pantry-bg-NX2jKAH9PuCVwSuoatLKxc.webp";
 
 type ViewMode = "inventory" | "add" | "suggestions" | "shopping" | "cookagain" | "report";
+
+const AskAgain = ({ onPress }: { onPress: () => void }) => (
+  <TouchableOpacity
+    onPress={onPress}
+    style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: UI.dim, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.borderGold }}
+  >
+    <MaterialIcons name="refresh" size={18} color={UI.gold} />
+    <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Get New Suggestions</Text>
+  </TouchableOpacity>
+);
 
 export default function PantryScreen() {
   const router = useRouter();
@@ -30,7 +44,7 @@ export default function PantryScreen() {
   const { isGuest } = useGuestAuth();
   const canUse = isAuthenticated || isGuest;
   const { items, addItem, addItems, removeItem, clearAll, getItemsByCategory, getExpiringItems, cookedMeals, logCookedMeal, getCookAgainMeals, usageLog, logUsage, getWeeklyReport } = usePantry();
-  const { calorieGoal, macroTargets } = useCalories();
+  const { calorieGoal, macroTargets, hasTarget } = useCalories();
 
   const [viewMode, setViewMode] = useState<ViewMode>("inventory");
   // Add item state
@@ -61,28 +75,34 @@ export default function PantryScreen() {
   const [showScanReview, setShowScanReview] = useState(false);
 
   const uploadPhoto = trpc.upload.photo.useMutation();
+  const scanPhoto = trpc.pantry.scanPhoto.useMutation();
+  const suggestMeals = trpc.pantry.suggestMeals.useMutation();
+  const suggestShopping = trpc.pantry.suggestShopping.useMutation();
+  const showAiProblem = useAiProblem();
 
   const grouped = useMemo(() => getItemsByCategory(), [items]);
   const expiringItems = useMemo(() => getExpiringItems(3), [items]);
   const nonEmptyCategories = useMemo(() => PANTRY_CATEGORIES.filter(c => grouped[c]?.length > 0), [grouped]);
 
-  // Load user dietary preference and goal from AsyncStorage
   const [userGoal, setUserGoal] = useState("build_muscle");
   const [userDiet, setUserDiet] = useState("omnivore");
   React.useEffect(() => {
-    AsyncStorage.getItem("@user_profile").then(raw => {
-      if (raw) {
-        try {
-          const p = JSON.parse(raw);
-          if (p.goal) setUserGoal(p.goal);
-          if (p.dietaryPreference) setUserDiet(p.dietaryPreference);
-        } catch {}
-      }
-    });
+    earlierAnswers().then(({ goal, dietaryPreference }) => {
+      if (goal) setUserGoal(goal);
+      if (dietaryPreference) setUserDiet(dietaryPreference);
+    }).catch(() => {});
   }, []);
+
+  const request = useCallback(() => ({
+    pantryItems: items.map((item) => item.name).join(", "),
+    dietaryPreference: userDiet,
+    fitnessGoal: userGoal,
+    ...targetForAi({ hasTarget, calorieGoal, macroTargets }),
+  }), [items, userDiet, userGoal, hasTarget, calorieGoal, macroTargets]);
 
   // ── AI Scan Pantry Photo ──
   const handleAIScan = useCallback(async () => {
+    if (!(await cameraAllowed())) return;
     try {
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ["images"],
@@ -95,30 +115,20 @@ export default function PantryScreen() {
       const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
       // Upload to S3
       const { url: photoUrl } = await uploadPhoto.mutateAsync({ base64, mimeType: "image/jpeg" });
-      // Call AI to identify items
-      const aiResponse = await fetch(`${Platform.OS === "web" ? "" : "http://127.0.0.1:3000"}/api/trpc/pantry.scanPhoto`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: { photoUrl } }),
-      }).catch(() => null);
-      if (aiResponse?.ok) {
-        const data = await aiResponse.json();
-        // AFTER (fixed — shows review modal first):
-        const rawItems = data?.result?.data?.json?.items ?? [];
-        setPendingScanItems(
-          rawItems.map((item: { name: string; category: PantryCategory }) => ({ ...item, checked: true }))
-        );
-        setShowScanReview(true);
-        // Do NOT call addItem here — wait for user confirmation
-      } else {
-        Alert.alert("Scan Failed", "Could not identify items. Try adding them manually.");
+      const { items: found } = await scanPhoto.mutateAsync({ photoUrl });
+      if (found.length === 0) {
+        Alert.alert("No food found", "Try another photo, or add the items yourself.");
+        return;
       }
+      // Nothing is added until the person has looked through the list.
+      setPendingScanItems(found.map((item: { name: string; category: PantryCategory }) => ({ ...item, checked: true })));
+      setShowScanReview(true);
     } catch (e) {
-      Alert.alert("Error", "Failed to scan pantry photo.");
+      showAiProblem(e);
     } finally {
       setScanning(false);
     }
-  }, [uploadPhoto]);
+  }, [uploadPhoto, scanPhoto, showAiProblem]);
 
   // ── Add scanned items to pantry ──
   const handleAddScannedItems = useCallback(async () => {
@@ -156,38 +166,17 @@ export default function PantryScreen() {
       return;
     }
     setLoadingSuggestions(true);
-    setSuggestedMeals([]);
     setViewMode("suggestions");
     try {
-      const pantryList = items.map(i => i.name).join(", ");
-      // Use the tRPC endpoint
-      const response = await fetch(`${Platform.OS === "web" ? "" : "http://127.0.0.1:3000"}/api/trpc/pantry.suggestMeals`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: {
-          pantryItems: pantryList,
-          calorieGoal: calorieGoal || 2000,
-          proteinGoal: macroTargets?.protein || 150,
-          carbsGoal: macroTargets?.carbs || 250,
-          fatGoal: macroTargets?.fat || 65,
-          dietaryPreference: userDiet,
-          fitnessGoal: userGoal,
-        }}),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const meals = data?.result?.data?.json?.meals ?? [];
-        setSuggestedMeals(meals);
-      } else {
-        // Fallback: generate locally with basic logic
-        generateFallbackSuggestions();
-      }
-    } catch {
-      generateFallbackSuggestions();
+      const { meals } = await suggestMeals.mutateAsync(request());
+      if (!meals.length) throw new Error("No meals in the answer");
+      setSuggestedMeals(meals);
+    } catch (e) {
+      showAiProblem(e);
     } finally {
       setLoadingSuggestions(false);
     }
-  }, [items, calorieGoal, macroTargets, userDiet, userGoal]);
+  }, [items, request, suggestMeals, showAiProblem]);
 
   // ── Smart Shopping Suggestions ──
   const handleGetShopping = useCallback(async () => {
@@ -196,124 +185,24 @@ export default function PantryScreen() {
       return;
     }
     setLoadingShopping(true);
-    setShoppingSuggestions([]);
     setViewMode("shopping");
     try {
-      const pantryList = items.map(i => i.name).join(", ");
-      const response = await fetch(`${Platform.OS === "web" ? "" : "http://127.0.0.1:3000"}/api/trpc/pantry.suggestShopping`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: {
-          pantryItems: pantryList,
-          calorieGoal: calorieGoal || 2000,
-          proteinGoal: macroTargets?.protein || 150,
-          carbsGoal: macroTargets?.carbs || 250,
-          fatGoal: macroTargets?.fat || 65,
-          dietaryPreference: userDiet,
-          fitnessGoal: userGoal,
-        }}),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const suggestions = data?.result?.data?.json?.suggestions ?? [];
-        setShoppingSuggestions(suggestions);
-      } else {
-        generateFallbackShopping();
-      }
-    } catch {
-      generateFallbackShopping();
+      const { suggestions } = await suggestShopping.mutateAsync(request());
+      if (!suggestions.length) throw new Error("No suggestions in the answer");
+      setShoppingSuggestions(suggestions);
+    } catch (e) {
+      showAiProblem(e);
     } finally {
       setLoadingShopping(false);
     }
-  }, [items, calorieGoal, macroTargets, userDiet, userGoal]);
-
-  // ── Fallback suggestions when server is unavailable ──
-  const generateFallbackSuggestions = () => {
-    const proteins = items.filter(i => i.category === "Proteins").map(i => i.name);
-    const carbs = items.filter(i => i.category === "Grains & Carbs").map(i => i.name);
-    const vegs = items.filter(i => i.category === "Vegetables").map(i => i.name);
-    const meals: AISuggestedMeal[] = [];
-    if (proteins.length > 0 && carbs.length > 0) {
-      meals.push({
-        name: `${proteins[0]} with ${carbs[0]}`,
-        description: `A simple, protein-rich meal using what you have.`,
-        ingredients: [
-          { name: proteins[0], fromPantry: true, quantity: "150g" },
-          { name: carbs[0], fromPantry: true, quantity: "1 serving" },
-          ...(vegs.length > 0 ? [{ name: vegs[0], fromPantry: true, quantity: "1 cup" }] : []),
-        ],
-        missingIngredients: [],
-        estimatedCalories: 450,
-        estimatedProtein: 35,
-        estimatedCarbs: 40,
-        estimatedFat: 15,
-        prepTime: "20 min",
-        instructions: [`Season and cook ${proteins[0]}`, `Prepare ${carbs[0]} as a side`, vegs.length > 0 ? `Steam or sauté ${vegs[0]}` : "Add a side salad if available", "Plate and enjoy"],
-      });
-    }
-    if (proteins.length > 1) {
-      meals.push({
-        name: `${proteins[1]} Stir-Fry`,
-        description: `Quick stir-fry with available ingredients.`,
-        ingredients: [
-          { name: proteins[1], fromPantry: true, quantity: "150g" },
-          ...(vegs.slice(0, 2).map(v => ({ name: v, fromPantry: true, quantity: "1/2 cup" }))),
-          { name: "Soy Sauce", fromPantry: items.some(i => i.name.toLowerCase().includes("soy")), quantity: "1 tbsp" },
-        ],
-        missingIngredients: items.some(i => i.name.toLowerCase().includes("soy")) ? [] : ["Soy Sauce"],
-        estimatedCalories: 380,
-        estimatedProtein: 30,
-        estimatedCarbs: 20,
-        estimatedFat: 18,
-        prepTime: "15 min",
-        instructions: ["Slice protein into strips", "Heat oil in a wok or large pan", "Stir-fry protein until cooked", "Add vegetables and cook 3-4 min", "Season with soy sauce and serve"],
-      });
-    }
-    if (meals.length === 0) {
-      meals.push({
-        name: "Simple Pantry Bowl",
-        description: "A basic bowl using your available ingredients.",
-        ingredients: items.slice(0, 3).map(i => ({ name: i.name, fromPantry: true, quantity: "1 serving" })),
-        missingIngredients: [],
-        estimatedCalories: 350,
-        estimatedProtein: 20,
-        estimatedCarbs: 35,
-        estimatedFat: 12,
-        prepTime: "15 min",
-        instructions: ["Prepare each ingredient", "Combine in a bowl", "Season to taste"],
-      });
-    }
-    setSuggestedMeals(meals);
-  };
-
-  const generateFallbackShopping = () => {
-    const hasProtein = items.some(i => i.category === "Proteins");
-    const hasCarbs = items.some(i => i.category === "Grains & Carbs");
-    const hasVeg = items.some(i => i.category === "Vegetables");
-    const suggestions: ShoppingSuggestion[] = [];
-    if (!hasProtein) {
-      suggestions.push({ name: "Chicken Breast", category: "Proteins", reason: "Essential protein source for muscle building and recovery", estimatedCost: "$5-8", mealsItEnables: ["Grilled Chicken Bowl", "Chicken Stir-Fry", "Chicken Salad"], priority: "essential" });
-      suggestions.push({ name: "Eggs", category: "Proteins", reason: "Versatile, affordable protein — great for any meal", estimatedCost: "$3-5", mealsItEnables: ["Scrambled Eggs", "Omelette", "Egg Fried Rice"], priority: "essential" });
-    }
-    if (!hasCarbs) {
-      suggestions.push({ name: "Rice", category: "Grains & Carbs", reason: "Affordable staple carb that pairs with everything", estimatedCost: "$2-4", mealsItEnables: ["Chicken & Rice", "Stir-Fry Bowl", "Rice Pudding"], priority: "essential" });
-    }
-    if (!hasVeg) {
-      suggestions.push({ name: "Broccoli", category: "Vegetables", reason: "Nutrient-dense, high in fibre and vitamins", estimatedCost: "$2-3", mealsItEnables: ["Chicken & Broccoli", "Stir-Fry", "Steamed Veg Side"], priority: "recommended" });
-      suggestions.push({ name: "Spinach", category: "Vegetables", reason: "Iron-rich leafy green, great raw or cooked", estimatedCost: "$2-3", mealsItEnables: ["Smoothie", "Salad", "Sautéed Spinach"], priority: "recommended" });
-    }
-    if (suggestions.length === 0) {
-      suggestions.push({ name: "Greek Yogurt", category: "Dairy", reason: "High-protein snack, great for post-workout recovery", estimatedCost: "$4-6", mealsItEnables: ["Yogurt Parfait", "Smoothie", "Protein Snack"], priority: "nice-to-have" });
-    }
-    setShoppingSuggestions(suggestions);
-  };
+  }, [items, request, suggestShopping, showAiProblem]);
 
   // ── Log suggested meal to calorie tracker ──
   const { addMeal } = useCalories();
   const handleLogMeal = useCallback((meal: AISuggestedMeal) => {
     addMeal({
       name: meal.name,
-      mealType: "lunch",
+      mealType: mealWindow(new Date()) ?? "snack",
       calories: meal.estimatedCalories,
       protein: meal.estimatedProtein,
       carbs: meal.estimatedCarbs,
@@ -352,14 +241,14 @@ export default function PantryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero Header */}
-      <View style={{ width: "100%", height: 130, overflow: "hidden" }}>
+      <View style={{ width: "100%", height: 156, overflow: "hidden" }}>
         <ImageBackground source={{ uri: PANTRY_BG }} style={{ width: "100%", height: 200 }} resizeMode="cover" />
         <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(11,20,38,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity onPress={() => router.back()} style={{ position: "absolute", top: 52, left: 16 }}>
-            <MaterialIcons name="arrow-back" size={24} color={UI.fg} />
+            <MaterialIcons name="arrow-back" size={24} color={PALETTES.dark.fg} />
           </TouchableOpacity>
-          <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>SMART KITCHEN</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>My Pantry</Text>
+          <Text style={{ color: PALETTES.dark.gold3, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>SMART KITCHEN</Text>
+          <Text style={{ color: PALETTES.dark.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>My Pantry</Text>
         </View>
       </View>
 
@@ -377,8 +266,9 @@ export default function PantryScreen() {
           <TouchableOpacity
             key={tab.key}
             onPress={() => {
-              if (tab.key === "suggestions") handleGetSuggestions();
-              else if (tab.key === "shopping") handleGetShopping();
+              // Coming back to a tab must not use up another AI answer.
+              if (tab.key === "suggestions" && suggestedMeals.length === 0) handleGetSuggestions();
+              else if (tab.key === "shopping" && shoppingSuggestions.length === 0) handleGetShopping();
               else setViewMode(tab.key);
             }}
             style={{
@@ -645,7 +535,8 @@ export default function PantryScreen() {
               <View style={{ alignItems: "center", paddingVertical: 40 }}>
                 <MaterialIcons name="restaurant" size={48} color={UI.secondaryLight} />
                 <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 12 }}>No Suggestions Yet</Text>
-                <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>Add items, then tap "AI Meals" for recipes.</Text>
+                {items.length === 0 && <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>Add items to your pantry first.</Text>}
+                {items.length > 0 && <View style={{ alignSelf: "stretch", marginTop: 16 }}><AskAgain onPress={handleGetSuggestions} /></View>}
               </View>
             ) : (
               <>
@@ -735,14 +626,7 @@ export default function PantryScreen() {
                     </TouchableOpacity>
                   </ReAnimated.View>
                 ))}
-                {/* Refresh button */}
-                <TouchableOpacity
-                  onPress={handleGetSuggestions}
-                  style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: UI.dim, borderRadius: 12, paddingVertical: 10, borderWidth: 1, borderColor: UI.borderGold }}
-                >
-                  <MaterialIcons name="refresh" size={18} color={UI.gold} />
-                  <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Get New Suggestions</Text>
-                </TouchableOpacity>
+                <AskAgain onPress={handleGetSuggestions} />
               </>
             )}
           </View>
@@ -814,8 +698,9 @@ export default function PantryScreen() {
             ) : shoppingSuggestions.length === 0 ? (
               <View style={{ alignItems: "center", paddingVertical: 40 }}>
                 <MaterialIcons name="shopping-cart" size={48} color={UI.secondaryLight} />
-                <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 12 }}>No Shopping Suggestions</Text>
-                <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>Add pantry items first for AI suggestions.</Text>
+                <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 12 }}>No Suggestions Yet</Text>
+                {items.length === 0 && <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>Add items to your pantry first.</Text>}
+                {items.length > 0 && <View style={{ alignSelf: "stretch", marginTop: 16 }}><AskAgain onPress={handleGetShopping} /></View>}
               </View>
             ) : (
               <>
@@ -916,6 +801,8 @@ export default function PantryScreen() {
                     </View>
                   );
                 })}
+                <AskAgain onPress={handleGetShopping} />
+
                 {/* ── Grocery Price Comparison & Delivery Links ── */}
                 <View style={{ backgroundColor: "rgba(124,176,255,0.06)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.15)", marginTop: 8 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 }}>

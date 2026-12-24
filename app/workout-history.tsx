@@ -11,6 +11,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import type { WorkoutType } from "@/lib/health-service";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { useTraining } from "@/lib/training/training-provider";
 import { UI } from "@/constants/ui-colors";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
@@ -93,9 +94,11 @@ export default function WorkoutHistoryScreen() {
     }
   }, []);
 
+  // Again whenever a workout is added, removed or arrives from the account.
+  const { past } = useTraining();
   useEffect(() => {
     loadHistory();
-  }, [loadHistory]);
+  }, [loadHistory, past]);
 
   // Apply filters
   const filteredEntries = useMemo(() => {
@@ -299,8 +302,8 @@ export default function WorkoutHistoryScreen() {
           }}>
             {[
               { label: "Workouts", value: String(summaryStats.total), icon: "fitness-center" },
-              { label: "Calories", value: `${summaryStats.totalCalories.toLocaleString()}`, icon: "local-fire-department" },
-              { label: "Distance", value: `${summaryStats.totalDistance.toFixed(1)} km`, icon: "straighten" },
+              ...(summaryStats.totalCalories > 0 ? [{ label: "Calories", value: summaryStats.totalCalories.toLocaleString(), icon: "local-fire-department" }] : []),
+              ...(summaryStats.totalDistance > 0 ? [{ label: "Distance", value: `${summaryStats.totalDistance.toFixed(1)} km`, icon: "straighten" }] : []),
               { label: "Time", value: formatDuration(summaryStats.totalMinutes), icon: "schedule" },
             ].map((s) => (
               <View key={s.label} style={{ flex: 1, alignItems: "center" }}>

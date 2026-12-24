@@ -1,5 +1,5 @@
 import "@/global.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -21,6 +21,7 @@ import {
 } from "react-native-safe-area-context";
 import type { EdgeInsets, Metrics, Rect } from "react-native-safe-area-context";
 
+import { queryClient } from "@/lib/query-client";
 import { trpc, createTRPCClient } from "@/lib/trpc";
 import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-runtime";
 import * as SplashScreen from "expo-splash-screen";
@@ -28,7 +29,7 @@ import * as Notifications from "expo-notifications";
 import * as Linking from "expo-linking";
 import { useFonts } from "expo-font";
 import { extractReferralCodeFromUrl, storePendingReferralCode } from "@/lib/referral";
-import { AiLimitProvider } from "@/components/ai-limit-modal";
+import { AiProblemProvider } from "@/components/ai-problem";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { useOtaUpdate } from "@/hooks/use-ota-update";
 import { ReminderSync } from "@/lib/reminders/use-reminders";
@@ -151,7 +152,7 @@ function ThemedStatusBar() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [loaded, fontError] = useFonts({
     DMSans_300Light,
     DMSans_400Regular,
     DMSans_500Medium,
@@ -162,6 +163,9 @@ export default function RootLayout() {
     BarlowCondensed_800ExtraBold_Italic,
     Doto_900Black,
   });
+
+  // Without its own fonts the app still works in the phone's font. Waiting for them could last for ever.
+  const fontsLoaded = loaded || fontError !== null;
 
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
@@ -191,20 +195,6 @@ export default function RootLayout() {
     return () => unsubscribe();
   }, [handleSafeAreaUpdate]);
 
-  // Create clients once and reuse them
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            // Disable automatic refetching on window focus for mobile
-            refetchOnWindowFocus: false,
-            // Retry failed requests once
-            retry: 1,
-          },
-        },
-      }),
-  );
   const [trpcClient] = useState(() => createTRPCClient());
 
   // Deep-link hooks run on every render (rules of hooks) but skip work until fonts are loaded
@@ -252,7 +242,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <TrainingProvider>
           <ReminderSync />
-          <AiLimitProvider>
+          <AiProblemProvider>
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
           {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
@@ -261,7 +251,7 @@ export default function RootLayout() {
             <Stack.Screen name="oauth/callback" />
           </Stack>
           <ThemedStatusBar />
-          </AiLimitProvider>
+          </AiProblemProvider>
           </TrainingProvider>
         </QueryClientProvider>
       </trpc.Provider>

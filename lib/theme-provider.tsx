@@ -105,8 +105,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
-      {/* Wait for the saved preference so screens never render in the wrong scheme first. */}
-      <View style={[{ flex: 1 }, themeVariables]}>{loaded ? children : null}</View>
+      {/* Wait for the saved preference so screens never render in the wrong scheme first. On the web
+          the colours have to wait too: the page was drawn in light, and React keeps what differs. */}
+      <View style={[{ flex: 1 }, loaded && themeVariables]}>{loaded ? children : null}</View>
     </ThemeContext.Provider>
   );
 }

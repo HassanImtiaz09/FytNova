@@ -21,18 +21,21 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Svg, { Rect, Line, Text as SvgText, G } from "react-native-svg";
 import { exportMealLogPdf } from "@/lib/meal-pdf";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
-import { useAiLimit } from "@/components/ai-limit-modal";
+import { useAiProblem } from "@/components/ai-problem";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { usePantry, PANTRY_CATEGORIES, COMMON_PANTRY_ITEMS, CATEGORY_ICONS as PANTRY_CATEGORY_ICONS, type PantryCategory, type PantryItem, type AISuggestedMeal } from "@/lib/pantry-context";
 import * as Sharing from "expo-sharing";
 import { extractGroceryList, copyGroceryList, shareGroceryList, exportGroceryPdf, type GroceryCategory } from "@/lib/grocery-list";
 import { loadMealPreferences, toggleFavourite, rateMeal, isFavourite, getMealRating, buildPreferenceSummary, type MealPreferences } from "@/lib/meal-preferences";
-import { saveMealPlanToHistory, getPastMealNames, updatePhotoCacheFromPlan, applyCachedPhotos, isWeeklyRefreshNeeded, markWeeklyRefreshDone, loadPinnedMeals, togglePinnedMeal, applyPinnedMeals, cleanupPinnedMeals } from "@/lib/meal-history";
+import { saveMealPlanToHistory, getPastMealNames, updatePhotoCacheFromPlan, applyCachedPhotos, loadPinnedMeals, togglePinnedMeal, applyPinnedMeals, cleanupPinnedMeals } from "@/lib/meal-history";
+import { inWeekOrder } from "@/lib/nutrition/meal-plan";
+import { targetForAi } from "@/lib/nutrition/food-target";
+import { mealWindow } from "@/lib/nutrition/meal-window";
 import { AdaptiveMealBanner } from "@/components/adaptive-meal-banner";
 import { extractMealsFromPlan, type MealForSwap, type SwapCandidate } from "@/lib/smart-meal-swap";
 import { SwapMealSheet } from "@/components/swap-meal-sheet";
-import { UI } from "@/constants/ui-colors";
+import { PALETTES, UI } from "@/constants/ui-colors";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabHeader } from "@/components/navigation/tab-header";
 import { Notice, PressableScale, ProgressBar, Surface, Text as DSText } from "@/components/ds";
@@ -81,188 +84,6 @@ const CUISINE_OPTIONS = [
 const WEEK_DAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const WEEK_DAYS_FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-/** Normalize AI-returned day names to standard "Monday".."Sunday" format.
- *  Handles: "Day 1", "day 1", "Mon", "monday", "MONDAY", "1", etc. */
-function normalizeMealPlanDays(plan: any): any {
-  if (!plan?.days || !Array.isArray(plan.days)) return plan;
-
-  const CANONICAL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  const ABBR: Record<string, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
-
-  const normalized = plan.days.map((d: any, idx: number) => {
-    const raw = (d.day ?? "").trim().toLowerCase();
-    const exact = CANONICAL.find(c => c.toLowerCase() === raw);
-    if (exact) return { ...d, day: exact };
-    const abbrMatch = ABBR[raw.slice(0, 3)];
-    if (abbrMatch) return { ...d, day: abbrMatch };
-    const dayNumMatch = raw.match(/day\s*(\d+)/);
-    if (dayNumMatch) {
-      const num = parseInt(dayNumMatch[1], 10);
-      if (num >= 1 && num <= 7) return { ...d, day: CANONICAL[num - 1] };
-    }
-    const pureNum = parseInt(raw, 10);
-    if (pureNum >= 1 && pureNum <= 7) return { ...d, day: CANONICAL[pureNum - 1] };
-    return { ...d, day: CANONICAL[idx % 7] };
-  });
-
-  // Ensure all 7 days exist
-  const daySet = new Set(normalized.map((d: any) => d.day));
-  for (const c of CANONICAL) {
-    if (!daySet.has(c)) {
-      normalized.push({ day: c, meals: [] });
-    }
-  }
-  normalized.sort((a: any, b: any) => CANONICAL.indexOf(a.day) - CANONICAL.indexOf(b.day));
-
-  // ===== ROBUST DEDUPLICATION =====
-  // Detect days with identical or near-identical meal sets and diversify them
-  const daySignatures = normalized.map((d: any) =>
-    (d.meals ?? []).map((m: any) => (m.name ?? "").toLowerCase().trim()).sort().join("|")
-  );
-
-  // Cuisine-themed replacement pools for deduplication
-  const VARIETY_POOLS: Record<string, Array<{ name: string; type: string; calories: number; protein: number; carbs: number; fat: number; photoQuery: string; ingredients: string[]; instructions: string[] }>> = {
-    Mediterranean: [
-      { name: "Greek Salad with Grilled Chicken", type: "lunch", calories: 420, protein: 35, carbs: 22, fat: 18, photoQuery: "greek salad chicken",
-        ingredients: ["150g chicken breast", "80g romaine lettuce (chopped)", "60g cucumber (diced)", "40g cherry tomatoes (halved)", "30g red onion (sliced)", "30g kalamata olives", "30g feta cheese (crumbled)", "1 tbsp (15ml) olive oil", "1 tbsp red wine vinegar", "1 tsp dried oregano", "Salt and pepper"],
-        instructions: ["Season chicken with oregano, salt, pepper, and half the olive oil. Grill over medium-high heat 6 min per side until 74\u00b0C internal (12 min)", "Chop romaine, dice cucumber, halve tomatoes, slice onion. Combine in a large bowl (3 min)", "Add olives and crumbled feta. Whisk remaining olive oil with red wine vinegar, drizzle over salad (1 min)", "Slice grilled chicken into strips. Arrange on top of the salad. Serve immediately (2 min)"] },
-      { name: "Shakshuka with Crusty Bread", type: "breakfast", calories: 340, protein: 18, carbs: 30, fat: 16, photoQuery: "shakshuka eggs tomato",
-        ingredients: ["2 large eggs", "1 can (200g) chopped tomatoes", "1/2 red pepper (60g, diced)", "1/2 onion (50g, diced)", "2 cloves garlic (minced)", "1 tsp cumin", "1 tsp paprika", "1/2 tsp chili flakes", "1 tbsp (15ml) olive oil", "1 slice crusty bread (50g)", "Fresh parsley (5g)"],
-        instructions: ["Heat olive oil in a deep skillet over medium heat. Add diced onion and pepper, cook 5 min until soft (5 min)", "Add garlic, cumin, paprika, and chili flakes. Stir 1 min until fragrant (1 min)", "Pour in chopped tomatoes. Simmer 8 min until sauce thickens slightly (8 min)", "Make 2 wells in the sauce, crack an egg into each. Cover and cook on low 5-6 min until whites are set but yolks runny (6 min)", "Garnish with parsley. Serve with crusty bread for dipping (1 min)"] },
-      { name: "Grilled Sea Bass with Lemon Herbs", type: "dinner", calories: 460, protein: 40, carbs: 18, fat: 22, photoQuery: "grilled sea bass fish",
-        ingredients: ["180g sea bass fillet (skin-on)", "150g baby potatoes (halved)", "100g cherry tomatoes (on the vine)", "1 lemon (sliced + juice)", "2 tbsp (30ml) olive oil", "2 cloves garlic (sliced)", "1 sprig fresh rosemary", "1 sprig fresh thyme", "Salt and pepper"],
-        instructions: ["Preheat oven to 200\u00b0C. Toss halved baby potatoes with 1 tbsp olive oil, salt, pepper. Roast 15 min (15 min)", "Score sea bass skin 3 times. Season both sides with salt, pepper, lemon juice (1 min)", "Add cherry tomatoes and garlic slices to the potato tray. Place sea bass on top, skin-side up. Drizzle remaining oil, lay lemon slices and herbs over fish (2 min)", "Roast 12-14 min until fish is opaque and flakes easily (14 min)", "Plate fish over potatoes and tomatoes. Squeeze extra lemon and drizzle pan juices (1 min)"] },
-      { name: "Hummus & Falafel Plate", type: "snack", calories: 280, protein: 14, carbs: 32, fat: 12, photoQuery: "falafel hummus plate",
-        ingredients: ["4 falafel balls (120g, shop-bought or homemade)", "60g hummus", "1/2 wholemeal pita (30g)", "30g pickled vegetables", "A few mint leaves"],
-        instructions: ["Warm falafel in oven at 180\u00b0C for 8 min or microwave 1 min until hot (8 min)", "Warm pita bread briefly (30 sec)", "Arrange falafel on a plate with hummus, pickles, and torn pita (1 min)", "Garnish with mint leaves and serve (15 sec)"] },
-    ],
-    Asian: [
-      { name: "Teriyaki Chicken Rice Bowl", type: "lunch", calories: 480, protein: 32, carbs: 52, fat: 14, photoQuery: "teriyaki chicken rice",
-        ingredients: ["150g chicken thigh (boneless)", "80g jasmine rice (dry)", "60g broccoli florets", "1 medium carrot (50g, julienned)", "2 tbsp (30ml) soy sauce", "1 tbsp (15ml) mirin", "1 tbsp (15g) honey", "1 tsp sesame oil", "1 tsp cornstarch + 1 tbsp water", "5g sesame seeds", "1 spring onion (sliced)"],
-        instructions: ["Cook 80g jasmine rice in 160ml water — bring to boil, cover, simmer 12 min. Rest 5 min (17 min)", "Make teriyaki sauce: whisk soy sauce, mirin, honey, and cornstarch slurry in a small bowl (1 min)", "Cut chicken into 2cm pieces. Heat sesame oil in a pan over medium-high. Cook chicken 5-6 min, turning, until golden (6 min)", "Pour teriyaki sauce over chicken, stir 1-2 min until glossy and thick. Add broccoli and carrot, toss to coat, cook 2 min (4 min)", "Serve over rice. Top with sesame seeds and sliced spring onion (1 min)"] },
-      { name: "Miso Soup with Tofu & Seaweed", type: "breakfast", calories: 180, protein: 12, carbs: 14, fat: 6, photoQuery: "miso soup tofu",
-        ingredients: ["2 tbsp (36g) white miso paste", "100g silken tofu (cubed 1.5cm)", "5g dried wakame seaweed", "500ml dashi stock (or water + 1 tsp dashi powder)", "1 spring onion (finely sliced)", "1 tsp soy sauce (optional)"],
-        instructions: ["Heat dashi stock in a saucepan until simmering — do not boil (3 min)", "Add dried wakame; let rehydrate in the hot stock for 2 min (2 min)", "Add tofu cubes gently. Heat through 1 min (1 min)", "Remove pot from heat. Dissolve miso paste in a ladle of the hot stock, then stir back into the pot. Do NOT boil after adding miso (1 min)", "Serve in bowls, garnish with sliced spring onion (30 sec)"] },
-      { name: "Salmon Poke Bowl", type: "dinner", calories: 440, protein: 34, carbs: 42, fat: 16, photoQuery: "salmon poke bowl",
-        ingredients: ["150g sushi-grade salmon (cubed 2cm)", "80g sushi rice (dry)", "1/2 avocado (60g, sliced)", "50g edamame beans (shelled)", "30g cucumber (sliced)", "1 tbsp (15ml) soy sauce", "1 tsp sesame oil", "1 tsp rice vinegar", "5g pickled ginger", "5g sesame seeds", "1 sheet nori (torn)"],
-        instructions: ["Cook sushi rice per packet instructions (usually 12 min + 10 min rest). Season with rice vinegar while warm (22 min)", "Marinate salmon cubes in soy sauce and sesame oil for 10 min (10 min, runs parallel)", "Cook edamame in boiling water 3 min, drain and cool (3 min)", "Build bowl: rice base, arrange salmon, avocado slices, edamame, cucumber in sections (2 min)", "Top with pickled ginger, sesame seeds, and torn nori strips (1 min)"] },
-      { name: "Edamame with Sea Salt", type: "snack", calories: 190, protein: 16, carbs: 14, fat: 8, photoQuery: "edamame beans",
-        ingredients: ["150g frozen edamame (in pods)", "1/2 tsp flaky sea salt", "Pinch of chili flakes (optional)"],
-        instructions: ["Bring a pot of water to a rolling boil. Add frozen edamame pods (2 min)", "Boil 4 min until bright green and tender (4 min)", "Drain and toss with sea salt and optional chili flakes (30 sec)", "Serve warm — squeeze pods to pop out the beans (eat immediately)"] },
-    ],
-    Indian: [
-      { name: "Chicken Tikka Masala with Basmati", type: "dinner", calories: 520, protein: 36, carbs: 48, fat: 18, photoQuery: "chicken tikka masala curry",
-        ingredients: ["150g chicken breast (cubed 3cm)", "80g basmati rice (dry)", "80g tomato passata", "60ml single cream or yogurt", "1/2 onion (60g, diced)", "2 cloves garlic (minced)", "10g ginger (grated)", "1 tbsp tikka masala spice mix", "1/2 tsp garam masala", "1/2 tsp turmeric", "1 tbsp (15ml) vegetable oil", "Fresh coriander (10g)"],
-        instructions: ["Cook basmati rice: rinse, add to pot with 160ml water, boil, cover, simmer 12 min. Rest 5 min (17 min)", "Heat oil in a pan over medium-high. Add chicken cubes, cook 4-5 min turning until browned on all sides. Remove and set aside (5 min)", "In the same pan, add onion. Cook 4 min until golden. Add garlic, ginger, tikka spice, turmeric. Stir 1 min (5 min)", "Add tomato passata, stir well. Return chicken to the pan. Cover and simmer 12 min (12 min)", "Stir in cream/yogurt and garam masala. Cook 2 more min. Do not boil if using yogurt (2 min)", "Serve curry over fluffed basmati, garnish with coriander (1 min)"] },
-      { name: "Masala Omelette with Paratha", type: "breakfast", calories: 380, protein: 22, carbs: 32, fat: 18, photoQuery: "indian masala omelette",
-        ingredients: ["3 large eggs", "1/2 small onion (30g, finely diced)", "1 small tomato (40g, diced)", "1 green chili (deseeded, finely chopped)", "15g fresh coriander (chopped)", "1/2 tsp turmeric", "1/4 tsp chili powder", "1 wholemeal paratha or roti (50g)", "1 tsp (5ml) oil or ghee", "Salt and pepper"],
-        instructions: ["Crack eggs into a bowl. Add turmeric, chili powder, salt. Whisk until combined (1 min)", "Fold in diced onion, tomato, green chili, and half the coriander (30 sec)", "Heat oil in a non-stick pan over medium heat. Pour in egg mixture, swirl to spread evenly (30 sec)", "Cook without stirring 2 min until base sets. Fold in half and cook 1 more min (3 min)", "Warm paratha in a dry pan or directly over flame for 30 sec each side (1 min)", "Plate omelette alongside paratha, garnish with remaining coriander (30 sec)"] },
-      { name: "Dal Tadka with Brown Rice", type: "lunch", calories: 420, protein: 18, carbs: 56, fat: 10, photoQuery: "dal lentil curry rice",
-        ingredients: ["100g red lentils (masoor dal, rinsed)", "80g brown rice (dry)", "1/2 onion (50g, diced)", "2 cloves garlic (minced)", "10g ginger (grated)", "1 medium tomato (80g, diced)", "1 tsp cumin seeds", "1/2 tsp turmeric", "1/2 tsp chili powder", "1 tbsp (15ml) ghee or oil", "400ml water", "Fresh coriander (5g)", "Salt to taste"],
-        instructions: ["Start brown rice: rinse, add to pot with 200ml water. Boil, cover, simmer 22 min. Rest 5 min (27 min)", "Rinse lentils until water runs clear. Add to a separate pot with 400ml water, turmeric, and a pinch of salt. Bring to boil, then simmer 18-20 min until soft and mushy, skimming foam (20 min, parallel with rice)", "Make the tadka: heat ghee in a small pan. Add cumin seeds, cook 30 sec until they crackle. Add garlic, ginger, cook 1 min (1.5 min)", "Add diced onion and tomato to the tadka. Cook 4-5 min until soft. Add chili powder (5 min)", "Pour the tadka into the cooked dal, stir well. Simmer together 3 min (3 min)", "Serve dal over brown rice, garnish with coriander (1 min)"] },
-      { name: "Chana Chaat", type: "snack", calories: 220, protein: 10, carbs: 28, fat: 8, photoQuery: "chana chickpea chaat",
-        ingredients: ["150g canned chickpeas (drained, rinsed)", "1 small tomato (40g, finely diced)", "1/4 red onion (20g, finely diced)", "1 green chili (finely chopped)", "10g fresh coriander (chopped)", "1 tbsp lemon juice", "1/2 tsp chaat masala", "1/4 tsp cumin powder", "Salt to taste"],
-        instructions: ["Drain and rinse chickpeas. Pat dry with a paper towel (1 min)", "Combine chickpeas, diced tomato, onion, and green chili in a bowl (1 min)", "Add lemon juice, chaat masala, cumin powder, and salt. Toss well to coat (30 sec)", "Garnish with fresh coriander. Serve at room temperature (30 sec)"] },
-    ],
-    Latin: [
-      { name: "Chicken Burrito Bowl", type: "lunch", calories: 510, protein: 38, carbs: 48, fat: 16, photoQuery: "burrito bowl chicken",
-        ingredients: ["150g chicken breast", "80g long grain rice (dry)", "80g canned black beans (drained)", "1/2 avocado (60g)", "40g sweetcorn", "30g tomato salsa", "20g cheddar cheese (grated)", "1 tsp cumin", "1 tsp smoked paprika", "1/2 lime (juice)", "1 tbsp (15ml) oil", "Fresh coriander (5g)", "Salt and pepper"],
-        instructions: ["Cook rice in 160ml water — boil, cover, simmer 12 min. Stir in lime juice and a pinch of salt when done (12 min)", "Season chicken with cumin, paprika, salt, pepper. Heat oil in a pan over medium-high. Cook 6 min per side until 74\u00b0C internal (12 min)", "Warm black beans and sweetcorn in a small saucepan or microwave (2 min)", "Slice chicken into strips. Build bowl: rice base, chicken, beans, sweetcorn in sections (2 min)", "Top with sliced avocado, salsa, grated cheese, and coriander (1 min)"] },
-      { name: "Huevos Rancheros", type: "breakfast", calories: 380, protein: 20, carbs: 34, fat: 16, photoQuery: "huevos rancheros breakfast",
-        ingredients: ["2 large eggs", "2 small corn tortillas (50g)", "100g canned chopped tomatoes", "60g canned black beans (drained)", "1/2 jalape\u00f1o (sliced, optional)", "1/4 onion (30g, diced)", "1 clove garlic (minced)", "1/2 tsp cumin", "1 tsp (5ml) oil", "20g cheddar (grated)", "Fresh coriander (5g)", "1/2 lime (wedge)"],
-        instructions: ["Heat oil in a skillet over medium heat. Cook onion and garlic 3 min until soft. Add cumin, stir 30 sec (3.5 min)", "Add chopped tomatoes, black beans, and jalape\u00f1o. Simmer 5 min until slightly thickened (5 min)", "Make 2 wells in the sauce. Crack an egg into each. Cover and cook on low 4-5 min until whites set (5 min)", "Warm tortillas in a dry pan 20 sec each side (1 min)", "Place tortillas on a plate, spoon the eggs and sauce on top. Add grated cheese, coriander, and lime (1 min)"] },
-      { name: "Grilled Fish Tacos with Slaw", type: "dinner", calories: 440, protein: 32, carbs: 36, fat: 18, photoQuery: "fish tacos",
-        ingredients: ["150g white fish fillet (cod or tilapia)", "3 small corn tortillas (75g)", "60g red cabbage (finely shredded)", "1/2 avocado (60g, sliced)", "30g Greek yogurt", "1 lime (juice + wedges)", "1 tsp chipotle paste or chili powder", "1 tsp cumin", "1 tbsp (15ml) oil", "10g fresh coriander", "Salt and pepper"],
-        instructions: ["Make slaw: toss shredded cabbage with half the lime juice and a pinch of salt. Set aside to soften (5 min)", "Mix Greek yogurt with chipotle paste and remaining lime juice to make a crema (1 min)", "Season fish with cumin, salt, pepper. Brush with oil. Grill or pan-fry 3-4 min per side until fish flakes easily (8 min)", "Warm tortillas in a dry pan 20 sec each side (1 min)", "Flake fish into chunks. Build tacos: tortilla, slaw, fish, avocado slices, drizzle of crema, coriander (2 min)"] },
-      { name: "Guacamole with Veggie Sticks", type: "snack", calories: 200, protein: 4, carbs: 16, fat: 14, photoQuery: "guacamole avocado",
-        ingredients: ["1 ripe avocado (120g flesh)", "1/2 lime (juice)", "1/4 red onion (15g, finely diced)", "1 small tomato (30g, diced)", "10g fresh coriander (chopped)", "Pinch of salt and chili flakes", "1 medium carrot (80g) and 1/2 cucumber (60g) cut into sticks"],
-        instructions: ["Halve avocado, remove pit, scoop flesh into a bowl. Mash with a fork to desired texture (1 min)", "Add lime juice, diced onion, tomato, coriander, salt, and chili flakes. Mix gently (1 min)", "Cut carrot and cucumber into sticks for dipping (1 min)", "Serve guacamole immediately with veggie sticks on the side (30 sec)"] },
-    ],
-    Thai: [
-      { name: "Pad Thai with Shrimp", type: "lunch", calories: 480, protein: 28, carbs: 54, fat: 16, photoQuery: "pad thai shrimp noodles",
-        ingredients: ["120g flat rice noodles (dry)", "100g shrimp/prawns (peeled)", "1 egg", "50g bean sprouts", "2 spring onions (sliced)", "2 tbsp (30ml) tamarind paste", "1 tbsp (15ml) fish sauce", "1 tbsp (15g) palm sugar or brown sugar", "1 tbsp (15ml) vegetable oil", "15g roasted peanuts (crushed)", "1/2 lime (juice + wedge)", "Pinch of chili flakes"],
-        instructions: ["Soak rice noodles in warm water for 20 min until pliable but still firm. Drain well (20 min)", "Make pad thai sauce: mix tamarind paste, fish sauce, and sugar in a small bowl until sugar dissolves (1 min)", "Heat oil in a wok over high heat. Cook shrimp 2 min until pink. Push to one side. Crack egg into the wok, scramble 30 sec (2.5 min)", "Add drained noodles and sauce. Toss vigorously with tongs 2-3 min until noodles absorb sauce and are tender (3 min)", "Add bean sprouts and half the spring onions. Toss 30 sec (30 sec)", "Plate and top with crushed peanuts, remaining spring onions, chili flakes, and lime wedge (1 min)"] },
-      { name: "Thai Coconut Oat Bowl", type: "breakfast", calories: 320, protein: 10, carbs: 42, fat: 14, photoQuery: "coconut oats tropical",
-        ingredients: ["60g rolled oats", "150ml coconut milk", "50ml water", "1/2 banana (sliced)", "30g mango (diced)", "10g toasted coconut flakes", "1 tsp (7g) honey", "Pinch of cardamom"],
-        instructions: ["In a saucepan, combine oats, coconut milk, water, and cardamom. Bring to a simmer over medium heat (2 min)", "Cook 4-5 min, stirring frequently, until creamy and thickened (5 min)", "Transfer to a bowl. Top with sliced banana, diced mango, and toasted coconut flakes (1 min)", "Drizzle honey over the top. Serve warm (15 sec)"] },
-      { name: "Green Curry with Jasmine Rice", type: "dinner", calories: 500, protein: 30, carbs: 48, fat: 20, photoQuery: "thai green curry rice",
-        ingredients: ["150g chicken thigh (cubed 2.5cm) or firm tofu", "80g jasmine rice (dry)", "100ml coconut milk", "2 tbsp (30g) green curry paste", "80g bamboo shoots (canned, drained)", "60g Thai aubergine or regular aubergine (cubed)", "6 Thai basil leaves", "2 kaffir lime leaves (torn)", "1 tbsp (15ml) fish sauce", "1 tsp (5g) palm sugar", "1 tbsp (15ml) vegetable oil"],
-        instructions: ["Cook jasmine rice: 80g rice in 160ml water. Boil, cover, simmer 12 min. Rest 5 min (17 min)", "Heat oil in a wok over medium heat. Fry green curry paste 1 min until fragrant (1 min)", "Add half the coconut milk, stir to combine with paste. Cook 2 min until oil separates slightly (2 min)", "Add chicken pieces. Stir-fry 4 min until nearly cooked through (4 min)", "Add remaining coconut milk, bamboo shoots, aubergine, fish sauce, palm sugar, and kaffir lime leaves. Simmer 8 min (8 min)", "Stir in Thai basil leaves just before serving. Plate curry over jasmine rice (1 min)"] },
-      { name: "Mango Sticky Rice", type: "snack", calories: 240, protein: 4, carbs: 42, fat: 8, photoQuery: "mango sticky rice thai",
-        ingredients: ["60g glutinous (sticky) rice", "80ml coconut milk", "1 tbsp (15g) sugar", "Pinch of salt", "1/2 ripe mango (100g, sliced)", "5g toasted sesame seeds"],
-        instructions: ["Soak sticky rice in water for at least 30 min (or overnight). Drain (30 min)", "Steam soaked rice in a bamboo steamer or fine-mesh sieve over simmering water for 20 min until translucent and sticky (20 min)", "While rice steams, warm coconut milk with sugar and salt in a small pan until sugar dissolves. Do not boil (2 min)", "Transfer hot rice to a bowl, pour 2/3 of the sweet coconut milk over it. Stir gently, cover, let absorb 10 min (10 min)", "Plate rice alongside sliced mango. Drizzle remaining coconut milk over the top, sprinkle sesame seeds (1 min)"] },
-    ],
-    Turkish: [
-      { name: "Turkish Eggs (Cilbir) with Yogurt", type: "breakfast", calories: 350, protein: 20, carbs: 22, fat: 20, photoQuery: "cilbir turkish eggs yogurt",
-        ingredients: ["2 large eggs", "120g thick Greek yogurt", "1 clove garlic (minced)", "20g butter", "1 tsp Aleppo pepper (pul biber) or paprika", "1 tsp white vinegar", "1 slice sourdough bread (50g, toasted)", "Fresh dill (5g)", "Flaky salt"],
-        instructions: ["Mix Greek yogurt with minced garlic and a pinch of salt in a bowl. Spread onto a plate, making a well in the centre (1 min)", "Bring a pot of water to a gentle simmer. Add white vinegar. Create a whirlpool and poach eggs one at a time — 3 min each for runny yolks (6 min)", "Melt butter in a small pan over medium heat. Add Aleppo pepper, swirl 30 sec until butter turns red — remove from heat immediately (1 min)", "Place poached eggs on the yogurt bed. Drizzle the spiced butter over everything (30 sec)", "Garnish with fresh dill and flaky salt. Serve with toasted sourdough for dipping (1 min)"] },
-      { name: "Lamb Kebab with Bulgur Salad", type: "lunch", calories: 490, protein: 36, carbs: 38, fat: 20, photoQuery: "lamb kebab bulgur",
-        ingredients: ["180g minced lamb", "60g bulgur wheat (dry)", "1/2 onion (40g, grated)", "10g parsley (chopped)", "1 tsp cumin", "1/2 tsp sumac", "1 medium tomato (80g, diced)", "1/4 cucumber (40g, diced)", "1 tbsp (15ml) olive oil", "1 tbsp lemon juice", "Fresh mint (5g)", "Salt and pepper"],
-        instructions: ["Soak bulgur in 120ml boiling water. Cover, let stand 15 min until tender (15 min)", "Combine lamb, grated onion, half the parsley, cumin, salt and pepper. Knead 2 min until sticky. Shape into 4 oval kebabs around flat skewers (4 min)", "Grill kebabs over high heat (or under a broiler) 4-5 min per side until browned and cooked through (10 min)", "Fluff bulgur with a fork. Add diced tomato, cucumber, remaining parsley, mint, olive oil, lemon juice, and sumac. Toss (2 min)", "Plate bulgur salad with kebabs alongside (1 min)"] },
-      { name: "Grilled Chicken Adana with Rice", type: "dinner", calories: 480, protein: 38, carbs: 40, fat: 16, photoQuery: "adana kebab chicken",
-        ingredients: ["150g chicken mince or finely diced breast", "80g basmati rice (dry)", "1/2 onion (40g, grated)", "1 red pepper (roasted, from jar — 50g)", "1 tsp paprika", "1/2 tsp chili flakes", "1/2 tsp cumin", "1 tbsp (15ml) olive oil", "40g tomato (grilled)", "Fresh parsley (5g)", "Salt and pepper"],
-        instructions: ["Cook basmati rice: rinse, 160ml water, boil, cover, simmer 12 min. Rest 5 min (17 min)", "Mix chicken mince with grated onion, paprika, chili flakes, cumin, salt, pepper. Knead until smooth (2 min)", "Shape mixture into flat sausage shapes on metal skewers (or form into patties) (2 min)", "Grill over high heat 4 min per side until charred edges and cooked through (8 min)", "Halve a tomato, brush with oil and grill cut-side down 2 min alongside the chicken (2 min)", "Plate rice, lay Adana kebab on top with grilled tomato and roasted pepper. Garnish with parsley (1 min)"] },
-      { name: "Roasted Chickpeas (Leblebi)", type: "snack", calories: 200, protein: 10, carbs: 28, fat: 6, photoQuery: "roasted chickpeas",
-        ingredients: ["200g canned chickpeas (drained, rinsed, patted very dry)", "1 tbsp (15ml) olive oil", "1/2 tsp cumin", "1/2 tsp paprika", "1/4 tsp garlic powder", "Pinch of cayenne", "1/2 tsp flaky salt"],
-        instructions: ["Preheat oven to 200\u00b0C. Pat chickpeas as dry as possible with paper towels — the drier, the crunchier (2 min)", "Toss chickpeas with olive oil, cumin, paprika, garlic powder, and cayenne on a baking tray. Spread in a single layer (1 min)", "Roast 25-30 min, shaking the tray halfway through, until golden and crunchy (30 min)", "Remove from oven, sprinkle with flaky salt immediately. Let cool 5 min — they crisp further as they cool (5 min)"] },
-    ],
-    Nordic: [
-      { name: "Smoked Salmon on Rye with Cream Cheese", type: "breakfast", calories: 340, protein: 24, carbs: 28, fat: 14, photoQuery: "smoked salmon rye bread",
-        ingredients: ["80g smoked salmon", "2 slices dark rye bread (60g total)", "30g cream cheese", "1/4 red onion (15g, thinly sliced into rings)", "10g capers (drained)", "Fresh dill (5g)", "1/2 lemon (wedge)", "Black pepper"],
-        instructions: ["Toast rye bread slices lightly if desired (1 min)", "Spread 15g cream cheese evenly on each slice (30 sec)", "Arrange 40g smoked salmon on each slice, draping it in loose folds (30 sec)", "Top with red onion rings, capers, and fresh dill sprigs (30 sec)", "Finish with a crack of black pepper and a squeeze of lemon (15 sec)"] },
-      { name: "Open-Face Shrimp Sandwich", type: "lunch", calories: 380, protein: 26, carbs: 32, fat: 14, photoQuery: "shrimp sandwich open face",
-        ingredients: ["100g cooked peeled shrimp", "1 slice sourdough bread (50g)", "2 tbsp (30g) mayo (or skyr-based dressing)", "1 tsp lemon juice", "1/2 tsp Dijon mustard", "30g cucumber (thinly sliced)", "10g fresh dill (chopped)", "4 thin lemon slices", "Salt, white pepper, paprika"],
-        instructions: ["Mix mayo, lemon juice, Dijon, and half the dill in a bowl. Season with salt and white pepper (1 min)", "Fold cooked shrimp into the dressing gently (30 sec)", "Toast sourdough slice until golden and firm (2 min)", "Layer cucumber slices on the toast. Pile the dressed shrimp on top (1 min)", "Garnish with remaining dill, lemon slices, and a dust of paprika (30 sec)"] },
-      { name: "Baked Cod with Dill Potatoes", type: "dinner", calories: 420, protein: 36, carbs: 34, fat: 12, photoQuery: "baked cod fish potatoes",
-        ingredients: ["170g cod fillet", "200g baby potatoes (halved)", "1 tbsp (15ml) olive oil", "1 tbsp (15g) butter", "20g fresh dill (chopped)", "1 lemon (zest + juice of half, wedges from other)", "100g green beans (trimmed)", "1 clove garlic (minced)", "Salt, white pepper"],
-        instructions: ["Boil baby potatoes in salted water 12-15 min until tender. Drain, toss with butter, half the dill, and lemon zest (15 min)", "Meanwhile, preheat oven to 190\u00b0C. Place cod on a lined tray. Drizzle with olive oil, season with salt, white pepper, and lemon juice (1 min)", "Bake cod 12-14 min until flesh is opaque and flakes with a fork (14 min)", "Blanch green beans in boiling water 3-4 min until tender-crisp. Drain (4 min)", "Plate cod alongside dill potatoes and green beans. Scatter remaining dill and serve with lemon wedges (1 min)"] },
-      { name: "Berry Skyr Bowl", type: "snack", calories: 180, protein: 16, carbs: 22, fat: 4, photoQuery: "skyr yogurt berries",
-        ingredients: ["200g Icelandic skyr (plain)", "60g mixed berries (blueberries, raspberries)", "1 tsp (7g) honey", "10g granola or toasted oats", "Pinch of cinnamon"],
-        instructions: ["Spoon 200g skyr into a bowl (15 sec)", "Top with mixed berries arranged in a cluster (30 sec)", "Sprinkle granola or toasted oats over one side (15 sec)", "Drizzle honey and dust with cinnamon (15 sec)"] },
-    ],
-  };
-  const themeKeys = Object.keys(VARIETY_POOLS);
-
-  const seenSigs = new Map<string, number>();
-  let themeIdx = 0;
-
-  daySignatures.forEach((sig: string, idx: number) => {
-    if (!sig) return;
-    if (seenSigs.has(sig) && normalized[idx].meals?.length > 0) {
-      // This day is a duplicate — replace with themed alternatives
-      const theme = themeKeys[themeIdx % themeKeys.length];
-      themeIdx++;
-      const pool = VARIETY_POOLS[theme];
-      const origMeals = normalized[idx].meals;
-
-      normalized[idx].meals = origMeals.map((m: any, mi: number) => {
-        // Find a pool meal of matching type, or use round-robin
-        const mType = (m.type ?? "meal").toLowerCase();
-        const poolMatch = pool.find(p => p.type === mType) ?? pool[mi % pool.length];
-        return {
-          ...poolMatch,
-          type: m.type ?? poolMatch.type,
-          photoUrl: undefined,  // Force fresh image lookup
-        };
-      });
-    } else {
-      seenSigs.set(sig, idx);
-    }
-  });
-
-  // Ensure every meal has a photoQuery for better image matching
-  normalized.forEach((day: any) => {
-    day.meals?.forEach((meal: any) => {
-      if (!meal.photoQuery && meal.name) {
-        meal.photoQuery = meal.name.toLowerCase();
-      }
-    });
-  });
-
-  return { ...plan, days: normalized };
-}
-
-
 // ============================================================================================
 // CURATED MEAL PHOTO DATABASE — Local mapping of meal names to accurate food photographs.
 // This eliminates reliance on AI-generated images. Every URL points to a verified Unsplash
@@ -271,25 +92,25 @@ function normalizeMealPlanDays(plan: any): any {
 const CURATED_MEAL_PHOTOS: Record<string, string> = {
   // ── BREAKFAST ──────────────────────────────────────────────────────────────────
   "berry yogurt parfait":            "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
-  "overnight oats with chia & berries": "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&q=80",
-  "overnight oats with banana":      "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&q=80",
+  "overnight oats with chia & berries": "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
+  "overnight oats with banana":      "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
   "spinach & feta omelette":         "https://images.unsplash.com/photo-1510693206972-df098062cb71?w=600&q=80",
   "bacon & avocado eggs":            "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80",
   "sweet potato hash with eggs":     "https://images.unsplash.com/photo-1528712306091-ed0763094c98?w=600&q=80",
   "labneh & za'atar flatbread":      "https://images.unsplash.com/photo-1623428187969-5da2dcea5ebf?w=600&q=80",
   "scrambled eggs on wholegrain toast": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80",
-  "avocado toast with poached egg":  "https://images.unsplash.com/photo-1541519227354-08fa5d50c820?w=600&q=80",
+  "avocado toast with poached egg":  "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80",
   "smoothie bowl (acai & berries)":  "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?w=600&q=80",
   "protein pancakes (3 pcs)":        "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=600&q=80",
   "masala omelette with paratha":    "https://images.unsplash.com/photo-1510693206972-df098062cb71?w=600&q=80",
   "shakshuka with crusty bread":     "https://images.unsplash.com/photo-1590412200988-a436970781fa?w=600&q=80",
   "turkish eggs (cilbir) with yogurt": "https://images.unsplash.com/photo-1590412200988-a436970781fa?w=600&q=80",
-  "thai coconut oat bowl":           "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&q=80",
+  "thai coconut oat bowl":           "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
   "smoked salmon on rye with cream cheese": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80",
   "huevos rancheros":                "https://images.unsplash.com/photo-1590412200988-a436970781fa?w=600&q=80",
   "miso soup with tofu & seaweed":   "https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&q=80",
   "congee with ginger & scallions":  "https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&q=80",
-  "french toast with maple syrup":   "https://images.unsplash.com/photo-1484723091739-30990106e7c6?w=600&q=80",
+  "french toast with maple syrup":   "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=600&q=80",
   "egg white & spinach wrap":        "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600&q=80",
   "chia pudding with mango":         "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?w=600&q=80",
   "banana protein pancakes":         "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=600&q=80",
@@ -357,8 +178,8 @@ const CURATED_MEAL_PHOTOS: Record<string, string> = {
 
   // ── SNACKS ────────────────────────────────────────────────────────────────────
   "protein snack board":             "https://images.unsplash.com/photo-1505576399279-565b52d4ac71?w=600&q=80",
-  "dates & almonds":                 "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=600&q=80",
-  "dates & almonds (30g each)":      "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=600&q=80",
+  "dates & almonds":                 "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80",
+  "dates & almonds (30g each)":      "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80",
   "hummus & veggie sticks":          "https://images.unsplash.com/photo-1593001872095-7d5b3868fb1d?w=600&q=80",
   "greek yogurt with honey & walnuts": "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
   "greek yogurt with honey":         "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
@@ -373,10 +194,10 @@ const CURATED_MEAL_PHOTOS: Record<string, string> = {
   "chana chaat":                     "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=600&q=80",
   "guacamole with veggie sticks":    "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=600&q=80",
   "mango sticky rice":               "https://images.unsplash.com/photo-1562565652-a0d8f0c59eb4?w=600&q=80",
-  "roasted chickpeas (leblebi)":     "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=600&q=80",
+  "roasted chickpeas (leblebi)":     "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80",
   "berry skyr bowl":                 "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
-  "trail mix (40g)":                 "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=600&q=80",
-  "dark chocolate (2 squares) & almonds": "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=600&q=80",
+  "trail mix (40g)":                 "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80",
+  "dark chocolate (2 squares) & almonds": "https://images.unsplash.com/photo-1622484212850-eb596d769edc?w=600&q=80",
   "caprese skewers":                 "https://images.unsplash.com/photo-1505576399279-565b52d4ac71?w=600&q=80",
 };
 const MEAL_PHOTO_MAP: Record<string, string> = {
@@ -401,17 +222,17 @@ const FOOD_KEYWORD_PHOTOS: Array<{ keywords: string[]; url: string }> = [
   { keywords: ["rice", "bowl", "grain", "quinoa", "buddha", "poke", "bibimbap"], url: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=400&q=80" },
   { keywords: ["pasta", "noodle", "spaghetti", "penne", "ramen", "linguine", "fettuccine", "udon", "pho", "pad thai", "laksa"], url: "https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?w=400&q=80" },
   { keywords: ["soup", "stew", "broth", "chili", "chowder", "bisque", "minestrone", "tom yum", "tom kha"], url: "https://images.unsplash.com/photo-1547592180-85f173990554?w=400&q=80" },
-  { keywords: ["toast", "bread", "avocado", "bruschetta", "sourdough"], url: "https://images.unsplash.com/photo-1541519227354-08fa5d50c820?w=400&q=80" },
+  { keywords: ["toast", "bread", "avocado", "bruschetta", "sourdough"], url: "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=400&q=80" },
   { keywords: ["pancake", "waffle", "french toast", "crepe"], url: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&q=80" },
   { keywords: ["smoothie", "shake", "acai", "protein shake", "lassi", "milkshake"], url: "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?w=400&q=80" },
-  { keywords: ["oat", "porridge", "granola", "muesli", "cereal", "overnight"], url: "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=400&q=80" },
+  { keywords: ["oat", "porridge", "granola", "muesli", "cereal", "overnight"], url: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80" },
   { keywords: ["wrap", "burrito", "tortilla", "taco", "quesadilla", "enchilada", "fajita", "shawarma"], url: "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400&q=80" },
   { keywords: ["sandwich", "panini", "sub", "club", "baguette", "ciabatta"], url: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400&q=80" },
   { keywords: ["curry", "tikka", "masala", "dal", "lentil", "indian", "biryani", "tandoori", "korma", "vindaloo", "samosa", "naan", "chapati", "paneer", "butter chicken", "palak"], url: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&q=80" },
   { keywords: ["stir fry", "wok", "teriyaki", "soy", "chinese", "kung pao", "sweet and sour", "chow mein", "fried rice", "lo mein", "dim sum", "dumpling", "spring roll", "wontons"], url: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&q=80" },
   { keywords: ["fruit", "apple", "banana", "berry", "mango", "melon", "pineapple", "papaya"], url: "https://images.unsplash.com/photo-1505576399279-565b52d4ac71?w=400&q=80" },
   { keywords: ["yogurt", "parfait", "cottage cheese", "raita", "tzatziki"], url: "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80" },
-  { keywords: ["date", "nut", "almond", "trail mix", "energy", "cashew", "pistachio", "walnut"], url: "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=400&q=80" },
+  { keywords: ["date", "nut", "almond", "trail mix", "energy", "cashew", "pistachio", "walnut"], url: "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=400&q=80" },
   { keywords: ["falafel", "hummus", "pita", "mediterranean", "middle eastern", "tabbouleh", "fattoush", "baba ganoush", "labneh", "shakshuka"], url: "https://images.unsplash.com/photo-1593001872095-7d5b3868fb1d?w=400&q=80" },
   { keywords: ["pizza", "flatbread", "calzone", "focaccia"], url: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&q=80" },
   { keywords: ["sushi", "japanese", "miso", "tofu", "edamame", "sashimi", "tempura", "onigiri", "matcha", "teriyaki salmon"], url: "https://images.unsplash.com/photo-1553621042-f6e147245754?w=400&q=80" },
@@ -441,6 +262,13 @@ function hashString(str: string): number {
   }
   return Math.abs(hash);
 }
+
+/** Under every button that has a meal plan written. */
+const AiPlanNote = () => (
+  <DSText variant="label" tone="muted">
+    An AI writes the plan from your goal, diet, weight, height, region and recent meals. It can make mistakes, so check the ingredients if you have an allergy.
+  </DSText>
+);
 
 function getMealPlanPhotoUrl(meal: any): string {
   // 1. If the meal already has an AI-generated or cached photoUrl, use it
@@ -508,7 +336,7 @@ const MEAL_TYPE_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
 
 // NanoBanana AI-generated food photography images
 const MEAL_PHOTOS: Record<string, string> = {
-  breakfast: "https://images.unsplash.com/photo-1484723091739-30990106e7c6?w=800&q=80",
+  breakfast: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=800&q=80",
   lunch: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=80",
   dinner: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800&q=80",
   snack: "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=800&q=80",
@@ -516,9 +344,9 @@ const MEAL_PHOTOS: Record<string, string> = {
 
 // Unique food photos for each swap alternative (keyed by title)
 const SWAP_PHOTOS: Record<string, string> = {
-  "Overnight Oats with Banana": "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=600&q=80",
+  "Overnight Oats with Banana": "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
   "Scrambled Eggs on Wholegrain Toast": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80",
-  "Avocado Toast with Poached Egg": "https://images.unsplash.com/photo-1541519227354-08fa5d50c820?w=600&q=80",
+  "Avocado Toast with Poached Egg": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80",
   "Smoothie Bowl (Acai & Berries)": "https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?w=600&q=80",
   "Cottage Cheese & Fruit Plate": "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80",
   "Protein Pancakes (3 pcs)": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=600&q=80",
@@ -536,7 +364,7 @@ const SWAP_PHOTOS: Record<string, string> = {
   "Turkey Meatballs & Courgette Pasta": "https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=600&q=80",
   "Rice Cakes with Peanut Butter": "https://images.unsplash.com/photo-1590301157890-4810ed352733?w=600&q=80",
   "Boiled Eggs (2) with Cucumber": "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=600&q=80",
-  "Dates & Almonds (30g each)": "https://images.unsplash.com/photo-1559181567-c3190bfa4cfe?w=600&q=80",
+  "Dates & Almonds (30g each)": "https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80",
   "Protein Bar (Quest / Fulfil)": "https://images.unsplash.com/photo-1622484212850-eb596d769edc?w=600&q=80",
   "Banana & Almond Butter": "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=600&q=80",
   "Greek Yogurt with Honey": "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80",
@@ -891,7 +719,7 @@ function getMealRecipes(diet: string): Record<string, DefaultRecipe> {
 function MealsScreenContent() {
   const router = useRouter();
   const fuelInsets = useSafeAreaInsets();
-  const { showLimitModal } = useAiLimit();
+  const showAiProblem = useAiProblem();
   const { isAuthenticated } = useAuth();
   const { isGuest } = useGuestAuth();
   const canUse = isAuthenticated || isGuest;
@@ -930,8 +758,6 @@ function MealsScreenContent() {
     return jsDay === 0 ? 6 : jsDay - 1; // Convert to 0=Mon index
   });
   const [regenerating, setRegenerating] = useState(false);
-  const [autoGeneratingPlan, setAutoGeneratingPlan] = useState(false);
-  const autoGenRef = React.useRef(false);
   const [nutritionTab, setNutritionTab] = useState(0); // 0=Tracker, 1=Meal Plan, 2=Pantry
   const [ramadanMode, setRamadanMode] = useState(false);
   const [showMealCustomize, setShowMealCustomize] = useState(false);
@@ -953,7 +779,6 @@ function MealsScreenContent() {
   const [dayCustomizeModal, setDayCustomizeModal] = useState(false);
   const [dayCustomizeTheme, setDayCustomizeTheme] = useState("");
   const [regeneratingDay, setRegeneratingDay] = useState(false);
-  const [includeBeyondPantry, setIncludeBeyondPantry] = useState(false);
   const { items: pantryItems, addItem: addPantryItem, addItems: addPantryItems, removeItem: removePantryItem, updateItem: updatePantryItem, getItemsByCategory, getExpiringItems, logUsage } = usePantry();
   // Pantry tab state
   const [pantryDailyPlan, setPantryDailyPlan] = useState<any>(null);
@@ -966,9 +791,8 @@ function MealsScreenContent() {
   const [pantryShoppingList, setPantryShoppingList] = useState<{ name: string; quantity?: string; checked: boolean }[]>([]);
   const [showPantryShoppingList, setShowPantryShoppingList] = useState(false);
   const [generatingExpiryMeals, setGeneratingExpiryMeals] = useState(false);
-  const [expiryMealSuggestions, setExpiryMealSuggestions] = useState<any[]>([]);
+  const [expiryMealSuggestions, setExpiryMealSuggestions] = useState<AISuggestedMeal[]>([]);
   const [showExpiryMeals, setShowExpiryMeals] = useState(false);
-  const pantryNames = useMemo(() => pantryItems.map(p => p.name), [pantryItems]);
   const [localProfile, setLocalProfile] = useState<any>(null);
   const [showShoppingList, setShowShoppingList] = useState(false);
   const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
@@ -1006,7 +830,7 @@ function MealsScreenContent() {
       // Reload meal plan
       const mealPlanRaw = await AsyncStorage.getItem("@guest_meal_plan");
       if (mealPlanRaw) {
-        try { setAiMealPlan(normalizeMealPlanDays(JSON.parse(mealPlanRaw))); } catch {}
+        try { setAiMealPlan(inWeekOrder(JSON.parse(mealPlanRaw))); } catch {}
       }
       // Reload favourites
       const favRaw = await AsyncStorage.getItem("@favourite_foods");
@@ -1066,12 +890,12 @@ function MealsScreenContent() {
   const [favourites, setFavourites] = useState<FavouriteFood[]>([]);
   const [showFavourites, setShowFavourites] = useState(false);
 
-  // Load favourites on mount
-  React.useEffect(() => {
+  // On every visit: the barcode scanner adds to the same list, and this page saves all of it.
+  useFocusEffect(useCallback(() => {
     AsyncStorage.getItem("@favourite_foods").then(raw => {
       if (raw) try { setFavourites(JSON.parse(raw)); } catch {}
     });
-  }, []);
+  }, []));
 
   // Load inline chart data (last 7 days)
   React.useEffect(() => {
@@ -1230,7 +1054,7 @@ function MealsScreenContent() {
     AsyncStorage.getItem("@guest_meal_plan").then(async (raw) => {
       if (raw) {
         try {
-          const parsed = normalizeMealPlanDays(JSON.parse(raw));
+          const parsed = inWeekOrder(JSON.parse(raw));
           // Apply cached photos to restore previously generated images
           const withPhotos = await applyCachedPhotos(parsed).catch(() => parsed);
           setAiMealPlan(withPhotos);
@@ -1250,7 +1074,7 @@ function MealsScreenContent() {
       if (aiMealPlan) {
         saveMealPlanToHistory(aiMealPlan).catch(() => {});
       }
-      const normalized = normalizeMealPlanDays(data);
+      const normalized = inWeekOrder(data);
       // Apply pinned meals to preserve user's favourites
       const withPinned = applyPinnedMeals(normalized, pinnedMeals);
       // Apply cached photos to the new plan (reuse previously generated images)
@@ -1258,37 +1082,27 @@ function MealsScreenContent() {
       setAiMealPlan(withCachedPhotos);
       setSelectedDayIndex(0);
       setRegenerating(false);
-      setAutoGeneratingPlan(false);
       const json = JSON.stringify(withCachedPhotos);
       AsyncStorage.setItem("@guest_meal_plan", json);
       AsyncStorage.setItem("@cached_meal_plan", json);
-      // Mark weekly refresh as done
-      markWeeklyRefreshDone().catch(() => {});
       // Refresh past meal names for next generation
       getPastMealNames().then(setPastMealNames).catch(() => {});
       // Clean up pinned meals that no longer match the plan structure
       cleanupPinnedMeals(withCachedPhotos).then(setPinnedMeals).catch(() => {});
-      if (!autoGenRef.current) {
-        const pinnedCount = Object.keys(pinnedMeals).length;
-        const msg = pinnedCount > 0
-          ? `Your new AI meal plan has been generated. ${pinnedCount} pinned meal${pinnedCount > 1 ? "s" : ""} preserved.`
-          : "Your new AI meal plan has been generated based on your current preferences.";
-        Alert.alert("\u2705 Meal Plan Updated", msg);
-      }
-      autoGenRef.current = false;
+      const pinnedCount = Object.keys(pinnedMeals).length;
+      const msg = pinnedCount > 0
+        ? `Your new AI meal plan has been generated. ${pinnedCount} pinned meal${pinnedCount > 1 ? "s" : ""} preserved.`
+        : "Your new AI meal plan has been generated based on your current preferences.";
+      Alert.alert("\u2705 Meal Plan Updated", msg);
     },
     onError: (e) => {
       setRegenerating(false);
-      setAutoGeneratingPlan(false);
-      autoGenRef.current = false;
-      Alert.alert("Error", e.message);
+      showAiProblem(e);
     },
   });
 
-  const dailyCalorieTarget = useMemo(() => {
-    if (calorieGoal && calorieGoal > 0) return calorieGoal;
-    return localProfile?.calorieTarget ?? 2000;
-  }, [calorieGoal, localProfile]);
+  /** Zero as long as the person has no target. */
+  const dailyCalorieTarget = hasTarget ? calorieGoal : 0;
 
   // Per-day meal plan regeneration mutation
   const regenerateDayMealPlan = trpc.mealPlan.regenerateDay.useMutation({
@@ -1311,10 +1125,9 @@ function MealsScreenContent() {
       if (Platform.OS !== "web") { try { const Haptics = require("expo-haptics"); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {} }
       Alert.alert("\u2705 Day Updated", `${dayName}'s meals have been refreshed${data.meals?.length ? ` with ${data.meals.length} new meals` : ""}.`);
     },
-    onError: (e: any) => {
+    onError: (e) => {
       setRegeneratingDay(false);
-      if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); return; }
-      Alert.alert("Error", e.message);
+      showAiProblem(e);
     },
   });
 
@@ -1334,80 +1147,16 @@ function MealsScreenContent() {
     });
   }, [selectedWeekDay, userGoal, userDietaryPref, dailyCalorieTarget, ramadanMode, localProfile, selectedCuisines, pastMealNames]);
 
-  // Auto-generate meal plan if none exists (e.g. after onboarding or first visit)
-  const autoGenTriggeredRef = React.useRef(false);
-  React.useEffect(() => {
-    // Wait until profile is loaded before deciding
-    if (localProfile === null) return;
-    // Only trigger once, and only if no plan exists
-    if (aiMealPlan || autoGenTriggeredRef.current || regenerating || autoGeneratingPlan) return;
-    autoGenTriggeredRef.current = true;
-    // Check if onboarding is complete — only auto-generate after onboarding
-    AsyncStorage.getItem("@onboarding_complete").then(val => {
-      if (val !== "true") return;
-      // Double-check storage hasn't been populated in the meantime
-      AsyncStorage.getItem("@guest_meal_plan").then(raw => {
-        if (raw) {
-          try {
-            const parsed = normalizeMealPlanDays(JSON.parse(raw));
-            setAiMealPlan(parsed);
-            return;
-          } catch {}
-        }
-        // No plan exists — auto-generate
-        autoGenRef.current = true;
-        setAutoGeneratingPlan(true);
-        regenerateMealPlan.mutate({
-          goal: localProfile?.goal || userGoal,
-          dietaryPreference: localProfile?.dietaryPreference || userDietaryPref,
-          weightKg: localProfile?.weightKg,
-          heightCm: localProfile?.heightCm,
-          age: localProfile?.age,
-          gender: localProfile?.gender,
-          activityLevel: localProfile?.activityLevel,
-          region: localProfile?.region || undefined,
-          cuisinePrefs: localProfile?.cuisinePrefs?.length ? localProfile.cuisinePrefs : undefined,
-          pastMealNames: pastMealNames.length > 0 ? pastMealNames : undefined,
-        });
-      });
-    });
-  }, [localProfile, aiMealPlan]);
-
-  // Weekly auto-refresh: regenerate meal plan if a new week has started
-  const weeklyRefreshRef = React.useRef(false);
-  React.useEffect(() => {
-    if (!aiMealPlan || !localProfile || weeklyRefreshRef.current || regenerating || autoGeneratingPlan) return;
-    weeklyRefreshRef.current = true;
-    isWeeklyRefreshNeeded().then(needed => {
-      if (!needed) return;
-      // It's a new week — auto-regenerate the meal plan
-      autoGenRef.current = true;
-      setAutoGeneratingPlan(true);
-      regenerateMealPlan.mutate({
-        goal: localProfile?.goal || userGoal,
-        dietaryPreference: localProfile?.dietaryPreference || userDietaryPref,
-        weightKg: localProfile?.weightKg,
-        heightCm: localProfile?.heightCm,
-        age: localProfile?.age,
-        gender: localProfile?.gender,
-        activityLevel: localProfile?.activityLevel,
-        region: localProfile?.region || undefined,
-        cuisinePrefs: localProfile?.cuisinePrefs?.length ? localProfile.cuisinePrefs : undefined,
-        pastMealNames: pastMealNames.length > 0 ? pastMealNames : undefined,
-      });
-    }).catch(() => {});
-  }, [aiMealPlan, localProfile]);
-
   // ── AI Meal Image Generation ──────────────────────────────────────────────────
   const generateMealImages = trpc.mealImages.generateBatch.useMutation();
 
   const triggerMealImageGeneration = useCallback(async (plan: any) => {
     if (!plan?.days || generatingImages) return;
-    // Collect all meals that don't already have a photoUrl
+    // Every meal is asked for once: null means no picture could be made.
     const mealsToGenerate: Array<{ dayIndex: number; mealIndex: number; name: string; photoQuery?: string }> = [];
     plan.days.forEach((day: any, dayIdx: number) => {
       day.meals?.forEach((meal: any, mealIdx: number) => {
-        if (!meal.photoUrl) {
+        if (meal.photoUrl === undefined) {
           mealsToGenerate.push({
             dayIndex: dayIdx,
             mealIndex: mealIdx,
@@ -1435,7 +1184,7 @@ function MealsScreenContent() {
         ...day,
         meals: day.meals?.map((meal: any, mealIdx: number) => {
           const match = allResults.find(r => r.dayIndex === dayIdx && r.mealIndex === mealIdx);
-          if (match?.photoUrl) return { ...meal, photoUrl: match.photoUrl };
+          if (match) return { ...meal, photoUrl: match.photoUrl };
           return meal;
         }),
       }));
@@ -1462,8 +1211,7 @@ function MealsScreenContent() {
     const planKey = JSON.stringify(aiMealPlan.days.map((d: any) => d.meals?.map((m: any) => m.name)));
     if (prevPlanRef.current === planKey) return;
     prevPlanRef.current = planKey;
-    // Check if any meals are missing photoUrl
-    const needsImages = aiMealPlan.days.some((d: any) => d.meals?.some((m: any) => !m.photoUrl));
+    const needsImages = aiMealPlan.days.some((d: any) => d.meals?.some((m: any) => m.photoUrl === undefined));
     if (needsImages) {
       triggerMealImageGeneration(aiMealPlan);
     }
@@ -1472,15 +1220,10 @@ function MealsScreenContent() {
   const uploadPhoto = trpc.upload.photo.useMutation();
   const analyzePhoto = trpc.mealLog.analyzePhoto.useMutation();
   const mealSwapGenerate = trpc.mealSwap.generate.useMutation();
-  const dbLogMeal = trpc.mealLog.log.useMutation({
-    onSuccess: () => {
-      setMealName("");
-      setSelectedImage(null);
-      setSelectedBase64(null);
-      setAnalysisResult(null);
-    },
-    onError: (e) => { if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); return; } Alert.alert("Error", e.message); },
-  });
+  const writePantryPlan = trpc.pantry.generateDailyPlan.useMutation();
+  const suggestPantryMeals = trpc.pantry.suggestMeals.useMutation();
+  /** The account's copy. The diary on the phone is the original, so nothing on this page waits for it. */
+  const dbLogMeal = trpc.mealLog.log.useMutation();
 
   // Food may have been logged elsewhere, such as in the barcode scanner.
   useFocusEffect(useCallback(() => {
@@ -1497,35 +1240,22 @@ function MealsScreenContent() {
     setPantryDailyPlan(null);
     setExpandedPantryMeal(null);
     try {
-      const pantryList = pantryItems.map(i => i.name).join(", ");
-      const response = await fetch(`${Platform.OS === "web" ? "" : "http://127.0.0.1:3000"}/api/trpc/pantry.generateDailyPlan`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: {
-          pantryItems: pantryList,
-          calorieGoal: calorieGoal || 2000,
-          proteinGoal: macroTargets?.protein || 150,
-          carbsGoal: macroTargets?.carbs || 250,
-          fatGoal: macroTargets?.fat || 65,
-          dietaryPreference: userDietaryPref,
-          fitnessGoal: userGoal,
-          region: localProfile?.region || undefined,
-          cuisinePrefs: localProfile?.cuisinePrefs?.length ? localProfile.cuisinePrefs : undefined,
-        }}),
+      const plan = await writePantryPlan.mutateAsync({
+        pantryItems: pantryItems.map((item) => item.name).join(", "),
+        dietaryPreference: userDietaryPref,
+        fitnessGoal: userGoal,
+        region: localProfile?.region || undefined,
+        cuisinePrefs: localProfile?.cuisinePrefs?.length ? localProfile.cuisinePrefs : undefined,
+        ...targetForAi({ hasTarget, calorieGoal, macroTargets }),
       });
-      if (response.ok) {
-        const data = await response.json();
-        const plan = data?.result?.data?.json;
-        setPantryDailyPlan(plan);
-      } else {
-        Alert.alert("Error", "Failed to generate meal plan. Please try again.");
-      }
-    } catch {
-      Alert.alert("Error", "Failed to generate meal plan. Please try again.");
+      if (!plan?.dailyPlan) throw new Error("No plan in the answer");
+      setPantryDailyPlan(plan);
+    } catch (e) {
+      showAiProblem(e);
     } finally {
       setGeneratingPantryPlan(false);
     }
-  }, [pantryItems, calorieGoal, macroTargets, userDietaryPref, userGoal, localProfile]);
+  }, [pantryItems, hasTarget, calorieGoal, macroTargets, userDietaryPref, userGoal, localProfile, writePantryPlan, showAiProblem]);
 
   // ── Generate "Use It Up" meal suggestions for expiring items ──
   const handleUseItUpSuggestions = React.useCallback(async () => {
@@ -1534,26 +1264,22 @@ function MealsScreenContent() {
     setGeneratingExpiryMeals(true);
     setShowExpiryMeals(true);
     try {
-      const expiringNames = expiring.map(i => i.name).join(", ");
-      const allNames = pantryItems.map(i => i.name).join(", ");
-      const response = await fetch(`${Platform.OS === "web" ? "" : "http://127.0.0.1:3000"}/api/trpc/pantry.suggestMeals`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: {
-          pantryItems: allNames,
-          dietaryPreference: userDietaryPref,
-          fitnessGoal: userGoal,
-          prioritizeItems: expiringNames,
-        }}),
+      const { meals: ideas } = await suggestPantryMeals.mutateAsync({
+        pantryItems: pantryItems.map((item) => item.name).join(", "),
+        prioritizeItems: expiring.map((item) => item.name).join(", "),
+        dietaryPreference: userDietaryPref,
+        fitnessGoal: userGoal,
+        ...targetForAi({ hasTarget, calorieGoal, macroTargets }),
       });
-      if (response.ok) {
-        const data = await response.json();
-        const meals = data?.result?.data?.json?.meals ?? [];
-        setExpiryMealSuggestions(meals);
-      }
-    } catch {}
-    setGeneratingExpiryMeals(false);
-  }, [pantryItems, getExpiringItems, userDietaryPref, userGoal]);
+      if (!ideas.length) throw new Error("No meals in the answer");
+      setExpiryMealSuggestions(ideas);
+    } catch (e) {
+      setShowExpiryMeals(false);
+      showAiProblem(e);
+    } finally {
+      setGeneratingExpiryMeals(false);
+    }
+  }, [pantryItems, getExpiringItems, userDietaryPref, userGoal, hasTarget, calorieGoal, macroTargets, suggestPantryMeals, showAiProblem]);
 
   // ── Pantry Shopping List — compile "need to buy" items from daily plan ──
   const handleCreatePantryShoppingList = React.useCallback(() => {
@@ -1761,9 +1487,6 @@ function MealsScreenContent() {
     setSwapMealPlanModal({ meal, dayIndex, mealIndex });
     setSwapMealPlanAlts([]);
     setSwapMealPlanLoading(true);
-    const dayMeals = aiMealPlan?.days?.[dayIndex]?.meals ?? [];
-    const otherMealsCals = dayMeals.reduce((s: number, m: any, i: number) => i === mealIndex ? s : s + (m.calories ?? 0), 0);
-    const remainingForSlot = Math.max(0, dailyCalorieTarget - otherMealsCals);
     try {
       const result = await mealSwapGenerate.mutateAsync({
         mealName: meal.name,
@@ -1776,40 +1499,26 @@ function MealsScreenContent() {
         preferenceHint: prefSummary || undefined,
       });
       setSwapMealPlanAlts(result.alternatives ?? []);
-    } catch (e: any) {
-      if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); return; }
-      Alert.alert("Error", e.message);
+    } catch (e) {
+      showAiProblem(e);
     } finally {
       setSwapMealPlanLoading(false);
     }
-  }, [mealSwapGenerate, userDietaryPref, pantryNames, includeBeyondPantry, dailyCalorieTarget, aiMealPlan, prefSummary, mealPrefs]);
+  }, [mealSwapGenerate, userDietaryPref, prefSummary, showAiProblem]);
 
   const applyMealPlanSwap = useCallback((newMeal: any) => {
     if (!swapMealPlanModal || !aiMealPlan?.days) return;
-    const dayMeals = aiMealPlan.days[swapMealPlanModal.dayIndex]?.meals ?? [];
-    const otherMealsCals = dayMeals.reduce((s: number, m: any, i: number) => i === swapMealPlanModal.mealIndex ? s : s + (m.calories ?? 0), 0);
-    const newDayTotal = otherMealsCals + (newMeal.calories ?? 0);
-    const doSwap = () => {
-      const updatedDays = aiMealPlan.days.map((day: any, di: number) => {
-        if (di !== swapMealPlanModal.dayIndex) return day;
-        return { ...day, meals: day.meals?.map((m: any, mi: number) => mi === swapMealPlanModal.mealIndex ? { ...newMeal, type: swapMealPlanModal.meal.type } : m) };
-      });
-      const updatedPlan = { ...aiMealPlan, days: updatedDays };
-      setAiMealPlan(updatedPlan);
-      AsyncStorage.setItem("@guest_meal_plan", JSON.stringify(updatedPlan));
-      setSwapMealPlanModal(null);
+    const updatedDays = aiMealPlan.days.map((day: any, di: number) => {
+      if (di !== swapMealPlanModal.dayIndex) return day;
+      return { ...day, meals: day.meals?.map((m: any, mi: number) => mi === swapMealPlanModal.mealIndex ? { ...newMeal, type: swapMealPlanModal.meal.type } : m) };
+    });
+    const updatedPlan = { ...aiMealPlan, days: updatedDays };
+    setAiMealPlan(updatedPlan);
+    AsyncStorage.setItem("@guest_meal_plan", JSON.stringify(updatedPlan));
+    setSwapMealPlanModal(null);
       if (Platform.OS !== "web") { try { const Haptics = require("expo-haptics"); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {} }
-      Alert.alert("Meal Swapped", `Replaced with ${newMeal.name}`);
-    };
-    if (newDayTotal > dailyCalorieTarget) {
-      Alert.alert("Exceeds Daily Limit", `This swap would bring today's total to ${newDayTotal} kcal (target: ${dailyCalorieTarget} kcal). Swap anyway?`, [
-        { text: "Cancel", style: "cancel" },
-        { text: "Swap Anyway", style: "destructive", onPress: doSwap },
-      ]);
-      return;
-    }
-    doSwap();
-  }, [swapMealPlanModal, aiMealPlan, dailyCalorieTarget]);
+    Alert.alert("Meal Swapped", `Replaced with ${newMeal.name}`);
+  }, [swapMealPlanModal, aiMealPlan]);
 
   // ── Smart Swap (local macro-matching) ──
   const allPlanMeals = useMemo(() => {
@@ -1901,9 +1610,8 @@ function MealsScreenContent() {
         setSelectedBase64(result.assets[0].base64 ?? null);
         setAnalysisResult(null);
       }
-    } catch (e: any) {
-      if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); return; }
-      Alert.alert("Error", e.message);
+    } catch {
+      Alert.alert("The picture could not be opened", "Please try another one.");
     }
   }
 
@@ -1950,13 +1658,8 @@ function MealsScreenContent() {
         const firstFood = (result as any).foods?.[0]?.name;
         setMealName(firstFood ? `${firstFood} & more` : String(result.notes).slice(0, 40));
       }
-    } catch (e: any) {
-      Alert.alert(
-        "Analysis Failed",
-        e.message?.includes("10001")
-          ? "Please try again \u2014 the AI service is temporarily unavailable."
-          : e.message ?? "Could not analyze the photo. Please try a clearer image."
-      );
+    } catch (e) {
+      showAiProblem(e);
     } finally {
       setAnalyzing(false);
     }
@@ -2650,7 +2353,7 @@ function MealsScreenContent() {
         {/* ── Day Meal Tiles (Breakfast, Lunch, Dinner, Snack) ── */}
         <View style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Today's Meals</Text>
+            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16 }}>{aiMealPlan ? "From your plan" : "Ideas for today"}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               {meals.length > 0 && (
                 <Text style={{ color: UI.muted, fontSize: 11 }}>{meals.length} logged</Text>
@@ -2701,7 +2404,7 @@ function MealsScreenContent() {
                 : aiMeal
                   ? { title: aiMeal.name ?? "AI Meal", time: aiMeal.prepTime ?? "15 min", steps: aiMeal.ingredients ?? aiMeal.steps ?? [] }
                   : dietDefault;
-              const photo = swapped ? swapped.photo : (aiMeal?.photoUrl ? aiMeal.photoUrl : getMealPlanPhotoUrl(aiMeal ?? { type }));
+              const photo = swapped ? swapped.photo : (aiMeal?.photoUrl ? aiMeal.photoUrl : getMealPlanPhotoUrl(aiMeal ?? { name: dietDefault.title, type }));
               const cals = swapped ? swapped.calories : (aiMeal?.calories ?? dietDefault.calories);
               const prot = swapped ? swapped.protein : (aiMeal?.protein ?? dietDefault.protein);
               const logged = loggedByType[type] ?? [];
@@ -2711,12 +2414,12 @@ function MealsScreenContent() {
                 <View key={type} style={{ width: "48%" as any, backgroundColor: UI.surface, borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                   <Image source={{ uri: photo }} style={{ width: "100%", height: 80 }} resizeMode="cover" />
                   <View style={{ position: "absolute", top: 6, left: 6, backgroundColor: "rgba(0,0,0,0.65)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, flexDirection: "row", alignItems: "center", gap: 3 }}>
-                    <MaterialIcons name={MEAL_TYPE_ICONS[type]} size={12} color={UI.gold3} />
-                    <Text style={{ color: UI.gold3, fontSize: 9, fontFamily: "DMSans_700Bold", textTransform: "capitalize" }}>{type}</Text>
+                    <MaterialIcons name={MEAL_TYPE_ICONS[type]} size={12} color={PALETTES.dark.gold3} />
+                    <Text style={{ color: PALETTES.dark.gold3, fontSize: 9, fontFamily: "DMSans_700Bold", textTransform: "capitalize" }}>{type}</Text>
                   </View>
                   {logged.length > 0 && (
                     <View style={{ position: "absolute", top: 6, right: 6, backgroundColor: "rgba(85,214,176,0.85)", borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 }}>
-                      <Text style={{ color: "#FFF", fontSize: 8, fontFamily: "DMSans_700Bold" }}>{Math.round(loggedCals)} kcal</Text>
+                      <Text style={{ color: PALETTES.dark.bg, fontSize: 8, fontFamily: "DMSans_700Bold" }}>{Math.round(loggedCals)} kcal</Text>
                     </View>
                   )}
                   <View style={{ padding: 10 }}>
@@ -2966,23 +2669,7 @@ function MealsScreenContent() {
             />
           }
         >
-          {/* Auto-generating meal plan loading state */}
-          {!aiMealPlan && autoGeneratingPlan ? (
-            <View style={{ marginTop: 40, alignItems: "center", gap: 16, paddingHorizontal: 20 }}>
-              <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: UI.goldAlpha12, alignItems: "center", justifyContent: "center" }}>
-                <ActivityIndicator size="large" color={UI.gold} />
-              </View>
-              <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 18, textAlign: "center" }}>Generating Your Meal Plan</Text>
-              <Text style={{ color: UI.muted, fontSize: 13, textAlign: "center", lineHeight: 20 }}>Creating a personalized 7-day meal plan based on your dietary preferences, fitness goals, and caloric targets...</Text>
-              <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
-                  <View key={d} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 10, backgroundColor: UI.surface, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-                    <Text style={{ color: UI.muted, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{d}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : !aiMealPlan ? (
+          {!aiMealPlan ? (
             <View style={{ marginTop: 20, gap: 16 }}>
               <View style={{ backgroundColor: UI.surface, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 }}>
@@ -3052,7 +2739,9 @@ function MealsScreenContent() {
                 {/* Calorie Target Info */}
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 10, padding: 10, marginBottom: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.15)" }}>
                   <MaterialIcons name="local-fire-department" size={16} color={UI.sky} />
-                  <Text style={{ color: UI.muted, fontSize: 12, flex: 1 }}>Daily target: <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold" }}>{dailyCalorieTarget} kcal</Text> (from your profile)</Text>
+                  <Text style={{ color: UI.muted, fontSize: 12, flex: 1 }}>
+                    {hasTarget ? `Daily target: ${dailyCalorieTarget.toLocaleString("en-GB")} kcal` : "You have no calorie target, so the plan uses an estimate."}
+                  </Text>
                 </View>
 
                 {/* Two Generation Buttons */}
@@ -3089,6 +2778,7 @@ function MealsScreenContent() {
                   {pantryItems.length === 0 && (
                     <Text style={{ color: UI.muted, fontSize: 11, textAlign: "center" }}>Add items to your Pantry tab first to generate from pantry</Text>
                   )}
+                  <AiPlanNote />
                 </View>
               </View>
             </View>
@@ -3213,9 +2903,7 @@ function MealsScreenContent() {
                     const dayProtein = meals.reduce((s: number, m: any) => s + (m.protein ?? 0), 0);
                     const dayCarbs = meals.reduce((s: number, m: any) => s + (m.carbs ?? 0), 0);
                     const dayFat = meals.reduce((s: number, m: any) => s + (m.fat ?? 0), 0);
-                    const calPct = dailyCalorieTarget > 0 ? Math.min(100, (dayCals / dailyCalorieTarget) * 100) : 0;
                     const isToday = (() => { const jsDay = new Date().getDay(); return idx === (jsDay === 0 ? 6 : jsDay - 1); })();
-                    const calColor = calPct > 105 ? UI.red : calPct > 90 ? UI.green : calPct > 70 ? UI.gold2 : UI.sky;
                     return (
                       <TouchableOpacity
                         key={dayName}
@@ -3228,7 +2916,7 @@ function MealsScreenContent() {
                         </View>
                         <View style={{ flex: 1, marginLeft: 8 }}>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                            <Text style={{ color: calColor, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{Math.round(dayCals)} kcal</Text>
+                            <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{Math.round(dayCals)} kcal</Text>
                             <Text style={{ color: UI.muted, fontSize: 10 }}>{meals.length} meals</Text>
                           </View>
                           {/* Macro bar */}
@@ -3488,6 +3176,8 @@ function MealsScreenContent() {
                 </TouchableOpacity>
               </View>
 
+              <AiPlanNote />
+
               {/* Grocery Shopping List Button */}
               <TouchableOpacity
                 style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 14, paddingVertical: 12, marginTop: 4, borderWidth: 1, borderColor: "rgba(124,176,255,0.18)" }}
@@ -3657,30 +3347,18 @@ function MealsScreenContent() {
                   ) : expiryMealSuggestions.length > 0 ? (
                     <View style={{ gap: 10 }}>
                       <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Suggested Meals to Use Expiring Items</Text>
-                      {expiryMealSuggestions.slice(0, 3).map((meal: any, idx: number) => (
+                      {expiryMealSuggestions.slice(0, 3).map((meal, idx) => (
                         <View key={idx} style={{ backgroundColor: UI.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                           <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{meal.name}</Text>
                           <View style={{ flexDirection: "row", gap: 12, marginTop: 4 }}>
-                            <Text style={{ color: UI.gold2, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.calories ?? "~"} kcal</Text>
-                            <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.protein ?? "~"}g protein</Text>
+                            <Text style={{ color: UI.gold2, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.estimatedCalories} kcal</Text>
+                            <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.estimatedProtein} g protein</Text>
                             {meal.prepTime && <Text style={{ color: UI.muted, fontFamily: "DMSans_500Medium", fontSize: 11 }}>{meal.prepTime}</Text>}
                           </View>
-                          {meal.usesExpiring && (
-                            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
-                              {(Array.isArray(meal.usesExpiring) ? meal.usesExpiring : []).map((ing: string, i: number) => (
-                                <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(255,141,152,0.10)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-                                  <MaterialIcons name="timer" size={10} color={UI.danger} />
-                                  <Text style={{ color: UI.danger, fontFamily: "DMSans_600SemiBold", fontSize: 10 }}>{ing}</Text>
-                                </View>
-                              ))}
-                            </View>
-                          )}
                           <TouchableOpacity
                             onPress={() => {
-                              if (addMeal) {
-                                addMeal({ name: meal.name, mealType: "lunch", calories: meal.calories ?? 0, protein: meal.protein ?? 0, carbs: meal.carbs ?? 0, fat: meal.fat ?? 0 });
-                                Alert.alert("\u2705 Logged!", `${meal.name} added to your food diary.`);
-                              }
+                              addMeal({ name: meal.name, mealType: mealWindow(new Date()) ?? "snack", calories: meal.estimatedCalories, protein: meal.estimatedProtein, carbs: meal.estimatedCarbs, fat: meal.estimatedFat });
+                              Alert.alert("Logged", `${meal.name} is in your food diary.`);
                             }}
                             style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, marginTop: 8, backgroundColor: UI.goldAlpha10, borderRadius: 8, paddingVertical: 6 }}
                           >
@@ -4482,8 +4160,8 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
         </View>
         {isPinned && (
           <View style={{ backgroundColor: "rgba(85,214,176,0.9)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 3 }}>
-            <MaterialIcons name="push-pin" size={10} color="#fff" />
-            <Text style={{ color: "#fff", fontSize: 9, fontFamily: "DMSans_700Bold" }}>PINNED</Text>
+            <MaterialIcons name="push-pin" size={10} color={PALETTES.dark.bg} />
+            <Text style={{ color: PALETTES.dark.bg, fontSize: 9, fontFamily: "DMSans_700Bold" }}>PINNED</Text>
           </View>
         )}
       </View>
@@ -4493,8 +4171,8 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
             style={{ backgroundColor: "rgba(19,215,235,0.85)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 3 }}
             onPress={onSwap}
           >
-            <MaterialIcons name="swap-horiz" size={12} color={UI.bg} />
-            <Text style={{ color: UI.bg, fontSize: 10, fontFamily: "DMSans_700Bold" }}>AI Swap</Text>
+            <MaterialIcons name="swap-horiz" size={12} color={PALETTES.dark.bg} />
+            <Text style={{ color: PALETTES.dark.bg, fontSize: 10, fontFamily: "DMSans_700Bold" }}>AI Swap</Text>
           </TouchableOpacity>
         )}
         {onSmartSwap && (
@@ -4502,12 +4180,12 @@ function MealPlanMealCard({ meal, onSwap, onSmartSwap, isFav, rating, onToggleFa
             style={{ backgroundColor: "rgba(255,108,50,0.90)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 3 }}
             onPress={onSmartSwap}
           >
-            <MaterialIcons name="find-replace" size={12} color={UI.bg} />
-            <Text style={{ color: UI.bg, fontSize: 10, fontFamily: "DMSans_700Bold" }}>Quick Swap</Text>
+            <MaterialIcons name="find-replace" size={12} color={PALETTES.dark.bg} />
+            <Text style={{ color: PALETTES.dark.bg, fontSize: 10, fontFamily: "DMSans_700Bold" }}>Quick Swap</Text>
           </TouchableOpacity>
         )}
         <View style={{ backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <Text style={{ color: UI.gold, fontSize: 11, fontFamily: "DMSans_700Bold" }}>{meal.calories ?? 0} kcal</Text>
+          <Text style={{ color: PALETTES.dark.gold, fontSize: 11, fontFamily: "DMSans_700Bold" }}>{meal.calories ?? 0} kcal</Text>
         </View>
       </View>
 

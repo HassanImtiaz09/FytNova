@@ -119,11 +119,4 @@ describe("Integration and Navigation", () => {
     expect(streakDetails).toContain("Haptics.notificationAsync");
   });
 
-  it("streak-details uses Aurora Titan dark theme", () => {
-    expect(streakDetails).toMatch(/UI\.bg|#0A0E14/);
-    expect(streakDetails).toMatch(/UI\.gold|#F59E0B/);
-    expect(streakDetails).toMatch(/UI\.fg|#F1F5F9/);
-    expect(streakDetails).toMatch(/UI\.secondaryLight|#B45309/);
-    expect(streakDetails).toMatch(/UI\.gold2|#FBBF24/);
-  });
 });

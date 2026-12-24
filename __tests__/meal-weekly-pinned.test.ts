@@ -1,5 +1,5 @@
 /**
- * Tests for weekly auto-refresh and pinned meals features.
+ * Tests for pinned meals.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -20,37 +20,12 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 }));
 
 import {
-  isWeeklyRefreshNeeded,
-  markWeeklyRefreshDone,
   loadPinnedMeals,
   savePinnedMeals,
   togglePinnedMeal,
   applyPinnedMeals,
   cleanupPinnedMeals,
 } from "../lib/meal-history";
-
-describe("Weekly Auto-Refresh", () => {
-  beforeEach(() => {
-    Object.keys(mockStorage).forEach((k) => delete mockStorage[k]);
-  });
-
-  it("should need refresh when no previous refresh recorded", async () => {
-    const needed = await isWeeklyRefreshNeeded();
-    expect(needed).toBe(true);
-  });
-
-  it("should not need refresh after marking current week as done", async () => {
-    await markWeeklyRefreshDone();
-    const needed = await isWeeklyRefreshNeeded();
-    expect(needed).toBe(false);
-  });
-
-  it("should need refresh when stored week differs from current", async () => {
-    mockStorage["@meal_plan_last_refresh_week"] = "2020-W01";
-    const needed = await isWeeklyRefreshNeeded();
-    expect(needed).toBe(true);
-  });
-});
 
 describe("Pinned Meals", () => {
   beforeEach(() => {

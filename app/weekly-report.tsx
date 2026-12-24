@@ -29,6 +29,7 @@ import {
   getPreviousWeekStart,
   type WeeklyProgressReport,
 } from "@/lib/weekly-progress-report";
+import { useTraining } from "@/lib/training/training-provider";
 import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
@@ -110,10 +111,12 @@ export default function WeeklyReportScreen() {
     }
   }, [weekOffset]);
 
+  // Again whenever a workout is added, removed or arrives from the account.
+  const { past } = useTraining();
   useEffect(() => {
     setLoading(true);
     loadReport();
-  }, [loadReport]);
+  }, [loadReport, past]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -207,7 +210,7 @@ export default function WeeklyReportScreen() {
                 icon="trending-up"
                 iconColor={UI.emerald}
                 label="Volume"
-                value={report.workout.totalVolumeKg >= 1000
+                value={report.workout.totalVolumeKg === 0 ? "–" : report.workout.totalVolumeKg >= 1000
                   ? `${(report.workout.totalVolumeKg / 1000).toFixed(1)}t`
                   : `${report.workout.totalVolumeKg}kg`}
                 trend={report.workout.volumeChange}

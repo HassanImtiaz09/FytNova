@@ -1,5 +1,6 @@
 import * as Api from "@/lib/_core/api";
 import * as Auth from "@/lib/_core/auth";
+import { queryClient } from "@/lib/query-client";
 import { useEffect, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
@@ -32,7 +33,11 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-Auth.onUserChange((user) => update({ user, loading: false, error: null }));
+Auth.onUserChange((user) => {
+  // The next person must not see what the last one's account answered.
+  if (state.user && state.user.id !== user?.id) queryClient.clear();
+  update({ user, loading: false, error: null });
+});
 
 async function refresh(): Promise<void> {
   try {

@@ -56,8 +56,8 @@ export default function GymFinderScreen() {
       const coords = { lat: loc.coords.latitude, lon: loc.coords.longitude };
       setLocation(coords);
       await fetchNearbyGyms(coords, radius);
-    } catch (e: any) {
-      Alert.alert("Location Error", e.message);
+    } catch {
+      Alert.alert("Your location could not be found", "Check that location is switched on, then try again.");
     } finally {
       setLoading(false);
     }

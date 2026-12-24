@@ -122,6 +122,16 @@ describe("when storage goes wrong", () => {
   });
 });
 
+describe("a meal that is not complete", () => {
+  it("still lets the day add up", async () => {
+    const unfinished = { id: "a", name: "Soup", mealType: "lunch", calories: 320 };
+    storage.data.set("@peakpulse_today_meals_2026-12-24", JSON.stringify([unfinished, at("b", now.toISOString())]));
+    const meals = await diary.meals("2026-12-24");
+    expect(names(meals)).toEqual(["Soup", "Toast"]);
+    expect(meals.reduce((sum, meal) => sum + meal.protein, 0)).toBe(6);
+  });
+});
+
 describe("photos and water", () => {
   it("forgets old photos but keeps the meals", async () => {
     storage.data.set("@peakpulse_today_meals_2026-12-01", JSON.stringify([

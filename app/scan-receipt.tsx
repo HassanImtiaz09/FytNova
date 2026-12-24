@@ -12,7 +12,8 @@ import { trpc } from "@/lib/trpc";
 import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
-import { useAiLimit } from "@/components/ai-limit-modal";
+import { useAiProblem } from "@/components/ai-problem";
+import { cameraAllowed } from "@/lib/camera-allowed";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 interface ReceiptItem {
   name: string;
@@ -39,7 +40,7 @@ const CATEGORY_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
 
 export default function ScanReceiptScreen() {
   const router = useRouter();
-  const { showLimitModal } = useAiLimit();
+  const showAiProblem = useAiProblem();
   const { addItems } = usePantry();
   const uploadPhoto = trpc.upload.photo.useMutation();
   const scanReceipt = trpc.receipt.scan.useMutation();
@@ -68,6 +69,7 @@ export default function ScanReceiptScreen() {
   ];
 
   async function pickImage(useCamera: boolean) {
+    if (useCamera && !(await cameraAllowed())) return;
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.8, base64: true };
     const result = useCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (!result.canceled && result.assets[0]) {
@@ -106,9 +108,8 @@ export default function ScanReceiptScreen() {
         name: item.name ?? "Unknown", quantity: item.quantity ?? 1, price: item.price ?? 0,
         category: item.category ?? "other", estimatedExpiry: item.estimatedExpiry ?? 7, selected: true,
       })));
-    } catch (e: any) {
-      if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); return; }
-      Alert.alert("Scan Failed", e.message ?? "Could not read the receipt.");
+    } catch (e) {
+      showAiProblem(e);
     } finally { setScanning(false); }
   }
 

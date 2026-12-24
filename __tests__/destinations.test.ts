@@ -15,6 +15,7 @@ function screens(dir = APP, base = ""): string[] {
 
 /** Screens people only reach from somewhere else, and why they are not in search. */
 const NOT_LISTED: Record<string, string> = {
+  "/+not-found": "where an unknown address ends up",
   "/active-workout": "opened by starting a workout",
   "/exercise-detail": "needs an exercise",
   "/form-compare": "its reference picture does not load",
