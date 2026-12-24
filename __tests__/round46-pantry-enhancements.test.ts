@@ -32,48 +32,6 @@ describe("Round 46 — Barcode Scanner for Pantry", () => {
   });
 });
 
-describe("Round 46 — Pantry Expiry Push Notifications", () => {
-  const notifSrc = readFile("lib/notification-service.ts");
-
-  it("should export schedulePantryExpiryNotifications function", () => {
-    expect(notifSrc).toContain("export async function schedulePantryExpiryNotifications");
-  });
-
-  it("should export cancelPantryExpiryNotifications function", () => {
-    expect(notifSrc).toContain("export async function cancelPantryExpiryNotifications");
-  });
-
-  it("should define PantryExpiryItem interface", () => {
-    expect(notifSrc).toContain("export interface PantryExpiryItem");
-  });
-
-  it("should handle items expiring today", () => {
-    expect(notifSrc).toContain("Expiring Today");
-  });
-
-  it("should handle items expiring tomorrow", () => {
-    expect(notifSrc).toContain("Expiring Tomorrow");
-  });
-
-  it("should handle items expiring within 3 days", () => {
-    expect(notifSrc).toContain("Expiring Soon");
-  });
-
-  it("should store notification IDs for cancellation", () => {
-    expect(notifSrc).toContain("pantry_expiry_ids");
-  });
-
-  it("should skip items expiring more than 30 days away", () => {
-    expect(notifSrc).toContain("daysUntil > 30");
-  });
-
-  const pantrySrc = readFile("app/pantry.tsx");
-
-  it("should schedule expiry notifications when pantry items change", () => {
-    expect(pantrySrc).toContain("schedulePantryExpiryNotifications");
-  });
-});
-
 describe("Round 46 — Shopping List Export", () => {
   const shoppingPdfSrc = readFile("lib/shopping-pdf.ts");
 

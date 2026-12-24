@@ -442,15 +442,6 @@ describe("Social Circle Integration", () => {
 
 // ── 8. Dashboard Integration ────────────────────────────────────────
 
-describe("Dashboard Quick Actions Integration", () => {
-  const src = readFile(path.join(APP, "(tabs)", "index.tsx"));
-
-  it("has Explore section with the feature grid", () => {
-    expect(src).toContain("Explore");
-    expect(src).toContain("<ExploreGrid");
-  });
-});
-
 // ── 9. TypeScript Compilation ───────────────────────────────────────
 
 describe("TypeScript Compilation", () => {

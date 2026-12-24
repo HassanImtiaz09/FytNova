@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
-describe("API Key Validation", () => {
+// Calls the real service, so it only runs when asked for.
+describe.runIf(process.env.RUN_LIVE_API_TESTS)("API Key Validation", () => {
   it("ANTHROPIC_API_KEY is set and valid format", () => {
     const key = process.env.ANTHROPIC_API_KEY;
     expect(key).toBeDefined();

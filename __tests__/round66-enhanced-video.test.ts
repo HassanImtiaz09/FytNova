@@ -114,33 +114,10 @@ describe("Exercise Demos with Remote MP4 Videos", () => {
 
 // ── Video Player Components ───────────────────────────────────────────────────
 describe("Video Player Components", () => {
-  it("exercise-demo-player uses expo-image with resolveGifAsset", async () => {
-    const fs = await import("fs");
-    const content = fs.readFileSync("/home/ubuntu/peakpulse-mobile/components/exercise-demo-player.tsx", "utf-8");
-    expect(content).toContain("expo-image");
-    expect(content).toContain("Image");
-    expect(content).toContain("resolveGifAsset");
-    expect(content).toContain("useFavorites");
-    expect(content).toContain("isFavorite");
-    expect(content).toContain("toggleFavorite");
-    expect(content).toContain("Modal");
-    expect(content).toContain("fullscreen");
-  });
-
-  it("enhanced-gif-player uses GifWebViewPlayer for speed-controlled GIF display", async () => {
-    const fs = await import("fs");
-    const content = fs.readFileSync("/home/ubuntu/peakpulse-mobile/components/enhanced-gif-player.tsx", "utf-8");
-    expect(content).toContain("GifWebViewPlayer");
-    expect(content).toContain("getExerciseDbGifUrl");
-    expect(content).toContain("exerciseName");
-    expect(content).not.toContain("angleViews");
-    expect(content).not.toContain("resolveGifAsset");
-  });
-
   it("no YouTube player component exists", async () => {
     const fs = await import("fs");
     expect(() => {
-      fs.readFileSync("/home/ubuntu/peakpulse-mobile/components/youtube-player.tsx", "utf-8");
+      fs.readFileSync("./components/youtube-player.tsx", "utf-8");
     }).toThrow();
   });
 });

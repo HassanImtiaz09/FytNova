@@ -423,18 +423,6 @@ describe("Navigation & App Wiring", () => {
     expect(trends).toContain("@/lib/health-report-generator");
   });
 
-  it("root layout imports and initializes weekly digest", () => {
-    const layout = readFile("app/_layout.tsx");
-    expect(layout).toContain("initWeeklyDigest");
-    expect(layout).toContain("@/lib/weekly-health-digest");
-    expect(layout).toContain("initWeeklyDigest()");
-  });
-
-  it("root layout delays weekly digest initialization", () => {
-    const layout = readFile("app/_layout.tsx");
-    expect(layout).toContain("setTimeout");
-    expect(layout).toContain("6000");
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════

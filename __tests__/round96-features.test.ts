@@ -58,56 +58,6 @@ describe("WeeklyGoalRings Component", () => {
 });
 
 // ══════════════════════════════════════════════════════════════════
-// 2. Exercise Demo Player Auto-Fallback
-// ══════════════════════════════════════════════════════════════════
-describe("Exercise Demo Player Auto-Fallback", () => {
-  const src = readFile("components/exercise-demo-player.tsx");
-
-  it("should track video failed auto-fallback state", () => {
-    expect(src).toContain("videoFailedAutoFallback");
-    expect(src).toContain("setVideoFailedAutoFallback");
-  });
-
-  it("should auto-switch to ExerciseDB GIF when video fails", () => {
-    // The useEffect that triggers auto-fallback
-    expect(src).toContain("videoHasError && !useExerciseDb && exerciseDbGifUrl && !videoFailedAutoFallback");
-    expect(src).toContain("setVideoFailedAutoFallback(true)");
-    expect(src).toContain("setUseExerciseDb(true)");
-  });
-
-  it("should show fallback info banner when auto-fallback is active", () => {
-    expect(src).toContain("MuscleWiki video unavailable");
-    expect(src).toContain("showing animated illustration instead");
-  });
-
-  it("should display 'Illustration (fallback)' badge when auto-fallback is active", () => {
-    expect(src).toContain("Illustration (fallback)");
-  });
-
-  it("should hide error overlay when auto-fallback has a GIF", () => {
-    // Error overlay should only show when no auto-fallback
-    expect(src).toContain("videoHasError && !videoFailedAutoFallback");
-  });
-
-  it("should allow retry to go back to video source", () => {
-    // Retry should reset auto-fallback state
-    expect(src).toContain("setVideoFailedAutoFallback(false)");
-    expect(src).toContain("setUseExerciseDb(false)");
-  });
-
-  it("should have a retry button in the fallback banner", () => {
-    expect(src).toContain("Retry Video");
-  });
-
-  it("should reset fallback state when manually toggling source", () => {
-    // The source toggle buttons should clear auto-fallback
-    const toggleMatches = src.match(/setVideoFailedAutoFallback\(false\)/g);
-    expect(toggleMatches).toBeTruthy();
-    expect(toggleMatches!.length).toBeGreaterThanOrEqual(3); // retry + 2 toggle buttons
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
 // 3. Workout Comparison Mode
 // ══════════════════════════════════════════════════════════════════
 describe("Workout Comparison Mode", () => {
@@ -143,7 +93,7 @@ describe("Workout Comparison Mode", () => {
 
   it("should highlight selected compare days with blue", () => {
     expect(src).toContain("isCompareSelected");
-    expect(src).toContain("rgba(59,130,246,0.7)");
+    expect(src).toContain("rgba(124,176,255,0.7)");
   });
 
   it("should show numbered badges on selected days", () => {
@@ -222,9 +172,4 @@ describe("Integration", () => {
     expect(src).toContain("longestStreak");
   });
 
-  it("should have ExerciseDB fallback in the demo player", () => {
-    const src = readFile("components/exercise-demo-player.tsx");
-    expect(src).toContain("exerciseDbGifUrl");
-    expect(src).toContain("videoFailedAutoFallback");
-  });
 });

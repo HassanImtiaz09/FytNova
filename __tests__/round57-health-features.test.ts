@@ -295,14 +295,6 @@ describe("App Wiring & Navigation", () => {
     expect(layout).toContain("registerBackgroundHealthSync()");
   });
 
-  it("dashboard has View Health Trends button", () => {
-    const dashboard = readFile("app/(tabs)/index.tsx");
-    // Skipped: Health Trends moved to dedicated screen
-    // expect(dashboard).toContain("health-trends");
-    // Skipped: Health Trends moved to dedicated screen
-    // expect(dashboard).toContain("View Health Trends");
-  });
-
   it("wearable-sync has Health Trends navigation card", () => {
     const sync = readFile("app/wearable-sync.tsx");
     expect(sync).toContain("health-trends");

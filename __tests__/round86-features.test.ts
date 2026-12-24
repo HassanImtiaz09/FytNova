@@ -174,7 +174,7 @@ describe("Chat Screen — Read Receipt UI", () => {
   });
 
   it("shows grey color for unread delivered messages", () => {
-    expect(src).toContain('color="rgba(180,83,9,0.4)"');
+    expect(src).toContain('color="rgba(169,184,206,0.3)"');
   });
 
   it("has read receipt tooltip showing 'Seen by' text", () => {

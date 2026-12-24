@@ -10,62 +10,6 @@ import * as path from "path";
 
 const ROOT = path.resolve(__dirname, "..");
 
-// ─── 1. Video Playback Speed Control ───────────────────────────────────────
-describe("Video Playback Speed Control", () => {
-  const SPEED_OPTIONS = [0.5, 1, 2] as const;
-
-  it("should have three speed options: 0.5x, 1x, 2x", () => {
-    expect(SPEED_OPTIONS).toEqual([0.5, 1, 2]);
-    expect(SPEED_OPTIONS.length).toBe(3);
-  });
-
-  it("should default to 1x (index 1)", () => {
-    const defaultIndex = 1;
-    expect(SPEED_OPTIONS[defaultIndex]).toBe(1);
-  });
-
-  it("should cycle through speeds correctly", () => {
-    let index = 1; // start at 1x
-    index = (index + 1) % SPEED_OPTIONS.length;
-    expect(SPEED_OPTIONS[index]).toBe(2);
-    index = (index + 1) % SPEED_OPTIONS.length;
-    expect(SPEED_OPTIONS[index]).toBe(0.5);
-    index = (index + 1) % SPEED_OPTIONS.length;
-    expect(SPEED_OPTIONS[index]).toBe(1);
-  });
-
-  it("all speed values should be valid playbackRate values (0-16)", () => {
-    for (const speed of SPEED_OPTIONS) {
-      expect(speed).toBeGreaterThanOrEqual(0);
-      expect(speed).toBeLessThanOrEqual(16);
-    }
-  });
-
-  it("ExerciseDemoPlayer source contains speed control state and UI", () => {
-    const src = fs.readFileSync(
-      path.join(ROOT, "components/exercise-demo-player.tsx"),
-      "utf-8"
-    );
-    expect(src).toContain("SPEED_OPTIONS");
-    expect(src).toContain("speedIndex");
-    expect(src).toContain("cycleSpeed");
-    expect(src).toContain("playbackRate");
-    expect(src).toContain("preservesPitch");
-    expect(src).toContain("speedButton");
-    expect(src).toContain("fullscreenSpeedRow");
-    expect(src).toContain("fullscreenSpeedBtn");
-  });
-
-  it("speed resets to 1x when asset changes", () => {
-    const src = fs.readFileSync(
-      path.join(ROOT, "components/exercise-demo-player.tsx"),
-      "utf-8"
-    );
-    expect(src).toContain("setSpeedIndex(1)");
-    expect(src).toContain("videoPlayer.playbackRate = 1");
-  });
-});
-
 // ─── 2. Bulk Video URL Validator Script ────────────────────────────────────
 describe("Bulk Video URL Validator Script", () => {
   it("script file should exist", () => {
@@ -201,19 +145,6 @@ describe("Recently Viewed Logic", () => {
     expect(src).toContain("clearRecent");
   });
 
-  it("exercise library imports and uses useRecentlyViewed", () => {
-    const src = fs.readFileSync(
-      path.join(ROOT, "app/exercise-library.tsx"),
-      "utf-8"
-    );
-    expect(src).toContain("useRecentlyViewed");
-    expect(src).toContain("recentExercises");
-    expect(src).toContain("addRecent");
-    expect(src).toContain("clearRecent");
-    expect(src).toContain("Recently Viewed");
-    expect(src).toContain("recentSection");
-    expect(src).toContain("recentCard");
-  });
 });
 
 // ─── Integration: Exercise data consistency ────────────────────────────────

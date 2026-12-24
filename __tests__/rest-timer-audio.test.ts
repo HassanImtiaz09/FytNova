@@ -4,11 +4,11 @@ import * as path from "path";
 
 const LIB_PATH = path.resolve(__dirname, "../lib/rest-timer-audio.ts");
 const AUDIO_PATH = path.resolve(__dirname, "../assets/audio/rest-timer-chime.mp3");
-const ACTIVE_WORKOUT_PATH = path.resolve(__dirname, "../app/active-workout.tsx");
+const CUES_PATH = path.resolve(__dirname, "../components/training/player/use-workout-cues.ts");
 const REST_SETTINGS_PATH = path.resolve(__dirname, "../app/rest-timer-settings.tsx");
 
 const libSrc = fs.readFileSync(LIB_PATH, "utf-8");
-const workoutSrc = fs.readFileSync(ACTIVE_WORKOUT_PATH, "utf-8");
+const cuesSrc = fs.readFileSync(CUES_PATH, "utf-8");
 const settingsSrc = fs.readFileSync(REST_SETTINGS_PATH, "utf-8");
 
 describe("Rest Timer Audio Cue", () => {
@@ -82,33 +82,13 @@ describe("Rest Timer Audio Cue", () => {
     });
   });
 
-  describe("active-workout.tsx integration", () => {
-    it("should import playRestTimerChime from rest-timer-audio", () => {
-      expect(workoutSrc).toMatch(/import\s*\{[^}]*playRestTimerChime[^}]*\}\s*from\s*["']@\/lib\/rest-timer-audio["']/);
+  describe("during a workout", () => {
+    it("plays the chime when the rest is over, unless the sound is switched off", () => {
+      expect(cuesSrc).toMatch(/if \(await isRestTimerSoundEnabled\(\)\) await playRestTimerChime\(\)/);
     });
 
-    it("should import releaseRestTimerAudio for cleanup", () => {
-      expect(workoutSrc).toMatch(/import\s*\{[^}]*releaseRestTimerAudio[^}]*\}\s*from\s*["']@\/lib\/rest-timer-audio["']/);
-    });
-
-    it("should import isRestTimerSoundEnabled for preference check", () => {
-      expect(workoutSrc).toMatch(/import\s*\{[^}]*isRestTimerSoundEnabled[^}]*\}\s*from\s*["']@\/lib\/rest-timer-audio["']/);
-    });
-
-    it("should call playRestTimerChime when rest timer completes", () => {
-      expect(workoutSrc).toMatch(/playRestTimerChime\(\)/);
-    });
-
-    it("should check soundEnabled before playing chime", () => {
-      expect(workoutSrc).toMatch(/if\s*\(soundEnabled\)\s*\{[\s\S]*?playRestTimerChime/);
-    });
-
-    it("should call releaseRestTimerAudio on component cleanup", () => {
-      expect(workoutSrc).toMatch(/releaseRestTimerAudio\(\)/);
-    });
-
-    it("should load sound preference on mount", () => {
-      expect(workoutSrc).toMatch(/isRestTimerSoundEnabled\(\)\.then\(setSoundEnabled\)/);
+    it("frees the player when the workout screen closes", () => {
+      expect(cuesSrc).toMatch(/\(\) => \(\) => \{\s*stopSpeaking\(\);\s*releaseRestTimerAudio\(\);/);
     });
   });
 

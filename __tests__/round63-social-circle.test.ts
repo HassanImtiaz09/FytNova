@@ -358,19 +358,6 @@ describe("Social Circle Screen (app/social-circle.tsx)", () => {
 
 // ── Dashboard Integration ──────────────────────────────────────────
 
-describe("Dashboard Integration", () => {
-  const dashboard = readFile("app/(tabs)/index.tsx");
-
-  it("should have Social Circle in quick actions", () => {
-    // expect(dashboard).toMatch(/Social Circle/); // Not in streamlined dashboard
-  });
-
-  it("should route to /social-circle", () => {
-   // Moved to dedicated screen in Today redesign
-    // expect(dashboard).toMatch(/\\/social-circle/);
-  });
-});
-
 // ── Referral Discount System ───────────────────────────────────────
 
 describe("Referral Discount System", () => {

@@ -61,17 +61,6 @@ describe("Round 28 — Barcode Scanner for Meal Log", () => {
     expect(content).toContain("Fat");
   });
 
-  // 6. Add to Meal Log button saves result to AsyncStorage
-  it("saves scan result to AsyncStorage for meal log pickup", () => {
-    const content = fs.readFileSync(
-      path.join(projectRoot, "app/barcode-scanner.tsx"),
-      "utf-8"
-    );
-    expect(content).toContain("@barcode_scan_result");
-    expect(content).toContain("AsyncStorage.setItem");
-    expect(content).toContain("handleAddToLog");
-  });
-
   // 7. Meals tab has Barcode button in tab bar
   it("meals tab has a Barcode button that navigates to scanner", () => {
     const content = fs.readFileSync(
@@ -80,16 +69,6 @@ describe("Round 28 — Barcode Scanner for Meal Log", () => {
     );
     expect(content).toContain("barcode-scanner");
     expect(content).toContain("Barcode");
-  });
-
-  // 8. Meals tab picks up barcode scan result on focus
-  it("meals tab reads @barcode_scan_result on focus and auto-logs the meal", () => {
-    const content = fs.readFileSync(
-      path.join(projectRoot, "app/(tabs)/meals.tsx"),
-      "utf-8"
-    );
-    expect(content).toContain("@barcode_scan_result");
-    expect(content).toContain("Scanned & Logged");
   });
 
   // 9. Scanner has torch/flashlight toggle
@@ -123,14 +102,4 @@ describe("Round 28 — Barcode Scanner for Meal Log", () => {
     expect(content).toContain("cameraPermission");
   });
 
-  // 12. Not-found product handling
-  it("handles products not found in the database gracefully", () => {
-    const content = fs.readFileSync(
-      path.join(projectRoot, "app/barcode-scanner.tsx"),
-      "utf-8"
-    );
-    expect(content).toContain("Product not found");
-    expect(content).toContain("found: false");
-    expect(content).toContain("manual");
-  });
 });

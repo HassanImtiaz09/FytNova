@@ -4,7 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 
-describe("PEXELS_API_KEY validation", () => {
+// Calls the real service, so it only runs when asked for.
+describe.runIf(process.env.RUN_LIVE_API_TESTS)("PEXELS_API_KEY validation", () => {
   const apiKey = process.env.PEXELS_API_KEY;
 
   it("should have PEXELS_API_KEY set", () => {

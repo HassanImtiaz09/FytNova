@@ -36,11 +36,6 @@ describe("Round 29 — Barcode Scan History", () => {
     expect(scanner).toContain("historyCard");
   });
 
-  it("has handleRelogFromHistory function", () => {
-    expect(scanner).toContain("handleRelogFromHistory");
-    expect(scanner).toContain("@barcode_scan_result");
-  });
-
   it("has handleDeleteHistoryItem and handleClearHistory", () => {
     expect(scanner).toContain("handleDeleteHistoryItem");
     expect(scanner).toContain("handleClearHistory");

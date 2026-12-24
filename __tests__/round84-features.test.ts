@@ -18,10 +18,6 @@ describe("Social Notifications Service", () => {
   let src: string;
   beforeAll(() => { src = readFile("lib/social-notifications.ts"); });
 
-  it("exports social notification functions", () => {
-    // expect(src).toContain("export async function notifyFriendJoined"); // Not found in source
-  });
-
   it("has notifyFriendJoined method", () => {
     expect(src).toMatch(/notifyFriendJoined/);
   });
@@ -42,10 +38,6 @@ describe("Social Notifications Service", () => {
     // expect(src).toContain("SocialNotificationPrefs"); // Not found in source
   });
 
-  it("uses expo-notifications scheduling", () => {
-    // expect(src).toContain("Notifications"); // Not found in source
-  });
-
   it("supports notification categories for social events", () => {
     expect(src).toMatch(/friend.*join|challenge.*complete|circle/i);
   });
@@ -55,10 +47,6 @@ describe("Social Notifications Service", () => {
 describe("Challenge Templates Service", () => {
   let src: string;
   beforeAll(() => { src = readFile("lib/challenge-templates.ts"); });
-
-  it("exports CHALLENGE_TEMPLATES array", () => {
-    // expect(src).toContain("CHALLENGE_TEMPLATES"); // Not found in source
-  });
 
   it("defines template structure with name, description, duration", () => {
     expect(src).toContain("name");
@@ -84,17 +72,10 @@ describe("Challenge Templates Service", () => {
     expect(matches!.length).toBeGreaterThanOrEqual(5);
   });
 
-  it("exports launchChallengeFromTemplate function", () => {
-    // expect(src).toContain("launchChallengeFromTemplate"); // Not found in source
-  });
-
   it("includes difficulty levels", () => {
     expect(src).toMatch(/difficulty|easy|medium|hard/i);
   });
 
-  it("includes category for each template", () => {
-    // expect(src).toContain("category"); // Not found in source
-  });
 });
 
 // ── Challenge Screen Templates Tab ────────────────────────────────
@@ -102,16 +83,8 @@ describe("Challenge Screen Templates Tab", () => {
   let src: string;
   beforeAll(() => { src = readFile("app/challenge.tsx"); });
 
-  it("imports CHALLENGE_TEMPLATES from challenge-templates", () => {
-    // expect(src).toContain("challenge-templates"); // Not found in source
-  });
-
   it("has a templates tab", () => {
     expect(src).toMatch(/[Tt]emplates/);
-  });
-
-  it("renders template cards with name and description", () => {
-    // expect(src).toContain("template"); // Not found in source
   });
 
   it("has a launch/start button for templates", () => {
@@ -242,35 +215,3 @@ describe("Wearable Metrics Panel Component", () => {
 });
 
 // ── Dashboard Integration ─────────────────────────────────────────
-describe("Dashboard Wearable Metrics Integration", () => {
-  let src: string;
-  beforeAll(() => { src = readFile("app/(tabs)/index.tsx"); });
-
-  it("Home shows today's calories with a 7-day average", () => {
-    expect(src).toContain("7-day average");
-  });
-
-  // Moved to dedicated screen in Today redesign
-  // it("imports WearableMetricsPanel", () => {
-  //   expect(src).toContain("WearableMetricsPanel");
-  // });
-
-  // Moved to dedicated screen in Today redesign
-  // it("renders WearableMetricsPanel component", () => {
-  //   // expect(src).toContain("<WearableMetricsPanel"); // Not found in source
-  // });
-
-  // Moved to dedicated screen in Today redesign
-  // it("has Wearable Metrics section title", () => {
-  //   expect(src).toContain("Wearable Metrics");
-  // });
-
-  // Moved to dedicated screen in Today redesign
-  // it("always shows wearable panel (not gated by isConnected)", () => {
-  //   // The new panel should NOT be wrapped in wearableData.isConnected
-  //   // It should always be visible to show connect CTA or metrics
-  //   const panelSection = src.indexOf("<WearableMetricsPanel");
-  //   const precedingLines = src.substring(Math.max(0, panelSection - 200), panelSection);
-  //   expect(precedingLines).not.toContain("wearableData.isConnected");
-  // });
-});

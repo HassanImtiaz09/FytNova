@@ -6,7 +6,8 @@
  */
 import { describe, it, expect } from "vitest";
 
-describe("ElevenLabs API Key Validation", () => {
+// Calls the real service, so it only runs when asked for.
+describe.runIf(process.env.RUN_LIVE_API_TESTS)("ElevenLabs API Key Validation", () => {
   it("should authenticate with the ElevenLabs API and list voices", async () => {
     const apiKey = process.env.ELEVENLABS_API_KEY;
     expect(apiKey).toBeTruthy();

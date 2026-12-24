@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
-describe("EXPO_PUBLIC_RAPIDAPI_KEY validation", () => {
+// Calls the real service, so it only runs when asked for.
+describe.runIf(process.env.RUN_LIVE_API_TESTS)("EXPO_PUBLIC_RAPIDAPI_KEY validation", () => {
   it("should have the key set in the environment", () => {
     const key = process.env.EXPO_PUBLIC_RAPIDAPI_KEY;
     expect(key).toBeDefined();

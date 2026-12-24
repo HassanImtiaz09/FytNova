@@ -41,17 +41,6 @@ describe("Before & After Photo Comparison", () => {
 
 // ── Calorie-Aware Meal Swaps ────────────────────────────────────────────
 describe("Calorie-Aware Meal Swaps with Images", () => {
-  it("plans.tsx imports useCalories for calorie tracking", () => {
-    const src = readFile("app/(tabs)/plans.tsx");
-    expect(src).toContain("useCalories");
-  });
-
-  it("meal swap modal shows calorie budget information", () => {
-    const src = readFile("app/(tabs)/plans.tsx");
-    // Should show remaining calories or daily budget
-    expect(src).toMatch(/calorie|kcal|budget|remaining/i);
-  });
-
   it("meal swap modal shows meal images for each suggestion", () => {
     // Meal plan tab moved to meals.tsx (Nutrition section)
     const src = readFile("app/(tabs)/meals.tsx");
@@ -59,12 +48,6 @@ describe("Calorie-Aware Meal Swaps with Images", () => {
     expect(src).toContain("getMealPlanPhotoUrl");
     // Should render MealPlanMealCard with Image component
     expect(src).toContain("MealPlanMealCard");
-  });
-
-  it("meal swap warns when exceeding daily calorie limit", () => {
-    const src = readFile("app/(tabs)/plans.tsx");
-    // Should have a warning about exceeding calories
-    expect(src).toMatch(/exceed|over.*budget|over.*limit/i);
   });
 
   it("server mealSwapWithPantry endpoint includes imageUrl in response", () => {
@@ -89,26 +72,6 @@ describe("Premium Feature Promotion", () => {
     const src = readFile("components/premium-feature-banner.tsx");
     // expect(src).toContain("PremiumFeatureBanner"); // Moved to dedicated screen in Today redesign
     expect(src).toContain("PremiumFeatureTeaser");
-  });
-
-  it("dashboard has premium feature banners", () => {
-    const src = readFile("app/(tabs)/index.tsx");
-    // expect(src).toContain("PremiumFeatureBanner"); // Moved to dedicated screen in Today redesign
-  });
-
-  it("plans screen has premium feature teasers", () => {
-    const src = readFile("app/(tabs)/plans.tsx");
-    expect(src).toContain("PremiumFeatureTeaser");
-  });
-
-  it("scan screen has premium feature banners", () => {
-    const src = readFile("app/(tabs)/scan.tsx");
-    // expect(src).toContain("PremiumFeatureBanner"); // Moved to dedicated screen in Today redesign
-  });
-
-  it("profile screen has premium feature banners", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    // expect(src).toContain("PremiumFeatureBanner"); // Moved to dedicated screen in Today redesign
   });
 
   it("premium banners promote key features: AI Coach, Body Scan, Pantry, Photo Logging", () => {

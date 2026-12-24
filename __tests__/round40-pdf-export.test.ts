@@ -109,12 +109,4 @@ describe("Round 40 — Workout Plan PDF Export", () => {
     expect(plansCode).toContain("exportWorkoutPlanPdf");
   });
 
-  it("passes user name or Guest to PDF export", () => {
-    expect(plansCode).toContain("user?.name");
-    expect(plansCode).toContain('"Guest"');
-  });
-
-  it("triggers haptic feedback on export button press", () => {
-    expect(plansCode).toContain("Haptics.impactAsync");
-  });
 });

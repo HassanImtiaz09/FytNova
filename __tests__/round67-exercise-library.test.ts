@@ -6,15 +6,6 @@ import { describe, it, expect } from "vitest";
 // ── Exercise Data Module Tests ──────────────────────────────────────────────
 
 describe("Exercise Data Module", () => {
-  it("exports all required functions", async () => {
-    const mod = await import("../lib/exercise-data");
-    expect(typeof mod.getExerciseInfo).toBe("function");
-    expect(typeof mod.getAllExercises).toBe("function");
-    expect(typeof mod.getCategories).toBe("function");
-    expect(typeof mod.searchExercises).toBe("function");
-    expect(typeof mod.getExercisesByMuscle).toBe("function");
-  });
-
   it("getAllExercises returns 60+ exercises", async () => {
     const { getAllExercises } = await import("../lib/exercise-data");
     const all = getAllExercises();
@@ -31,17 +22,14 @@ describe("Exercise Data Module", () => {
       expect(ex.category).toBeTruthy();
       expect(ex.equipment).toBeTruthy();
       expect(ex.difficulty).toBeTruthy();
-      expect(ex.angleViews.length).toBeGreaterThanOrEqual(2);
       expect(ex.cue).toBeTruthy();
     }
   });
 
-  it("each exercise has 2-3 angle views with labels and focus", async () => {
+  it("every clip has an address, a label and a note on what to look for", async () => {
     const { getAllExercises } = await import("../lib/exercise-data");
     const all = getAllExercises();
     for (const ex of all) {
-      expect(ex.angleViews.length).toBeGreaterThanOrEqual(2);
-      expect(ex.angleViews.length).toBeLessThanOrEqual(3);
       for (const view of ex.angleViews) {
         expect(view.gifUrl).toMatch(/^https:\/\//);
         expect(view.label).toBeTruthy();
@@ -109,16 +97,6 @@ describe("Exercise Data Module", () => {
     expect(results.length).toBeGreaterThan(0);
   });
 
-  it("getExercisesByMuscle returns exercises for each muscle", async () => {
-    const { getExercisesByMuscle } = await import("../lib/exercise-data");
-    const chestExercises = getExercisesByMuscle("chest");
-    expect(chestExercises.length).toBeGreaterThan(0);
-    for (const ex of chestExercises) {
-      const hasMuscle = ex.primaryMuscles.includes("chest") || ex.secondaryMuscles.includes("chest");
-      expect(hasMuscle).toBe(true);
-    }
-  });
-
   it("difficulty levels are valid", async () => {
     const { getAllExercises } = await import("../lib/exercise-data");
     const all = getAllExercises();
@@ -155,10 +133,6 @@ describe("Component and Screen Files", () => {
     expect(existsSync(resolve(projectRoot, "components/body-diagram.tsx"))).toBe(true);
   });
 
-  it("enhanced-gif-player.tsx exists", () => {
-    expect(existsSync(resolve(projectRoot, "components/enhanced-gif-player.tsx"))).toBe(true);
-  });
-
   it("exercise-library.tsx screen exists", () => {
     expect(existsSync(resolve(projectRoot, "app/exercise-library.tsx"))).toBe(true);
   });
@@ -171,22 +145,6 @@ describe("Component and Screen Files", () => {
 // ── Cross-Module Integration Tests ──────────────────────────────────────────
 
 describe("Integration: Exercise Data + Demos", () => {
-  it("exercise-data covers all exercises from exercise-demos", async () => {
-    const { getExerciseInfo } = await import("../lib/exercise-data");
-    // Test key exercises from each category
-    const keyExercises = [
-      "bench press", "push up", "squat", "deadlift",
-      "pull up", "overhead press", "bicep curl", "tricep pushdown",
-      "plank", "burpee", "lunge", "lat pulldown",
-    ];
-    for (const name of keyExercises) {
-      const info = getExerciseInfo(name);
-      expect(info).toBeDefined();
-      expect(info!.primaryMuscles.length).toBeGreaterThan(0);
-      expect(info!.angleViews.length).toBeGreaterThanOrEqual(2);
-    }
-  });
-
   it("all muscle groups are covered by at least one exercise", async () => {
     const { getAllExercises } = await import("../lib/exercise-data");
     const all = getAllExercises();

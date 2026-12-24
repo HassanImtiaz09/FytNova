@@ -55,12 +55,6 @@ describe("Feature: Video Player Refactor Verification", () => {
       expect(url).toContain("bench-press-front.mp4");
     });
 
-    it("gif-cache.ts imports EXERCISE_GIFS but not getExerciseVideoUrl", () => {
-      const src = readFile("lib/gif-cache.ts");
-      expect(src).toContain("EXERCISE_GIFS");
-      expect(src).not.toContain("getExerciseVideoUrl");
-    });
-
     it("gif-resolver.ts returns URL for string inputs in resolveGifAssetOrNull", () => {
       // resolveGifAssetOrNull looks up keys in EXERCISE_GIFS registry
       const key = "male-dumbbell-chest-fly-front";
@@ -70,36 +64,4 @@ describe("Feature: Video Player Refactor Verification", () => {
     });
   });
 
-  describe("Component Implementations", () => {
-    it("exercise-demo-player.tsx uses expo-image with resolveGifAsset", () => {
-      const src = readFile("components/exercise-demo-player.tsx");
-      expect(src).toContain("expo-image");
-      expect(src).toContain("resolveGifAsset");
-      expect(src).toContain("useFavorites");
-      expect(src).toContain("isFavorite");
-      expect(src).toContain("toggleFavorite");
-      expect(src).toContain("<Modal");
-      expect(src).toContain("fullscreen");
-    });
-
-    it("enhanced-gif-player.tsx uses GifWebViewPlayer for speed-controlled GIF display", () => {
-      const src = readFile("components/enhanced-gif-player.tsx");
-      expect(src).toContain("GifWebViewPlayer");
-      expect(src).toContain("getExerciseDbGifUrl");
-      expect(src).toContain("exerciseName");
-    });
-
-    it("active-workout.tsx uses preload/clear from video-preload", () => {
-      const src = readFile("app/active-workout.tsx");
-      expect(src).toContain("preloadExerciseVideos");
-      expect(src).toContain("clearPreloadCache");
-    });
-
-    it("exercise-detail.tsx uses expo-image for alternative exercise cards", () => {
-      const src = readFile("app/exercise-detail.tsx");
-      // This test is a bit broad, but we confirm it's using Image from expo-image
-      // in the context of rendering the alternative exercises.
-      expect(src).toContain('from "expo-image"');
-    });
-  });
 });

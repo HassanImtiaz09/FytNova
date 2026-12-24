@@ -329,7 +329,7 @@ describe("Tutorial Overlay — Final Slide (Reminders)", () => {
 describe("Tutorial Overlay — Integration", () => {
   it.skip("is integrated into the main dashboard view", () => { // TutorialOverlay is no longer part of the main Today screen
     const fs = require("fs");
-    const content = fs.readFileSync("/home/ubuntu/peakpulse-mobile/app/(tabs)/index.tsx", "utf-8");
+    const content = fs.readFileSync("./app/(tabs)/index.tsx", "utf-8");
     expect(content).toContain("TutorialOverlay");
     expect(content).toContain("useTutorial");
   });

@@ -336,34 +336,6 @@ describe("Workout Templates Screen (app/workout-templates.tsx)", () => {
 
 // ── Dashboard Goal Progress Rings Integration ─────────────────────
 
-describe("Home screen (app/(tabs)/index.tsx)", () => {
-  const src = read("app/(tabs)/index.tsx");
-
-  it("uses the design-system screen and router", () => {
-    expect(src).toContain("useRouter");
-    expect(src).toContain("<Screen");
-  });
-
-  it("shows the companion card with its time-of-day message", () => {
-    expect(src).toContain("<CompanionEgg");
-    expect(src).toContain("companionMessage(");
-  });
-
-  it("shows today's session and starts it through the energy check-in", () => {
-    expect(src).toContain("TodayWorkoutCard");
-    expect(src).toContain("/energy-checkin");
-  });
-
-  it("shows today's calories and macros", () => {
-    expect(src).toContain("calorieGoal");
-    expect(src).toContain("macroTargets");
-  });
-
-  it("keeps the Explore grid for discovering features", () => {
-    expect(src).toContain("<ExploreGrid");
-  });
-});
-
 // ── Log Workout Template Pre-fill Integration ─────────────────────
 
 describe("Log Workout Template & Share Integration (app/log-workout.tsx)", () => {

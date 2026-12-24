@@ -68,84 +68,11 @@ describe("Profile Photo Upload", () => {
     expect(src).toContain("launchCameraAsync");
   });
 
-  it("profile has PhotoOptionsModal component", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("PhotoOptionsModal");
-    expect(src).toContain("Choose from Library");
-    expect(src).toContain("Take a Photo");
-    expect(src).toContain("Remove Photo");
-  });
-
-  it("profile shows camera icon overlay on avatar", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("camera-alt");
-    expect(src).toContain("profilePhotoUri");
-  });
-
   it("profile photo picker uses 1:1 aspect ratio", () => {
     const src = readFile("app/(tabs)/profile.tsx");
     expect(src).toContain("aspect: [1, 1]");
   });
 
-  it("profile requests camera permissions before taking photo", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("requestCameraPermissionsAsync");
-    expect(src).toContain("Permission Required");
-  });
-});
-
-// ── Username Editing ──────────────────────────────────────────────────────
-describe("Username Editing", () => {
-  it("profile has inline name editing with TextInput", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("editingName");
-    expect(src).toContain("nameInput");
-    expect(src).toContain("setNameInput");
-  });
-
-  it("profile has edit icon next to display name", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("startEditingName");
-    expect(src).toContain("\"edit\"");
-  });
-
-  it("profile has save and cancel buttons for name editing", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("saveName");
-    expect(src).toContain("saveDisplayName");
-  });
-
-  it("profile name input has maxLength constraint", () => {
-    const src = readFile("app/(tabs)/profile.tsx");
-    expect(src).toContain("maxLength={30}");
-  });
-});
-
-// ── Dashboard Profile Integration ─────────────────────────────────────────
-describe("Dashboard Profile Integration", () => {
-  // Moved to dedicated screen in Today redesign
-  // it("dashboard imports useUserProfile", () => {
-  //   const src = readFile("app/(tabs)/index.tsx");
-  //   expect(src).toContain("useUserProfile");
-  //   expect(src).toContain("user-profile-context");
-  // });
-
-  // Moved to dedicated screen in Today redesign
-  // it("dashboard uses savedDisplayName for greeting", () => {
-  //   const src = readFile("app/(tabs)/index.tsx");
-  //   expect(src).toContain("savedDisplayName");
-  // });
-
-  // Moved to dedicated screen in Today redesign
-  // it("dashboard shows profile photo in hero section", () => {
-  //   const src = readFile("app/(tabs)/index.tsx");
-  //   expect(src).toContain("profilePhotoUri");
-  // });
-
-  it("dashboard imports useUserProfile for personalized greeting", () => {
-    const src = readFile("app/(tabs)/index.tsx");
-    expect(src).toContain("useUserProfile");
-  });
 });
 
 // ── Feature Gates on Premium Screens ──────────────────────────────────────

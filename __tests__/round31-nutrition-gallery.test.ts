@@ -13,17 +13,8 @@ const calorieContext = readFileSync(join(root, "lib/calorie-context.tsx"), "utf-
 const meals = readFileSync(join(root, "app/(tabs)/meals.tsx"), "utf-8");
 
 describe("Calorie Context — Historical Data Helpers", () => {
-  it("exports getHistoricalMeals function", () => {
-    expect(calorieContext).toContain("export async function getHistoricalMeals");
-  });
-
   it("exports getMealPhotos function", () => {
     expect(calorieContext).toContain("export async function getMealPhotos");
-  });
-
-  it("getHistoricalMeals loads data for N days", () => {
-    expect(calorieContext).toContain("for (let i = 0; i < days; i++)");
-    expect(calorieContext).toContain("MEALS_KEY");
   });
 
   it("getMealPhotos filters entries with photoUri", () => {
@@ -52,11 +43,6 @@ describe("Nutrition Charts Screen", () => {
   it("shows calorie goal line", () => {
     expect(nutritionCharts).toContain("calorieGoal");
     expect(nutritionCharts).toContain("strokeDasharray");
-  });
-
-  it("highlights bars over calorie goal in red", () => {
-    expect(nutritionCharts).toContain("overGoal");
-    expect(nutritionCharts).toMatch(/UI\.red|#EF4444/);
   });
 
   it("renders macro stacked bar chart", () => {

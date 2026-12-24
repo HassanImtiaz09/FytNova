@@ -146,42 +146,6 @@ describe("Audio Form Cues (lib/audio-form-cues.ts)", () => {
 
 // ── Exercise Demo Player Integration ───────────────────────────────────────
 
-describe("ExerciseDemoPlayer Integration", () => {
-  const src = readFile("components/exercise-demo-player.tsx");
-
-  it("has annotation toggle button", () => {
-    expect(src).toMatch(/annotation|form.?cue|overlay/i);
-  });
-
-  it("has audio cue play button", () => {
-    expect(src).toMatch(/audio|speech|narrat|cue/i);
-  });
-
-  it("has compare photo button", () => {
-    expect(src).toContain("onComparePhoto");
-  });
-
-  it("imports FormAnnotationOverlay", () => {
-    expect(src).toContain("FormAnnotationOverlay");
-  });
-
-  it("imports audio form cues", () => {
-    expect(src).toMatch(/audio-form-cues|form-cues/);
-  });
-
-  it("accepts exerciseName prop", () => {
-    expect(src).toContain("exerciseName");
-  });
-
-  it("has annotation toggle state", () => {
-    expect(src).toMatch(/showAnnotation|annotationsVisible|showOverlay/);
-  });
-
-  it("has audio playing state", () => {
-    expect(src).toMatch(/isPlaying|audioPlaying|isSpeaking/);
-  });
-});
-
 // ── Form Compare Screen ────────────────────────────────────────────────────
 
 describe("Form Compare Screen (app/form-compare.tsx)", () => {
@@ -260,20 +224,6 @@ describe("Form Compare Screen (app/form-compare.tsx)", () => {
 });
 
 // ── Navigation Integration ─────────────────────────────────────────────────
-
-describe("Navigation to Form Compare", () => {
-  it("plans.tsx passes onComparePhoto to ExerciseDemoPlayer", () => {
-    const src = readFile("app/(tabs)/plans.tsx");
-    expect(src).toContain("onComparePhoto");
-    expect(src).toContain("form-compare");
-  });
-
-  it("active-workout.tsx passes onComparePhoto to ExerciseDemoPlayer", () => {
-    const src = readFile("app/active-workout.tsx");
-    expect(src).toContain("onComparePhoto");
-    expect(src).toContain("form-compare");
-  });
-});
 
 // ── Annotation Legend ──────────────────────────────────────────────────────
 

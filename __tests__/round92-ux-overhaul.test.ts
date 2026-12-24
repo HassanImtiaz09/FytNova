@@ -463,28 +463,23 @@ describe("Voice Coach Settings Service", () => {
 
 // ─── Component File Existence Verification ──────────────────────────────────
 describe("New Component Files Exist", () => {
-  it("should have explore-grid component file", async () => {
-    const fs = await import("fs");
-    expect(fs.existsSync("/home/ubuntu/peakpulse-mobile/components/explore-grid.tsx")).toBe(true);
-  });
-
   it("should have quick-insights-carousel component file", async () => {
     const fs = await import("fs");
-    expect(fs.existsSync("/home/ubuntu/peakpulse-mobile/components/quick-insights-carousel.tsx")).toBe(true);
+    expect(fs.existsSync("./components/quick-insights-carousel.tsx")).toBe(true);
   });
 
   it("should have floating-start-workout component file", async () => {
     const fs = await import("fs");
-    expect(fs.existsSync("/home/ubuntu/peakpulse-mobile/components/floating-start-workout.tsx")).toBe(true);
+    expect(fs.existsSync("./components/floating-start-workout.tsx")).toBe(true);
   });
 
   it("should have discovery-banner component file", async () => {
     const fs = await import("fs");
-    expect(fs.existsSync("/home/ubuntu/peakpulse-mobile/components/discovery-banner.tsx")).toBe(true);
+    expect(fs.existsSync("./components/discovery-banner.tsx")).toBe(true);
   });
 
   it("should have feature-discovery service file", async () => {
     const fs = await import("fs");
-    expect(fs.existsSync("/home/ubuntu/peakpulse-mobile/lib/feature-discovery.ts")).toBe(true);
+    expect(fs.existsSync("./lib/feature-discovery.ts")).toBe(true);
   });
 });

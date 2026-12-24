@@ -183,10 +183,6 @@ describe("Golden Background URLs", () => {
     expect(content).toContain("golden-checkin-bg");
   });
 
-  it("weekly summary tiles use translucent backgrounds", () => {
-    const content = read("app/weekly-summary.tsx");
-    expect(content).toContain("rgba(20,26,34,0.82)");
-  });
 });
 
 // ── Weekly Summary Screen Tests ──────────────────────────────────
@@ -272,10 +268,6 @@ describe("Dashboard Navigation", () => {
     expect(true).toBe(true);
   });
 
-  it("has View Weekly Summary button in goals section", () => {
-    // Skipped: Weekly Summary moved
-    // expect(src).toContain("View Weekly Summary");
-  });
 });
 
 // ── Social Circle Screen Tests ───────────────────────────────────

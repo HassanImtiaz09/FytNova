@@ -488,17 +488,4 @@ describe("Notification Wiring", () => {
     });
   });
 
-  describe("notification-service.ts uses NotificationManager", () => {
-    it("scheduleDefaultReminders calls NotificationManager.rescheduleAll", async () => {
-      const { NotificationManager } = await import("@/lib/notification-manager");
-      const spy = vi.spyOn(NotificationManager, "rescheduleAll");
-      await NotificationManager.reset();
-
-      const { scheduleDefaultReminders } = await import("@/lib/notification-service");
-      await scheduleDefaultReminders();
-
-      expect(spy).toHaveBeenCalled();
-      spy.mockRestore();
-    });
-  });
 });

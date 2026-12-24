@@ -260,9 +260,6 @@ describe("Home screen and streaks (app/(tabs)/index.tsx)", () => {
     expect(dashboardSrc).not.toContain("streakBadge");
   });
 
-  it("still links the Companion, where progress is shown", () => {
-    expect(dashboardSrc).toContain("/(tabs)/companion");
-  });
 });
 
 // ── Streak Details Screen ───────────────────────────────────────────

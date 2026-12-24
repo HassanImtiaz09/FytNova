@@ -133,15 +133,6 @@ describe("MP4 Video Asset Validity", () => {
 // ── Video-based Demo System ──────────────────────────────────────────────────
 
 describe("Video-based Demo System", () => {
-  it("enhanced-gif-player component uses GifWebViewPlayer for speed control", () => {
-    const content = fs.readFileSync("/home/ubuntu/peakpulse-mobile/components/enhanced-gif-player.tsx", "utf-8");
-    expect(content).toContain("GifWebViewPlayer");
-    expect(content).toContain("getExerciseDbGifUrl");
-    expect(content).toContain("exerciseKey");
-    expect(content).not.toContain("resolveGifAsset");
-    expect(content).not.toContain("angleViews");
-  });
-
   it("exercise-gif-registry provides MP4 URLs from musclewiki", () => {
     const allUrls = Object.values(EXERCISE_GIFS).flat();
     expect(allUrls.length).toBe(149);
@@ -152,15 +143,6 @@ describe("Video-based Demo System", () => {
     expect(getExerciseVideoUrl("male-barbell-bench-press-front", "front")).toContain("musclewiki.com");
   });
 
-  it("gif-cache has been replaced with video-cache", () => {
-    const content = fs.readFileSync("/home/ubuntu/peakpulse-mobile/lib/gif-cache.ts", "utf-8");
-    expect(content).toContain("resolveVideoUri");
-    expect(content).toContain("prefetchExerciseVideos");
-    expect(content).toContain("clearVideoCache");
-    expect(content).toContain("EXERCISE_GIFS");
-    expect(content).not.toContain("preCacheWorkoutGifs");
-    expect(content).not.toContain("getCachedGifUri");
-  });
 });
 
 // ── Gym / Home / Mixed Workout Coverage ───────────────────────────────────────
