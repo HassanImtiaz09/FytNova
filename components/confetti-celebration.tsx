@@ -19,8 +19,8 @@ import { UI } from "@/constants/ui-colors";
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
 const CONFETTI_COLORS = [
-  UI.gold, UI.red, "#3B82F6", UI.emerald, "#8B5CF6",
-  "#EC4899", UI.teal, UI.gold3, "#F87171", UI.blue,
+  UI.gold, UI.red, UI.sky, UI.emerald, UI.recovery,
+  UI.pink, UI.teal, UI.gold3, UI.danger, UI.blue,
 ];
 
 const PARTICLE_COUNT = 40;

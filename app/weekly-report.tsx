@@ -37,7 +37,7 @@ const BG = UI.bg;
 const SURFACE = UI.surface;
 const SURFACE2 = "#1A2332";
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 const BORDER = UI.inactive;
 const GOLD = UI.gold;
 const GOLD_DIM = UI.goldAlpha12;
@@ -46,7 +46,7 @@ const EMERALD = UI.emerald;
 const ICE = UI.ice;
 const ROSE = UI.rose;
 const RED = UI.red;
-const BLUE = "#3B82F6";
+const BLUE = UI.sky;
 
 // ── Trend Arrow Component ────────────────────────────────────────────────────
 function TrendArrow({ value, suffix = "%", inverse = false }: { value: number | null; suffix?: string; inverse?: boolean }) {

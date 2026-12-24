@@ -116,8 +116,8 @@ function ScoreRing({ score }: { score: number }) {
   const label = score >= 80 ? "Elite" : score >= 60 ? "Strong" : score >= 40 ? "Building" : "Starting";
   return (
     <View style={{ alignItems: "center" }}>
-      <View style={{ width: 100, height: 100, borderRadius: 50, borderWidth: 4, borderColor: color, backgroundColor: "rgba(20,184,166,0.08)", alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color, fontFamily: "SpaceMono_700Bold", fontSize: 30 }}>{score}</Text>
+      <View style={{ width: 100, height: 100, borderRadius: 50, borderWidth: 4, borderColor: color, backgroundColor: "rgba(85,214,176,0.08)", alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color, fontFamily: "DMSans_700Bold", fontSize: 30 }}>{score}</Text>
         <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 10 }}>/ 100</Text>
       </View>
       <Text style={{ color, fontFamily: "DMSans_700Bold", fontSize: 13, marginTop: 6 }}>{label}</Text>
@@ -129,7 +129,7 @@ function ScoreRing({ score }: { score: number }) {
 function SourceBadge({ source }: { source?: string }) {
   if (!source) return null;
   const label = source === "claude" ? "Claude AI" : source === "gemini" ? "Gemini" : "Template";
-  const badgeColor = source === "claude" ? "#D97706" : source === "gemini" ? "#6366F1" : SF.muted;
+  const badgeColor = source === "claude" ? UI.action : source === "gemini" ? UI.recovery : SF.muted;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 }}>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: badgeColor }} />
@@ -241,7 +241,7 @@ function MorningBriefingCard({ briefing, loading, onRefresh }: {
           {briefing.suggestions && briefing.suggestions.length > 0 && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
               {briefing.suggestions.map((s, i) => (
-                <View key={i} style={{ backgroundColor: "rgba(217,119,6,0.10)", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: SF.border2 }}>
+                <View key={i} style={{ backgroundColor: "rgba(255,108,50,0.10)", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: SF.border2 }}>
                   <Text style={{ color: SF.gold2, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{s}</Text>
                 </View>
               ))}
@@ -654,7 +654,7 @@ function AICoachScreenContent() {
             <TouchableOpacity onPress={() => router.back()} style={{ padding: 4 }}>
               <MaterialIcons name="chevron-left" size={28} color={SF.fg} />
             </TouchableOpacity>
-            <Text style={{ color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 24, letterSpacing: 3 }}>AI COACH</Text>
+            <Text style={{ color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 24, letterSpacing: 3 }}>AI COACH</Text>
             <View style={{ width: 28 }} />
           </View>
         </View>
@@ -669,12 +669,12 @@ function AICoachScreenContent() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: SF.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       {/* Hero */}
       <ImageBackground source={{ uri: HERO_BG }} style={{ height: 160 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(8,5,0,0.78)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.78)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Image source={{ uri: COACH_AVATAR }} style={{ width: 28, height: 28, borderRadius: 6 }} />
             <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 1.5 }}>FYTNOVA COACH</Text>
           </View>
-          <Text style={{ color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 28, letterSpacing: 2, marginTop: 4 }}>
+          <Text style={{ color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, letterSpacing: 2, marginTop: 4 }}>
             AI COACHING
           </Text>
           <Text style={{ color: SF.gold3, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2 }}>
@@ -732,7 +732,7 @@ function AICoachScreenContent() {
           {!insights ? (
             <View style={{ alignItems: "center", paddingVertical: 40 }}>
               <Image source={{ uri: COACH_AVATAR }} style={{ width: 64, height: 64, borderRadius: 16, marginBottom: 20 }} />
-              <Text style={{ color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 22, textAlign: "center", marginBottom: 10 }}>
+              <Text style={{ color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, textAlign: "center", marginBottom: 10 }}>
                 Ready for Your Coaching Report?
               </Text>
               <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 14, textAlign: "center", lineHeight: 22, marginBottom: 32, paddingHorizontal: 20 }}>
@@ -746,10 +746,10 @@ function AICoachScreenContent() {
                 {loadingInsights ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                     <ActivityIndicator color={SF.bg} size="small" />
-                    <Text style={{ color: SF.bg, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>Analysing your data...</Text>
+                    <Text style={{ color: SF.bg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>Analysing your data...</Text>
                   </View>
                 ) : (
-                  <Text style={{ color: SF.bg, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>⚡ Generate My Coaching Report</Text>
+                  <Text style={{ color: SF.bg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>⚡ Generate My Coaching Report</Text>
                 )}
               </TouchableOpacity>
               <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 16, textAlign: "center" }}>
@@ -766,7 +766,7 @@ function AICoachScreenContent() {
                   {insights.headline ?? "Keep pushing — you're making progress"}
                 </Text>
                 <TouchableOpacity
-                  style={{ marginTop: 16, backgroundColor: "rgba(20,184,166,0.10)", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1, borderColor: SF.border2 }}
+                  style={{ marginTop: 16, backgroundColor: "rgba(85,214,176,0.10)", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 20, borderWidth: 1, borderColor: SF.border2 }}
                   onPress={generateInsights}
                   disabled={loadingInsights}
                 >
@@ -808,7 +808,7 @@ function AICoachScreenContent() {
                     </View>
                   )}
                   {insights.formAnalysis.priorityExercise && (
-                    <View style={{ backgroundColor: "rgba(20,184,166,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: SF.border2 }}>
+                    <View style={{ backgroundColor: "rgba(85,214,176,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: SF.border2 }}>
                       <Text style={{ color: SF.gold2, fontFamily: "DMSans_700Bold", fontSize: 13 }}>
                         🏋️ Focus Exercise: {insights.formAnalysis.priorityExercise}
                       </Text>
@@ -841,7 +841,7 @@ function AICoachScreenContent() {
                     ].map((stat, i) => (
                       <View key={i} style={{ flex: 1, backgroundColor: SF.surface2, borderRadius: 12, padding: 12, alignItems: "center", borderWidth: 1, borderColor: SF.border }}>
                         <Text style={{ fontSize: 18, marginBottom: 4 }}>{stat.icon}</Text>
-                        <Text style={{ color: SF.gold2, fontFamily: "BebasNeue_400Regular", fontSize: 14 }}>{stat.value}</Text>
+                        <Text style={{ color: SF.gold2, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 14 }}>{stat.value}</Text>
                         <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 2, textAlign: "center" }}>{stat.label}</Text>
                       </View>
                     ))}
@@ -855,7 +855,7 @@ function AICoachScreenContent() {
                   <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 1.5, marginBottom: 12 }}>💡 PERSONALISED TIPS</Text>
                   {insights.personalizedTips.map((tip: any, i: number) => (
                     <View key={i} style={{ flexDirection: "row", gap: 12, marginBottom: 14, alignItems: "flex-start" }}>
-                      <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: "rgba(20,184,166,0.10)", alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: "rgba(85,214,176,0.10)", alignItems: "center", justifyContent: "center" }}>
                         <Text style={{ fontSize: 20 }}>{tip.icon ?? "💡"}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
@@ -873,7 +873,7 @@ function AICoachScreenContent() {
                   <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 1.5, marginBottom: 12 }}>📅 THIS WEEK'S FOCUS</Text>
                   {insights.weeklyPlan.map((day: any, i: number) => (
                     <View key={i} style={{ flexDirection: "row", gap: 12, marginBottom: 12, alignItems: "flex-start" }}>
-                      <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: "rgba(20,184,166,0.10)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: SF.border2 }}>
+                      <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: "rgba(85,214,176,0.10)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: SF.border2 }}>
                         <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 10, textAlign: "center" }}>{day.day?.slice(0, 3)?.toUpperCase()}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
@@ -887,9 +887,9 @@ function AICoachScreenContent() {
 
               {/* Next Milestone */}
               {insights.nextMilestone && (
-                <View style={{ backgroundColor: "rgba(20,184,166,0.08)", borderRadius: 20, padding: 18, borderWidth: 1, borderColor: SF.border2 }}>
+                <View style={{ backgroundColor: "rgba(85,214,176,0.08)", borderRadius: 20, padding: 18, borderWidth: 1, borderColor: SF.border2 }}>
                   <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 1.5, marginBottom: 12 }}>🏆 NEXT MILESTONE</Text>
-                  <Text style={{ color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 18, marginBottom: 6 }}>{insights.nextMilestone.title}</Text>
+                  <Text style={{ color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 18, marginBottom: 6 }}>{insights.nextMilestone.title}</Text>
                   <Text style={{ color: SF.gold3, fontFamily: "DMSans_400Regular", fontSize: 13, lineHeight: 19, marginBottom: 10 }}>{insights.nextMilestone.description}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <MaterialIcons name="schedule" size={14} color={SF.gold2} />
@@ -903,7 +903,7 @@ function AICoachScreenContent() {
                 style={{ backgroundColor: SF.gold, borderRadius: 18, paddingVertical: 16, alignItems: "center", shadowColor: SF.gold, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 12 }}
                 onPress={() => setActiveTab("chat")}
               >
-                <Text style={{ color: SF.bg, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>💬 Ask Your AI Coach</Text>
+                <Text style={{ color: SF.bg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>💬 Ask Your AI Coach</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -917,7 +917,7 @@ function AICoachScreenContent() {
             <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
               <View style={{ alignItems: "center", marginBottom: 24 }}>
                 <Image source={{ uri: COACH_AVATAR }} style={{ width: 56, height: 56, borderRadius: 14, marginBottom: 12 }} />
-                <Text style={{ color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 20, textAlign: "center", marginBottom: 8 }}>
+                <Text style={{ color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 20, textAlign: "center", marginBottom: 8 }}>
                   Ask Me Anything
                 </Text>
                 <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 13, textAlign: "center", lineHeight: 20 }}>

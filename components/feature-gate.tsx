@@ -289,7 +289,7 @@ function UpgradeModal({
 
           {/* Price */}
           <Text style={styles.modalPrice}>
-            Starting at <Text style={{ color: requiredInfo.color, fontFamily: "SpaceMono_400Regular" }}>{requiredInfo.price}</Text>/year
+            Starting at <Text style={{ color: requiredInfo.color, fontFamily: "DMSans_500Medium" }}>{requiredInfo.price}</Text>/year
           </Text>
 
           {/* CTA */}
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(10,14,20,0.85)",
+    backgroundColor: "rgba(11,20,38,0.85)",
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
@@ -351,12 +351,12 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     borderWidth: 2,
-    backgroundColor: "rgba(10,14,20,0.8)",
+    backgroundColor: "rgba(11,20,38,0.8)",
     justifyContent: "center",
     alignItems: "center",
   },
   overlayTitle: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 22,
     color: C.fg,
     letterSpacing: 1,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "rgba(10,14,20,0.85)",
+    backgroundColor: "rgba(11,20,38,0.85)",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -434,13 +434,13 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: 2,
-    backgroundColor: "rgba(10,14,20,0.6)",
+    backgroundColor: "rgba(11,20,38,0.6)",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 8,
   },
   modalTitle: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 26,
     color: C.fg,
     letterSpacing: 1,

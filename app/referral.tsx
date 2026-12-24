@@ -68,14 +68,14 @@ export default function ReferralScreen() {
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero */}
       <ImageBackground source={{ uri: HERO_BG }} style={{ height: 200 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.75)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.75)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{ position: "absolute", top: 52, left: 20, backgroundColor: "#FFFFFF20", borderRadius: 20, width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
             onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
             <Text style={{ color: UI.fg, fontSize: 18 }}>←</Text>
           </TouchableOpacity>
           <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>REFERRAL PROGRAMME</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26 }}>Earn Free Months</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26 }}>Earn Free Months</Text>
           <Text style={{ color: UI.gold3, fontFamily: "DMSans_400Regular", fontSize: 13, marginTop: 6, opacity: 0.9 }}>Friends get a FREE 14-day Advanced trial!</Text>
         </View>
       </ImageBackground>
@@ -84,8 +84,8 @@ export default function ReferralScreen() {
         {/* Referral Code Card */}
         <View style={{ backgroundColor: UI.surface, borderRadius: 24, padding: 24, borderWidth: 2, borderColor: UI.borderGold3, marginBottom: 20, alignItems: "center" }}>
           <Text style={{ color: UI.secondaryLight, fontSize: 13, marginBottom: 8 }}>Your Referral Code</Text>
-          <View style={{ backgroundColor: UI.goldAlpha10, borderRadius: 16, paddingHorizontal: 32, paddingVertical: 16, borderWidth: 2, borderColor: "rgba(245,158,11,0.28)", marginBottom: 16 }}>
-            <Text style={{ color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 32, letterSpacing: 4 }}>
+          <View style={{ backgroundColor: UI.goldAlpha10, borderRadius: 16, paddingHorizontal: 32, paddingVertical: 16, borderWidth: 2, borderColor: "rgba(255,108,50,0.28)", marginBottom: 16 }}>
+            <Text style={{ color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 32, letterSpacing: 4 }}>
               {referralData?.code ?? "..."}
             </Text>
           </View>
@@ -110,17 +110,17 @@ export default function ReferralScreen() {
         {/* Stats */}
         <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
           <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10, alignItems: "center" }}>
-            <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>{referralCount}</Text>
+            <Text style={{ color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>{referralCount}</Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 12, marginTop: 4 }}>Friends Referred</Text>
           </View>
           <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10, alignItems: "center" }}>
-            <Text style={{ color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>{creditsEarned}</Text>
+            <Text style={{ color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>{creditsEarned}</Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 12, marginTop: 4 }}>Months Earned</Text>
           </View>
         </View>
 
         {/* Reward Tiers */}
-        <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 18, marginBottom: 12 }}>Reward Tiers</Text>
+        <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 18, marginBottom: 12 }}>Reward Tiers</Text>
         {rewards.map((r, i) => (
           <View key={i} style={{
             backgroundColor: r.achieved ? "#052e16" : UI.surface,
@@ -149,7 +149,7 @@ export default function ReferralScreen() {
 
         {/* How it works */}
         <View style={{ marginTop: 12, backgroundColor: UI.surface, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 16, marginBottom: 12 }}>How It Works</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16, marginBottom: 12 }}>How It Works</Text>
           {[
             { step: "1", text: "Share your referral code with friends" },
             { step: "2", text: "Friend signs up and enters your code" },
@@ -158,9 +158,9 @@ export default function ReferralScreen() {
           ].map((s, i) => (
             <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: UI.gold, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 13 }}>{s.step}</Text>
+                <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 13 }}>{s.step}</Text>
               </View>
-              <Text style={{ color: "#D1D5DB", fontSize: 14, flex: 1, lineHeight: 20, paddingTop: 4 }}>{s.text}</Text>
+              <Text style={{ color: UI.text, fontSize: 14, flex: 1, lineHeight: 20, paddingTop: 4 }}>{s.text}</Text>
             </View>
           ))}
         </View>

@@ -141,7 +141,7 @@ export function TrendChart({ data, title = "Muscle Balance Trend", height = 200,
         </View>
         {selectedMuscle && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <View style={{ width: 8, height: 3, borderRadius: 1, backgroundColor: "#A855F7" }} />
+            <View style={{ width: 8, height: 3, borderRadius: 1, backgroundColor: UI.recovery }} />
             <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 9 }}>{selectedMuscle.replace(/_/g, " ")}</Text>
           </View>
         )}
@@ -181,7 +181,7 @@ export function TrendChart({ data, title = "Muscle Balance Trend", height = 200,
           {/* Overall score line */}
           {overallPath && <Path d={overallPath} stroke={SF.gold1} strokeWidth={2.5} fill="none" />}
           {/* Muscle-specific line */}
-          {musclePath && <Path d={musclePath} stroke="#A855F7" strokeWidth={2} fill="none" strokeDasharray="4,2" />}
+          {musclePath && <Path d={musclePath} stroke={UI.recovery} strokeWidth={2} fill="none" strokeDasharray="4,2" />}
 
           {/* Data points */}
           {points.map((p, i) => (
@@ -269,12 +269,12 @@ export function TrendChart({ data, title = "Muscle Balance Trend", height = 200,
                 onPress={() => setSelectedMuscle(selectedMuscle === m ? null : m)}
                 style={{
                   paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6,
-                  backgroundColor: selectedMuscle === m ? "rgba(168,85,247,0.15)" : SF.surface,
-                  borderWidth: 1, borderColor: selectedMuscle === m ? "#A855F7" : SF.border,
+                  backgroundColor: selectedMuscle === m ? "rgba(185,165,255,0.15)" : SF.surface,
+                  borderWidth: 1, borderColor: selectedMuscle === m ? UI.recovery : SF.border,
                 }}
               >
                 <Text style={{
-                  color: selectedMuscle === m ? "#A855F7" : SF.muted,
+                  color: selectedMuscle === m ? UI.recovery : SF.muted,
                   fontFamily: "DMSans_600SemiBold", fontSize: 9,
                 }}>{m.replace(/_/g, " ")}</Text>
               </TouchableOpacity>

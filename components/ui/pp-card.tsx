@@ -9,7 +9,7 @@
  *
  * Usage:
  *   <PPCard>Content here</PPCard>
- *   <PPCard variant="accent" accentColor="#8B5CF6" onPress={handleTap}>
+ *   <PPCard variant="accent" accentColor={UI.recovery} onPress={handleTap}>
  *     <Text>Tappable purple-accent card</Text>
  *   </PPCard>
  */
@@ -31,7 +31,7 @@ interface PPCardProps {
 export function PPCard({
   children,
   variant = "default",
-  accentColor = "#8B5CF6",
+  accentColor = UI.recovery,
   onPress,
   style,
   noPadding = false,

@@ -45,10 +45,10 @@ interface Post {
 }
 
 const CHALLENGES = [
-  { id: 1, title: "30-Day Squat Challenge", participants: 1243, daysLeft: 12, emoji: "🏋️", color: "#7c3aed" },
-  { id: 2, title: "10K Steps Daily", participants: 3891, daysLeft: 5, emoji: "🚶", color: "#0ea5e9" },
-  { id: 3, title: "No Sugar February", participants: 892, daysLeft: 18, emoji: "🚫", color: "#ef4444" },
-  { id: 4, title: "7-Day Plank Streak", participants: 567, daysLeft: 3, emoji: "💪", color: "#22c55e" },
+  { id: 1, title: "30-Day Squat Challenge", participants: 1243, daysLeft: 12, emoji: "🏋️", color: UI.recovery },
+  { id: 2, title: "10K Steps Daily", participants: 3891, daysLeft: 5, emoji: "🚶", color: UI.selected },
+  { id: 3, title: "No Sugar February", participants: 892, daysLeft: 18, emoji: "🚫", color: UI.danger },
+  { id: 4, title: "7-Day Plank Streak", participants: 567, daysLeft: 3, emoji: "💪", color: UI.success },
 ];
 
 function timeAgo(dateStr: string) {
@@ -254,7 +254,7 @@ export default function SocialFeedScreen() {
 
           {feedQuery.isLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator color="#7c3aed" size="large" />
+              <ActivityIndicator color={UI.recovery} size="large" />
               <Text style={styles.loadingText}>Loading community feed...</Text>
             </View>
           ) : (
@@ -367,7 +367,7 @@ export default function SocialFeedScreen() {
             <Text style={styles.modalTitle}>Share Progress</Text>
             <TouchableOpacity onPress={handlePost} disabled={posting}>
               {posting ? (
-                <ActivityIndicator color="#7c3aed" size="small" />
+                <ActivityIndicator color={UI.recovery} size="small" />
               ) : (
                 <Text style={styles.modalPost}>Post</Text>
               )}
@@ -396,7 +396,7 @@ export default function SocialFeedScreen() {
             <TextInput
               style={styles.captionInput}
               placeholder="Share your story with the community..."
-              placeholderTextColor="#6b7280"
+              placeholderTextColor={UI.textSecondary}
               value={caption}
               onChangeText={setCaption}
               multiline
@@ -411,7 +411,7 @@ export default function SocialFeedScreen() {
                 <TextInput
                   style={styles.statsInput}
                   placeholder="e.g. 75"
-                  placeholderTextColor="#6b7280"
+                  placeholderTextColor={UI.textSecondary}
                   value={weight}
                   onChangeText={setWeight}
                   keyboardType="decimal-pad"
@@ -422,7 +422,7 @@ export default function SocialFeedScreen() {
                 <TextInput
                   style={styles.statsInput}
                   placeholder="e.g. 18"
-                  placeholderTextColor="#6b7280"
+                  placeholderTextColor={UI.textSecondary}
                   value={bodyFat}
                   onChangeText={setBodyFat}
                   keyboardType="decimal-pad"
@@ -436,7 +436,7 @@ export default function SocialFeedScreen() {
                 <TextInput
                   style={styles.statsInput}
                   placeholder="e.g. First 5K Run"
-                  placeholderTextColor="#6b7280"
+                  placeholderTextColor={UI.textSecondary}
                   value={achievement}
                   onChangeText={setAchievement}
                 />
@@ -475,104 +475,104 @@ const styles = StyleSheet.create({
   backBtn: { alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 4 },
   backText: { color: "#fff", fontSize: 16 },
   heroContent: { paddingBottom: 10 },
-  heroLabel: { color: "#a78bfa", fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 2, marginBottom: 4 },
-  heroTitle: { color: "#fff", fontSize: 28, fontFamily: "BebasNeue_400Regular", marginBottom: 4 },
+  heroLabel: { color: UI.recovery, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 2, marginBottom: 4 },
+  heroTitle: { color: "#fff", fontSize: 28, fontFamily: "BarlowCondensed_800ExtraBold_Italic", marginBottom: 4 },
   heroSub: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
   tabBar: { flexDirection: "row", backgroundColor: "#111", borderBottomWidth: 1, borderBottomColor: "#222" },
   tab: { flex: 1, paddingVertical: 14, alignItems: "center" },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: "#7c3aed" },
-  tabText: { color: "#6b7280", fontSize: 14, fontFamily: "DMSans_600SemiBold" },
-  tabTextActive: { color: "#a78bfa" },
-  shareBarRow: { padding: 12, backgroundColor: "#0a0a0a" },
-  shareBarBtn: { backgroundColor: "#7c3aed", borderRadius: 12, paddingVertical: 12, alignItems: "center" },
+  tabActive: { borderBottomWidth: 2, borderBottomColor: UI.recovery },
+  tabText: { color: UI.textSecondary, fontSize: 14, fontFamily: "DMSans_600SemiBold" },
+  tabTextActive: { color: UI.recovery },
+  shareBarRow: { padding: 12, backgroundColor: UI.canvas },
+  shareBarBtn: { backgroundColor: UI.recovery, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
   shareBarBtnText: { color: "#fff", fontSize: 15, fontFamily: "DMSans_700Bold" },
   loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 60 },
-  loadingText: { color: "#6b7280", marginTop: 12, fontSize: 14 },
-  postCard: { backgroundColor: "#111827", borderRadius: 16, marginBottom: 16, overflow: "hidden", borderWidth: 1, borderColor: "#1f2937" },
+  loadingText: { color: UI.textSecondary, marginTop: 12, fontSize: 14 },
+  postCard: { backgroundColor: UI.canvas, borderRadius: 16, marginBottom: 16, overflow: "hidden", borderWidth: 1, borderColor: UI.raised },
   postHeader: { flexDirection: "row", alignItems: "center", padding: 14, gap: 10 },
-  avatarCircle: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#1f2937", alignItems: "center", justifyContent: "center" },
+  avatarCircle: { width: 42, height: 42, borderRadius: 21, backgroundColor: UI.raised, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 22 },
   postUserName: { color: "#fff", fontSize: 14, fontFamily: "DMSans_700Bold" },
-  postTime: { color: "#6b7280", fontSize: 12 },
+  postTime: { color: UI.textSecondary, fontSize: 12 },
   typeBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   typeBadgePurple: { backgroundColor: "#2d1b69" },
-  typeBadgeGold: { backgroundColor: "#451a03" },
+  typeBadgeGold: { backgroundColor: UI.raised },
   typeBadgeBlue: { backgroundColor: "#0c2340" },
   typeBadgeText: { color: "#fff", fontSize: 10, fontFamily: "DMSans_700Bold" },
   postImage: { width: "100%", height: 220 },
-  achievementBanner: { backgroundColor: "#451a03", padding: 12, margin: 14, borderRadius: 10 },
-  achievementText: { color: "#fbbf24", fontSize: 15, fontFamily: "DMSans_700Bold", textAlign: "center" },
-  postCaption: { color: "#e5e7eb", fontSize: 14, lineHeight: 22, paddingHorizontal: 14, paddingBottom: 10 },
+  achievementBanner: { backgroundColor: UI.raised, padding: 12, margin: 14, borderRadius: 10 },
+  achievementText: { color: UI.action, fontSize: 15, fontFamily: "DMSans_700Bold", textAlign: "center" },
+  postCaption: { color: UI.text, fontSize: 14, lineHeight: 22, paddingHorizontal: 14, paddingBottom: 10 },
   statsRow: { flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingBottom: 10 },
-  statChip: { backgroundColor: "#1f2937", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center" },
-  statChipLabel: { color: "#6b7280", fontSize: 11 },
-  statChipValue: { color: "#a78bfa", fontSize: 16, fontFamily: "DMSans_700Bold" },
-  postActions: { flexDirection: "row", borderTopWidth: 1, borderTopColor: "#1f2937", paddingVertical: 10, paddingHorizontal: 14, gap: 16 },
+  statChip: { backgroundColor: UI.raised, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center" },
+  statChipLabel: { color: UI.textSecondary, fontSize: 11 },
+  statChipValue: { color: UI.recovery, fontSize: 16, fontFamily: "DMSans_700Bold" },
+  postActions: { flexDirection: "row", borderTopWidth: 1, borderTopColor: UI.raised, paddingVertical: 10, paddingHorizontal: 14, gap: 16 },
   likeBtn: { flexDirection: "row", alignItems: "center" },
-  likeBtnText: { color: "#9ca3af", fontSize: 14 },
+  likeBtnText: { color: UI.textSecondary, fontSize: 14 },
   commentBtn: {},
-  commentBtnText: { color: "#9ca3af", fontSize: 14 },
+  commentBtnText: { color: UI.textSecondary, fontSize: 14 },
   shareBtn: {},
-  shareBtnText: { color: "#9ca3af", fontSize: 14 },
+  shareBtnText: { color: UI.textSecondary, fontSize: 14 },
   emptyState: { alignItems: "center", paddingTop: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 12 },
   emptyTitle: { color: "#fff", fontSize: 20, fontFamily: "DMSans_700Bold", marginBottom: 8 },
-  emptyText: { color: "#6b7280", fontSize: 14, textAlign: "center" },
-  challengesTitle: { color: "#fff", fontSize: 22, fontFamily: "BebasNeue_400Regular", marginBottom: 4 },
-  challengesSub: { color: "#6b7280", fontSize: 13, marginBottom: 20, lineHeight: 20 },
-  challengeCard: { backgroundColor: "#111827", borderRadius: 14, padding: 16, marginBottom: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderLeftWidth: 4 },
+  emptyText: { color: UI.textSecondary, fontSize: 14, textAlign: "center" },
+  challengesTitle: { color: "#fff", fontSize: 22, fontFamily: "BarlowCondensed_800ExtraBold_Italic", marginBottom: 4 },
+  challengesSub: { color: UI.textSecondary, fontSize: 13, marginBottom: 20, lineHeight: 20 },
+  challengeCard: { backgroundColor: UI.canvas, borderRadius: 14, padding: 16, marginBottom: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderLeftWidth: 4 },
   challengeLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
   challengeEmoji: { fontSize: 28 },
   challengeTitle: { color: "#fff", fontSize: 15, fontFamily: "DMSans_700Bold", marginBottom: 4 },
-  challengeParticipants: { color: "#6b7280", fontSize: 12 },
+  challengeParticipants: { color: UI.textSecondary, fontSize: 12 },
   challengeRight: { alignItems: "center", gap: 4 },
-  challengeDays: { color: "#fff", fontSize: 24, fontFamily: "BebasNeue_400Regular" },
-  challengeDaysLabel: { color: "#6b7280", fontSize: 11 },
+  challengeDays: { color: "#fff", fontSize: 24, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
+  challengeDaysLabel: { color: UI.textSecondary, fontSize: 11 },
   joinBtn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6, marginTop: 4 },
   joinBtnText: { color: "#fff", fontSize: 13, fontFamily: "DMSans_700Bold" },
   createChallengeCard: { backgroundColor: "#1e0a3c", borderRadius: 14, padding: 20, marginTop: 8, borderWidth: 1, borderColor: "#4c1d95" },
-  createChallengeTitle: { color: "#c4b5fd", fontSize: 16, fontFamily: "DMSans_700Bold", marginBottom: 8 },
-  createChallengeText: { color: "#9ca3af", fontSize: 13, lineHeight: 20, marginBottom: 14 },
-  createChallengeBtn: { backgroundColor: "#7c3aed", borderRadius: 10, paddingVertical: 10, alignItems: "center" },
+  createChallengeTitle: { color: UI.recovery, fontSize: 16, fontFamily: "DMSans_700Bold", marginBottom: 8 },
+  createChallengeText: { color: UI.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 14 },
+  createChallengeBtn: { backgroundColor: UI.recovery, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
   createChallengeBtnText: { color: "#fff", fontSize: 14, fontFamily: "DMSans_700Bold" },
-  modalContainer: { flex: 1, backgroundColor: "#0a0a0a" },
-  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#1f2937" },
-  modalCancel: { color: "#9ca3af", fontSize: 16 },
+  modalContainer: { flex: 1, backgroundColor: UI.canvas },
+  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: UI.raised },
+  modalCancel: { color: UI.textSecondary, fontSize: 16 },
   modalTitle: { color: "#fff", fontSize: 17, fontFamily: "DMSans_700Bold" },
-  modalPost: { color: "#7c3aed", fontSize: 16, fontFamily: "DMSans_700Bold" },
+  modalPost: { color: UI.recovery, fontSize: 16, fontFamily: "DMSans_700Bold" },
   modalBody: { flex: 1, padding: 16 },
-  modalLabel: { color: "#9ca3af", fontSize: 13, fontFamily: "DMSans_600SemiBold", marginBottom: 8, marginTop: 16 },
+  modalLabel: { color: UI.textSecondary, fontSize: 13, fontFamily: "DMSans_600SemiBold", marginBottom: 8, marginTop: 16 },
   postTypeRow: { flexDirection: "row", gap: 8 },
-  postTypeBtn: { flex: 1, backgroundColor: "#1f2937", borderRadius: 10, paddingVertical: 10, alignItems: "center", borderWidth: 1, borderColor: UI.borderGold },
-  postTypeBtnActive: { backgroundColor: "#2d1b69", borderColor: "#7c3aed" },
-  postTypeBtnText: { color: "#9ca3af", fontSize: 12, fontFamily: "DMSans_600SemiBold" },
-  postTypeBtnTextActive: { color: "#c4b5fd" },
-  captionInput: { backgroundColor: "#1f2937", borderRadius: 12, padding: 14, color: "#fff", fontSize: 14, lineHeight: 22, minHeight: 100, textAlignVertical: "top", borderWidth: 1, borderColor: UI.borderGold },
+  postTypeBtn: { flex: 1, backgroundColor: UI.raised, borderRadius: 10, paddingVertical: 10, alignItems: "center", borderWidth: 1, borderColor: UI.borderGold },
+  postTypeBtnActive: { backgroundColor: "#2d1b69", borderColor: UI.recovery },
+  postTypeBtnText: { color: UI.textSecondary, fontSize: 12, fontFamily: "DMSans_600SemiBold" },
+  postTypeBtnTextActive: { color: UI.recovery },
+  captionInput: { backgroundColor: UI.raised, borderRadius: 12, padding: 14, color: "#fff", fontSize: 14, lineHeight: 22, minHeight: 100, textAlignVertical: "top", borderWidth: 1, borderColor: UI.borderGold },
   statsInputRow: { flexDirection: "row", gap: 12 },
   statsInputGroup: { flex: 1 },
-  statsInputLabel: { color: "#6b7280", fontSize: 12, marginBottom: 6 },
-  statsInput: { backgroundColor: "#1f2937", borderRadius: 10, padding: 12, color: "#fff", fontSize: 14, borderWidth: 1, borderColor: UI.borderGold },
-  photoPickerBtn: { backgroundColor: "#1f2937", borderRadius: 12, height: 120, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: UI.borderGold, borderStyle: "dashed", overflow: "hidden" },
-  photoPickerText: { color: "#6b7280", fontSize: 16 },
+  statsInputLabel: { color: UI.textSecondary, fontSize: 12, marginBottom: 6 },
+  statsInput: { backgroundColor: UI.raised, borderRadius: 10, padding: 12, color: "#fff", fontSize: 14, borderWidth: 1, borderColor: UI.borderGold },
+  photoPickerBtn: { backgroundColor: UI.raised, borderRadius: 12, height: 120, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: UI.borderGold, borderStyle: "dashed", overflow: "hidden" },
+  photoPickerText: { color: UI.textSecondary, fontSize: 16 },
   selectedPhoto: { width: "100%", height: "100%" },
-  signInNote: { backgroundColor: "#1c0a00", borderRadius: 10, padding: 12, marginTop: 16, borderWidth: 1, borderColor: "#92400e" },
-  signInNoteText: { color: "#fbbf24", fontSize: 12, lineHeight: 18 },
+  signInNote: { backgroundColor: UI.surface, borderRadius: 10, padding: 12, marginTop: 16, borderWidth: 1, borderColor: UI.textSecondary },
+  signInNoteText: { color: UI.action, fontSize: 12, lineHeight: 18 },
   // Seed data banner
-  seedBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(124,58,237,0.1)", borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "rgba(124,58,237,0.25)" },
+  seedBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(185,165,255,0.1)", borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "rgba(185,165,255,0.25)" },
   seedBannerEmoji: { fontSize: 24 },
-  seedBannerTitle: { color: "#c4b5fd", fontSize: 14, fontWeight: "700", marginBottom: 2 },
-  seedBannerText: { color: "#9ca3af", fontSize: 12, lineHeight: 17 },
+  seedBannerTitle: { color: UI.recovery, fontSize: 14, fontWeight: "700", marginBottom: 2 },
+  seedBannerText: { color: UI.textSecondary, fontSize: 12, lineHeight: 17 },
   // Featured weekly challenge
   featuredChallengeCard: { backgroundColor: "#111", borderRadius: 16, padding: 20, marginBottom: 20, borderWidth: 2, alignItems: "center" },
   featuredBadge: { backgroundColor: UI.borderGold, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20, marginBottom: 12 },
-  featuredBadgeText: { color: "#fbbf24", fontSize: 10, fontWeight: "800", letterSpacing: 2 },
+  featuredBadgeText: { color: UI.action, fontSize: 10, fontWeight: "800", letterSpacing: 2 },
   featuredEmoji: { fontSize: 48, marginBottom: 8 },
   featuredTitle: { color: "#fff", fontSize: 22, fontWeight: "800", textAlign: "center", marginBottom: 6 },
-  featuredDesc: { color: "#9ca3af", fontSize: 13, textAlign: "center", lineHeight: 19, marginBottom: 14 },
+  featuredDesc: { color: UI.textSecondary, fontSize: 13, textAlign: "center", lineHeight: 19, marginBottom: 14 },
   featuredMeta: { flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 14 },
-  featuredMetaText: { color: "#d1d5db", fontSize: 12 },
+  featuredMetaText: { color: UI.text, fontSize: 12 },
   featuredTips: { alignSelf: "stretch", gap: 6, marginBottom: 14 },
-  featuredTipText: { color: "#9ca3af", fontSize: 12, lineHeight: 17 },
+  featuredTipText: { color: UI.textSecondary, fontSize: 12, lineHeight: 17 },
   featuredRewards: { flexDirection: "row", gap: 8, marginBottom: 16 },
   rewardChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
   rewardChipText: { fontSize: 12, fontWeight: "700" },

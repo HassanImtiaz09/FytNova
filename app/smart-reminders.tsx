@@ -234,7 +234,7 @@ export default function SmartRemindersScreen() {
               <View style={styles.toggleRow}>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <MaterialIcons name="emoji-people" size={18} color="#3B82F6" />
+                    <MaterialIcons name="emoji-people" size={18} color={UI.sky} />
                     <Text style={[styles.toggleLabel, { color: colors.foreground }]}>Comeback Nudges</Text>
                   </View>
                   <Text style={[styles.toggleDesc, { color: colors.muted }]}>
@@ -314,7 +314,7 @@ export default function SmartRemindersScreen() {
               <View style={styles.toggleRow}>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <MaterialIcons name="nightlight" size={18} color="#8B5CF6" />
+                    <MaterialIcons name="nightlight" size={18} color={UI.recovery} />
                     <Text style={[styles.toggleLabel, { color: colors.foreground }]}>Evening Push</Text>
                   </View>
                   <Text style={[styles.toggleDesc, { color: colors.muted }]}>

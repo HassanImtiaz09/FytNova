@@ -73,7 +73,7 @@ export default function OfflineCacheScreen() {
         ) : status ? (
           <>
             {/* Network Status */}
-            <View style={[s.statusCard, { borderColor: status.isOnline ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)" }]}>
+            <View style={[s.statusCard, { borderColor: status.isOnline ? "rgba(85,214,176,0.3)" : "rgba(255,141,152,0.3)" }]}>
               <View style={s.statusRow}>
                 <MaterialIcons
                   name={status.isOnline ? "wifi" : "wifi-off"}
@@ -225,7 +225,7 @@ const s = StyleSheet.create({
   headerCenter: { flex: 1 },
   headerTitle: {
     color: C.fg,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 22,
   },
   headerSub: {
@@ -353,10 +353,10 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "rgba(239,68,68,0.06)",
+    backgroundColor: "rgba(255,141,152,0.06)",
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "rgba(239,68,68,0.2)",
+    borderColor: "rgba(255,141,152,0.2)",
   },
 });

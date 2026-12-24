@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     fontSize: 36,
   },
   phaseTitle: {
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 26,
     color: "#FFFFFF",
     letterSpacing: 1.5,

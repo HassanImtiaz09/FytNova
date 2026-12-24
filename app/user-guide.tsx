@@ -108,14 +108,14 @@ export default function UserGuideScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: SF.bg }}>
       <ImageBackground source={{ uri: HERO_BG }} style={{ height: 180 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(10,5,0,0.78)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.78)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{ position: "absolute", top: 52, left: 20, width: 38, height: 38, borderRadius: 19, backgroundColor: UI.borderGold, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: SF.border2 }}
             onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
             <MaterialIcons name="arrow-back" size={20} color={SF.gold} />
           </TouchableOpacity>
           <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>FYTNOVA</Text>
-          <Text style={{ color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>User Guide</Text>
+          <Text style={{ color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>User Guide</Text>
           <Text style={{ color: SF.gold3, fontFamily: "DMSans_400Regular", fontSize: 13, marginTop: 4 }}>
             Everything you need to get the most out of the app
           </Text>
@@ -190,7 +190,7 @@ export default function UserGuideScreen() {
           <TouchableOpacity
             style={{ backgroundColor: SF.gold, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 32, marginTop: 8 }}
             onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
-            <Text style={{ color: SF.bg, fontFamily: "BebasNeue_400Regular", fontSize: 15 }}>Let's Go ⚡</Text>
+            <Text style={{ color: SF.bg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 15 }}>Let's Go ⚡</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

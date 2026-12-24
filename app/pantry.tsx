@@ -15,7 +15,6 @@ import { usePantry, PANTRY_CATEGORIES, COMMON_PANTRY_ITEMS, CATEGORY_ICONS, type
 import { useCalories } from "@/lib/calorie-context";
 import { trpc } from "@/lib/trpc";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { schedulePantryExpiryNotifications } from "@/lib/notification-service";
 import { shareShoppingListAsText, exportShoppingListPdf, type ShoppingExportItem } from "@/lib/shopping-pdf";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
@@ -66,16 +65,6 @@ export default function PantryScreen() {
   const grouped = useMemo(() => getItemsByCategory(), [items]);
   const expiringItems = useMemo(() => getExpiringItems(3), [items]);
   const nonEmptyCategories = useMemo(() => PANTRY_CATEGORIES.filter(c => grouped[c]?.length > 0), [grouped]);
-
-  // Schedule expiry notifications whenever pantry items change
-  React.useEffect(() => {
-    const expiryItems = items
-      .filter(i => i.expiresAt)
-      .map(i => ({ id: i.id, name: i.name, expiryDate: i.expiresAt! }));
-    if (expiryItems.length > 0) {
-      schedulePantryExpiryNotifications(expiryItems).catch(() => {});
-    }
-  }, [items]);
 
   // Load user dietary preference and goal from AsyncStorage
   const [userGoal, setUserGoal] = useState("build_muscle");
@@ -365,12 +354,12 @@ export default function PantryScreen() {
       {/* Hero Header */}
       <View style={{ width: "100%", height: 130, overflow: "hidden" }}>
         <ImageBackground source={{ uri: PANTRY_BG }} style={{ width: "100%", height: 200 }} resizeMode="cover" />
-        <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(8,8,16,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(11,20,38,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity onPress={() => router.back()} style={{ position: "absolute", top: 52, left: 16 }}>
             <MaterialIcons name="arrow-back" size={24} color={UI.fg} />
           </TouchableOpacity>
           <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>SMART KITCHEN</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26, letterSpacing: -0.5 }}>My Pantry</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>My Pantry</Text>
         </View>
       </View>
 
@@ -414,24 +403,24 @@ export default function PantryScreen() {
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold" }}>TOTAL ITEMS</Text>
-                <Text style={{ color: UI.gold3, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>{items.length}</Text>
+                <Text style={{ color: UI.gold3, fontSize: 22, fontFamily: "BarlowCondensed_800ExtraBold_Italic" }}>{items.length}</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold" }}>CATEGORIES</Text>
-                <Text style={{ color: UI.gold3, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>{nonEmptyCategories.length}</Text>
+                <Text style={{ color: UI.gold3, fontSize: 22, fontFamily: "BarlowCondensed_800ExtraBold_Italic" }}>{nonEmptyCategories.length}</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: expiringItems.length > 0 ? "rgba(239,68,68,0.08)" : UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: expiringItems.length > 0 ? "rgba(239,68,68,0.20)" : UI.goldAlpha10 }}>
+              <View style={{ flex: 1, backgroundColor: expiringItems.length > 0 ? "rgba(255,141,152,0.08)" : UI.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: expiringItems.length > 0 ? "rgba(255,141,152,0.20)" : UI.goldAlpha10 }}>
                 <Text style={{ color: expiringItems.length > 0 ? UI.red : UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold" }}>EXPIRING</Text>
-                <Text style={{ color: expiringItems.length > 0 ? "#F87171" : UI.gold3, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>{expiringItems.length}</Text>
+                <Text style={{ color: expiringItems.length > 0 ? UI.danger : UI.gold3, fontSize: 22, fontFamily: "BarlowCondensed_800ExtraBold_Italic" }}>{expiringItems.length}</Text>
               </View>
             </View>
 
             {/* Expiring soon warning */}
             {expiringItems.length > 0 && (
-              <View style={{ backgroundColor: "rgba(239,68,68,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(239,68,68,0.15)" }}>
+              <View style={{ backgroundColor: "rgba(255,141,152,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(255,141,152,0.15)" }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
                   <MaterialIcons name="warning" size={16} color={UI.red} />
-                  <Text style={{ color: "#F87171", fontFamily: "DMSans_700Bold", fontSize: 13 }}>Expiring Soon</Text>
+                  <Text style={{ color: UI.danger, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Expiring Soon</Text>
                 </View>
                 {expiringItems.slice(0, 3).map(item => (
                   <Text key={item.id} style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginLeft: 22 }}>
@@ -465,8 +454,8 @@ export default function PantryScreen() {
                       )}
                     </View>
                     {item.source === "ai-scan" && (
-                      <View style={{ backgroundColor: "rgba(59,130,246,0.10)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, marginRight: 8 }}>
-                        <Text style={{ color: "#3B82F6", fontSize: 9, fontFamily: "DMSans_600SemiBold" }}>AI SCAN</Text>
+                      <View style={{ backgroundColor: "rgba(124,176,255,0.10)", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, marginRight: 8 }}>
+                        <Text style={{ color: UI.sky, fontSize: 9, fontFamily: "DMSans_600SemiBold" }}>AI SCAN</Text>
                       </View>
                     )}
                     <TouchableOpacity onPress={() => removeItem(item.id)} style={{ padding: 4 }}>
@@ -499,15 +488,15 @@ export default function PantryScreen() {
             <TouchableOpacity
               onPress={handleAIScan}
               disabled={scanning}
-              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(59,130,246,0.10)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.20)" }}
+              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(124,176,255,0.10)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.20)" }}
             >
               {scanning ? (
-                <ActivityIndicator color="#3B82F6" size="small" />
+                <ActivityIndicator color={UI.sky} size="small" />
               ) : (
-                <MaterialIcons name="photo-camera" size={24} color="#3B82F6" />
+                <MaterialIcons name="photo-camera" size={24} color={UI.sky} />
               )}
               <View>
-                <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 15 }}>
+                <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold", fontSize: 15 }}>
                   {scanning ? "Scanning..." : "Scan Pantry / Fridge"}
                 </Text>
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 11 }}>
@@ -519,7 +508,7 @@ export default function PantryScreen() {
             {/* Barcode Scanner Button */}
             <TouchableOpacity
               onPress={() => router.push("/barcode-scanner" as any)} {...a11yButton("Scan barcode")}
-              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(34,197,94,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(34,197,94,0.20)" }}
+              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(85,214,176,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(85,214,176,0.20)" }}
             >
               <MaterialIcons name="qr-code-scanner" size={24} color={UI.green} />
               <View>
@@ -531,7 +520,7 @@ export default function PantryScreen() {
             {/* Scan Receipt Button */}
             <TouchableOpacity
               onPress={() => router.push("/scan-receipt" as any)}
-              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.20)" }}
+              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.20)" }}
             >
               <MaterialIcons name="receipt-long" size={24} color={UI.blue} />
               <View>
@@ -543,7 +532,7 @@ export default function PantryScreen() {
             {/* Meal Prep Planner */}
             <TouchableOpacity
               onPress={() => router.push("/meal-prep" as any)} {...a11yButton("Get meal prep suggestions")}
-              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(34,197,94,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(34,197,94,0.20)" }}
+              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(85,214,176,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(85,214,176,0.20)" }}
             >
               <MaterialIcons name="auto-awesome" size={24} color={UI.green} />
               <View style={{ flex: 1 }}>
@@ -684,10 +673,10 @@ export default function PantryScreen() {
                           <MaterialIcons name="local-fire-department" size={12} color={UI.gold2} />
                           <Text style={{ color: UI.gold2, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{meal.estimatedCalories} kcal</Text>
                         </View>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                          <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>P: {meal.estimatedProtein}g</Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                          <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>P: {meal.estimatedProtein}g</Text>
                         </View>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(253,230,138,0.08)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(242,246,252,0.08)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                           <Text style={{ color: UI.gold3, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>C: {meal.estimatedCarbs}g</Text>
                         </View>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: UI.dim, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
@@ -701,9 +690,9 @@ export default function PantryScreen() {
 
                       {/* Missing ingredients warning */}
                       {meal.missingIngredients.length > 0 && (
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 8, backgroundColor: "rgba(239,68,68,0.06)", borderRadius: 8, padding: 8 }}>
-                          <MaterialIcons name="shopping-cart" size={14} color="#F87171" />
-                          <Text style={{ color: "#F87171", fontFamily: "DMSans_500Medium", fontSize: 11 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 8, backgroundColor: "rgba(255,141,152,0.06)", borderRadius: 8, padding: 8 }}>
+                          <MaterialIcons name="shopping-cart" size={14} color={UI.danger} />
+                          <Text style={{ color: UI.danger, fontFamily: "DMSans_500Medium", fontSize: 11 }}>
                             Need: {meal.missingIngredients.join(", ")}
                           </Text>
                         </View>
@@ -716,11 +705,11 @@ export default function PantryScreen() {
                           <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Ingredients</Text>
                           {meal.ingredients.map((ing, i) => (
                             <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 4 }}>
-                              <MaterialIcons name={ing.fromPantry ? "check-circle" : "radio-button-unchecked"} size={14} color={ing.fromPantry ? UI.green : "#F87171"} />
+                              <MaterialIcons name={ing.fromPantry ? "check-circle" : "radio-button-unchecked"} size={14} color={ing.fromPantry ? UI.green : UI.danger} />
                               <Text style={{ color: UI.fg, fontFamily: "DMSans_400Regular", fontSize: 13 }}>
                                 {ing.quantity ? `${ing.quantity} ` : ""}{ing.name}
                               </Text>
-                              {!ing.fromPantry && <Text style={{ color: "#F87171", fontFamily: "DMSans_500Medium", fontSize: 10 }}>(need to buy)</Text>}
+                              {!ing.fromPantry && <Text style={{ color: UI.danger, fontFamily: "DMSans_500Medium", fontSize: 10 }}>(need to buy)</Text>}
                             </View>
                           ))}
 
@@ -830,10 +819,10 @@ export default function PantryScreen() {
               </View>
             ) : (
               <>
-                <View style={{ backgroundColor: "rgba(59,130,246,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)" }}>
+                <View style={{ backgroundColor: "rgba(124,176,255,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(124,176,255,0.15)" }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                    <MaterialIcons name="lightbulb" size={16} color="#3B82F6" />
-                    <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 13 }}>Smart Shopping Tip</Text>
+                    <MaterialIcons name="lightbulb" size={16} color={UI.sky} />
+                    <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold", fontSize: 13 }}>Smart Shopping Tip</Text>
                   </View>
                   <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, lineHeight: 18 }}>
                     These suggestions are prioritised to give you the most meals for the least cost, based on your {items.length} pantry items and {userGoal.replace(/_/g, " ")} goal.
@@ -854,10 +843,10 @@ export default function PantryScreen() {
                       }));
                       shareShoppingListAsText(exportItems, undefined);
                     }}
-                    style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "rgba(59,130,246,0.10)", borderRadius: 12, paddingVertical: 12, borderWidth: 1, borderColor: "rgba(59,130,246,0.20)" }}
+                    style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "rgba(124,176,255,0.10)", borderRadius: 12, paddingVertical: 12, borderWidth: 1, borderColor: "rgba(124,176,255,0.20)" }}
                   >
-                    <MaterialIcons name="share" size={16} color="#3B82F6" />
-                    <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Share as Text</Text>
+                    <MaterialIcons name="share" size={16} color={UI.sky} />
+                    <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Share as Text</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => {
@@ -891,7 +880,7 @@ export default function PantryScreen() {
                           color={priority === "essential" ? UI.red : priority === "recommended" ? UI.gold : UI.secondaryLight}
                         />
                         <Text style={{
-                          color: priority === "essential" ? "#F87171" : priority === "recommended" ? UI.gold2 : UI.secondaryLight,
+                          color: priority === "essential" ? UI.danger : priority === "recommended" ? UI.gold2 : UI.secondaryLight,
                           fontFamily: "DMSans_700Bold", fontSize: 13, textTransform: "capitalize",
                         }}>{priority}</Text>
                       </View>
@@ -903,7 +892,7 @@ export default function PantryScreen() {
                                 <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>{item.name}</Text>
                                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2 }}>{item.reason}</Text>
                               </View>
-                              <View style={{ backgroundColor: "rgba(34,197,94,0.10)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                              <View style={{ backgroundColor: "rgba(85,214,176,0.10)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                                 <Text style={{ color: UI.green, fontFamily: "DMSans_600SemiBold", fontSize: 11 }}>{item.estimatedCost}</Text>
                               </View>
                             </View>
@@ -928,10 +917,10 @@ export default function PantryScreen() {
                   );
                 })}
                 {/* ── Grocery Price Comparison & Delivery Links ── */}
-                <View style={{ backgroundColor: "rgba(59,130,246,0.06)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)", marginTop: 8 }}>
+                <View style={{ backgroundColor: "rgba(124,176,255,0.06)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.15)", marginTop: 8 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                    <MaterialIcons name="store" size={18} color="#3B82F6" />
-                    <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 14 }}>Compare Prices & Order</Text>
+                    <MaterialIcons name="store" size={18} color={UI.sky} />
+                    <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Compare Prices & Order</Text>
                   </View>
                   <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, lineHeight: 18, marginBottom: 12 }}>
                     Tap a store below to search for your shopping list items. Prices vary by location.
@@ -1014,7 +1003,7 @@ export default function PantryScreen() {
 
             {/* Items Used This Week */}
             {weeklyReport.used.length > 0 && (
-              <View style={{ backgroundColor: "rgba(34,197,94,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(34,197,94,0.15)" }}>
+              <View style={{ backgroundColor: "rgba(85,214,176,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(85,214,176,0.15)" }}>
                 <Text style={{ color: UI.green, fontFamily: "DMSans_700Bold", fontSize: 13, marginBottom: 8 }}>Items Used This Week</Text>
                 {weeklyReport.used.map((entry, i) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
@@ -1028,7 +1017,7 @@ export default function PantryScreen() {
 
             {/* Items Expired/Wasted */}
             {weeklyReport.expired.length > 0 && (
-              <View style={{ backgroundColor: "rgba(239,68,68,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(239,68,68,0.15)" }}>
+              <View style={{ backgroundColor: "rgba(255,141,152,0.06)", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "rgba(255,141,152,0.15)" }}>
                 <Text style={{ color: UI.red, fontFamily: "DMSans_700Bold", fontSize: 13, marginBottom: 8 }}>Items Expired / Wasted</Text>
                 {weeklyReport.expired.map((entry, i) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
@@ -1041,15 +1030,15 @@ export default function PantryScreen() {
             )}
 
             {/* Waste Reduction Tips */}
-            <View style={{ backgroundColor: "rgba(59,130,246,0.06)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(59,130,246,0.15)" }}>
+            <View style={{ backgroundColor: "rgba(124,176,255,0.06)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.15)" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                <MaterialIcons name="lightbulb" size={18} color="#3B82F6" />
-                <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 14 }}>Tips to Reduce Food Waste</Text>
+                <MaterialIcons name="lightbulb" size={18} color={UI.sky} />
+                <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Tips to Reduce Food Waste</Text>
               </View>
               {WASTE_TIPS.slice(0, 3).map((tip, i) => (
                 <View key={i} style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
-                  <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>{i + 1}.</Text>
-                  <Text style={{ color: "#D1D5DB", fontFamily: "DMSans_400Regular", fontSize: 12, lineHeight: 18, flex: 1 }}>{tip}</Text>
+                  <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>{i + 1}.</Text>
+                  <Text style={{ color: UI.text, fontFamily: "DMSans_400Regular", fontSize: 12, lineHeight: 18, flex: 1 }}>{tip}</Text>
                 </View>
               ))}
             </View>
@@ -1058,7 +1047,7 @@ export default function PantryScreen() {
             {(weeklyReport.used.length + weeklyReport.expired.length) > 0 && (
               <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha12, alignItems: "center" }}>
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_600SemiBold", fontSize: 11, letterSpacing: 1, marginBottom: 8 }}>PANTRY EFFICIENCY SCORE</Text>
-                <Text style={{ color: weeklyReport.expired.length === 0 ? UI.green : weeklyReport.expired.length <= 2 ? UI.gold2 : UI.red, fontFamily: "BebasNeue_400Regular", fontSize: 36 }}>
+                <Text style={{ color: weeklyReport.expired.length === 0 ? UI.green : weeklyReport.expired.length <= 2 ? UI.gold2 : UI.red, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 36 }}>
                   {Math.round((weeklyReport.used.length / (weeklyReport.used.length + weeklyReport.expired.length)) * 100)}%
                 </Text>
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>
@@ -1134,7 +1123,7 @@ export default function PantryScreen() {
                       height: 22,
                       borderRadius: 6,
                       borderWidth: 2,
-                      borderColor: item.checked ? UI.gold : "#374151",
+                      borderColor: item.checked ? UI.gold : UI.raised,
                       backgroundColor: item.checked
                         ? UI.borderGold
                         : "transparent",
@@ -1149,7 +1138,7 @@ export default function PantryScreen() {
                   <View style={{ flex: 1 }}>
                     <Text
                       style={{
-                        color: item.checked ? UI.fg : "#64748B",
+                        color: item.checked ? UI.fg : UI.textSecondary,
                         fontFamily: "DMSans_600SemiBold",
                         fontSize: 14,
                         textDecorationLine: item.checked ? "none" : "line-through",
@@ -1230,7 +1219,7 @@ export default function PantryScreen() {
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.8)", justifyContent: "flex-end" }}>
           <View style={{ backgroundColor: UI.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "70%" }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 20 }}>Scanned Items</Text>
+              <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 20 }}>Scanned Items</Text>
               <TouchableOpacity onPress={() => setShowScanResults(false)}>
                 <MaterialIcons name="close" size={24} color={UI.secondaryLight} />
               </TouchableOpacity>

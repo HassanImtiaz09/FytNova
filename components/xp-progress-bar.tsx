@@ -18,8 +18,8 @@ import { UI } from "@/constants/ui-colors";
 const GOLD = UI.gold;
 const GOLD_DIM = UI.goldAlpha12;
 const FG = UI.fg;
-const MUTED = "#64748B";
-const SURFACE = "#111827";
+const MUTED = UI.textSecondary;
+const SURFACE = UI.canvas;
 const BORDER = UI.border;
 
 export function XPProgressBar() {
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(239,68,68,0.10)",
+    backgroundColor: "rgba(255,141,152,0.10)",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,

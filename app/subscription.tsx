@@ -139,9 +139,9 @@ export default function SubscriptionScreen() {
           )}
           {subscription.hasUsedTrial && !subscription.isTrialActive && !subscription.isPaid && (
             <View style={[styles.trialBanner, styles.trialBannerExpired]}>
-              <MaterialIcons name="warning" size={22} color="#ef4444" />
+              <MaterialIcons name="warning" size={22} color={UI.danger} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.trialBannerTitle, { color: "#ef4444" }]}>Trial Expired</Text>
+                <Text style={[styles.trialBannerTitle, { color: UI.danger }]}>Trial Expired</Text>
                 <Text style={styles.trialBannerSub}>Subscribe now to restore Pro access</Text>
               </View>
             </View>
@@ -205,7 +205,7 @@ export default function SubscriptionScreen() {
               {billingCycle === "annual" && (
                 <>
                   <Text style={[styles.annualNote, { color: UI.gold }]}>{"\u00a3"}{annualTotals.pro.toFixed(2)}/yr {"\u00b7"} save {"\u00a3"}{annualSavings.pro.toFixed(2)}/yr</Text>
-                  <View style={[styles.savingsChip, { backgroundColor: "#EA580C20", borderColor: "#EA580C40" }]}><Text style={[styles.savingsChipText, { color: UI.orange }]}>30% OFF</Text></View>
+                  <View style={[styles.savingsChip, { backgroundColor: "#FF6C3220", borderColor: "#FF6C3240" }]}><Text style={[styles.savingsChipText, { color: UI.orange }]}>30% OFF</Text></View>
                 </>
               )}
               <View style={[styles.selectIndicator, styles.selectIndicatorPro, selectedPlan === "pro" && styles.selectIndicatorActive]}>
@@ -230,7 +230,7 @@ export default function SubscriptionScreen() {
                 <MaterialIcons
                   name={f.included ? "check-circle" : "cancel"}
                   size={18}
-                  color={f.included ? UI.gold : "#ef4444"}
+                  color={f.included ? UI.gold : UI.danger}
                 />
                 <Text style={[styles.featureLabel, !f.included && styles.featureLabelExcluded, (f as any).highlight && { color: UI.gold2, fontFamily: "DMSans_700Bold" }]}>
                   {f.label}
@@ -327,12 +327,12 @@ export default function SubscriptionScreen() {
 
 const styles = StyleSheet.create({
   hero: { height: 280 },
-  heroOverlay: { flex: 1, backgroundColor: "rgba(10,5,0,0.65)", padding: 20, justifyContent: "space-between" },
+  heroOverlay: { flex: 1, backgroundColor: "rgba(11,20,38,0.65)", padding: 20, justifyContent: "space-between" },
   backBtn: { alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 4, flexDirection: "row", alignItems: "center", gap: 6 },
   backText: { color: UI.fg, fontSize: 16, fontFamily: "DMSans_500Medium" },
   heroContent: { paddingBottom: 20 },
   heroLabel: { color: UI.gold, fontSize: 12, fontFamily: "DMSans_700Bold", letterSpacing: 2, marginBottom: 8 },
-  heroTitle: { color: UI.fg, fontSize: 32, fontFamily: "BebasNeue_400Regular", lineHeight: 40, marginBottom: 8 },
+  heroTitle: { color: UI.fg, fontSize: 32, fontFamily: "BarlowCondensed_800ExtraBold_Italic", lineHeight: 40, marginBottom: 8 },
   heroSub: { color: "rgba(255,255,255,0.8)", fontSize: 15, lineHeight: 22 },
   body: { backgroundColor: UI.bg, padding: 20, paddingBottom: 60 },
   toggleRow: { flexDirection: "row", backgroundColor: UI.surface, borderRadius: 12, padding: 4, marginBottom: 24 },
@@ -343,54 +343,54 @@ const styles = StyleSheet.create({
   saveBadge: { backgroundColor: UI.gold, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   saveBadgeText: { color: UI.fg, fontSize: 10, fontFamily: "DMSans_700Bold" },
   plansRow: { flexDirection: "row", gap: 12, marginBottom: 16 },
-  planCard: { flex: 1, backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 2, borderColor: "#2A1200", alignItems: "center" },
-  planCardPro: { backgroundColor: "#1F0D00" },
+  planCard: { flex: 1, backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 2, borderColor: UI.raised, alignItems: "center" },
+  planCardPro: { backgroundColor: UI.surface },
   planCardSelected: { borderColor: UI.orange },
   popularBadge: { backgroundColor: UI.orange, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 8 },
-  popularText: { color: UI.fg, fontSize: 9, fontFamily: "BebasNeue_400Regular", letterSpacing: 1 },
+  popularText: { color: UI.fg, fontSize: 9, fontFamily: "BarlowCondensed_800ExtraBold_Italic", letterSpacing: 1 },
   planName: { color: UI.secondaryLight, fontSize: 14, fontFamily: "DMSans_700Bold", marginBottom: 8 },
   planNamePro: { color: UI.gold2 },
   priceRow: { flexDirection: "row", alignItems: "flex-start" },
   currency: { color: UI.fg, fontSize: 18, fontFamily: "DMSans_700Bold", marginTop: 6 },
   currencyPro: { color: UI.gold },
-  price: { color: UI.fg, fontSize: 36, fontFamily: "BebasNeue_400Regular", lineHeight: 44 },
+  price: { color: UI.fg, fontSize: 36, fontFamily: "BarlowCondensed_800ExtraBold_Italic", lineHeight: 44 },
   pricePro: { color: UI.gold },
   perMonth: { color: UI.secondaryLight, fontSize: 12, marginBottom: 4 },
   perMonthPro: { color: UI.orange },
   annualNote: { color: UI.secondaryLight, fontSize: 10, marginBottom: 4 },
-  savingsChip: { backgroundColor: "#22C55E20", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: "#22C55E40", marginBottom: 8 },
+  savingsChip: { backgroundColor: "#55D6B020", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: "#55D6B040", marginBottom: 8 },
   savingsChipText: { color: UI.green, fontFamily: "DMSans_700Bold", fontSize: 9, letterSpacing: 0.5 },
-  selectIndicator: { marginTop: 8, backgroundColor: "#2A1200", borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 },
+  selectIndicator: { marginTop: 8, backgroundColor: UI.raised, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 },
   selectIndicatorPro: { backgroundColor: "#3D1A00" },
   selectIndicatorActive: { backgroundColor: UI.orange },
   selectIndicatorText: { color: UI.fg, fontSize: 12, fontFamily: "DMSans_600SemiBold" },
-  freeCallout: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#0f1f0f", borderRadius: 12, padding: 14, marginBottom: 24, borderWidth: 1, borderColor: "#22C55E30" },
-  freeCalloutText: { color: "#86efac", fontFamily: "DMSans_400Regular", fontSize: 12, flex: 1, lineHeight: 18 },
+  freeCallout: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#0f1f0f", borderRadius: 12, padding: 14, marginBottom: 24, borderWidth: 1, borderColor: "#55D6B030" },
+  freeCalloutText: { color: UI.success, fontFamily: "DMSans_400Regular", fontSize: 12, flex: 1, lineHeight: 18 },
   section: { marginBottom: 28 },
   sectionTitle: { color: UI.fg, fontSize: 18, fontFamily: "DMSans_700Bold", marginBottom: 14 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: UI.surface },
-  featureLabel: { color: "#e5e7eb", fontSize: 14, flex: 1 },
+  featureLabel: { color: UI.text, fontSize: 14, flex: 1 },
   featureLabelExcluded: { color: UI.secondaryLight },
-  compareTable: { borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: "#2A1200" },
+  compareTable: { borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: UI.raised },
   compareHeader: { flexDirection: "row", backgroundColor: UI.surface, paddingVertical: 10, paddingHorizontal: 12 },
   compareHeaderText: { color: UI.secondaryLight, fontSize: 12, fontFamily: "DMSans_700Bold" },
   compareRow: { flexDirection: "row", paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: UI.surface },
-  compareRowHighlight: { backgroundColor: "#1F0D00" },
-  compareCell: { flex: 1, color: "#e5e7eb", fontSize: 13, textAlign: "center" },
+  compareRowHighlight: { backgroundColor: UI.surface },
+  compareCell: { flex: 1, color: UI.text, fontSize: 13, textAlign: "center" },
   compareHighlightText: { color: UI.gold, fontFamily: "DMSans_700Bold" },
   compareNote: { color: UI.secondaryLight, fontSize: 12, marginTop: 10, textAlign: "center", lineHeight: 18 },
   ctaBtn: { backgroundColor: UI.orange, borderRadius: 16, paddingVertical: 18, alignItems: "center", marginBottom: 20 },
-  ctaBtnText: { color: UI.fg, fontSize: 17, fontFamily: "BebasNeue_400Regular" },
+  ctaBtnText: { color: UI.fg, fontSize: 17, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
   ctaSubText: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 4 },
-  stripeNote: { backgroundColor: "#0f172a", borderRadius: 12, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: "#1e3a5f" },
-  stripeNoteTitle: { color: "#60a5fa", fontSize: 14, fontFamily: "DMSans_700Bold", marginBottom: 8 },
+  stripeNote: { backgroundColor: UI.canvas, borderRadius: 12, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: "#1e3a5f" },
+  stripeNoteTitle: { color: UI.sky, fontSize: 14, fontFamily: "DMSans_700Bold", marginBottom: 8 },
   stripeNoteText: { color: UI.secondaryLight, fontSize: 12, lineHeight: 20 },
-  legalText: { color: "#4b5563", fontSize: 11, textAlign: "center", lineHeight: 18 },
-  trialBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#1c1000", borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#F59E0B40" },
-  trialBannerExpired: { backgroundColor: "#1a0000", borderColor: "#ef444440" },
+  legalText: { color: UI.textSecondary, fontSize: 11, textAlign: "center", lineHeight: 18 },
+  trialBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: UI.surface, borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#FF6C3240" },
+  trialBannerExpired: { backgroundColor: "#1a0000", borderColor: "#FF8D9840" },
   trialBannerTitle: { color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 14, marginBottom: 2 },
   trialBannerSub: { color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, lineHeight: 17 },
   trialBtn: { backgroundColor: UI.gold, borderRadius: 16, paddingVertical: 18, alignItems: "center", marginBottom: 12 },
-  trialBtnText: { color: UI.bg, fontSize: 17, fontFamily: "BebasNeue_400Regular" },
-  trialBtnSub: { color: "rgba(10,5,0,0.65)", fontSize: 12, marginTop: 3 },
+  trialBtnText: { color: UI.bg, fontSize: 17, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
+  trialBtnSub: { color: "rgba(11,20,38,0.65)", fontSize: 12, marginTop: 3 },
 });

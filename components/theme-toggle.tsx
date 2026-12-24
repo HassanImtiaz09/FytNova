@@ -43,11 +43,11 @@ export function ThemeToggle() {
           backgroundColor:
             colorScheme === "dark"
               ? UI.goldAlpha12
-              : "rgba(217,119,6,0.12)",
+              : "rgba(255,108,50,0.12)",
           borderColor:
             colorScheme === "dark"
               ? UI.borderGold2
-              : "rgba(217,119,6,0.25)",
+              : "rgba(255,108,50,0.25)",
         },
       ]}
       activeOpacity={0.7}

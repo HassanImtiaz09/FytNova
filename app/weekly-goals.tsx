@@ -272,7 +272,7 @@ export default function WeeklyGoalsScreen() {
                           </Text>
                         </View>
                         <View style={{
-                          backgroundColor: overallPct >= 80 ? "#22C55E20" : overallPct >= 50 ? "#F59E0B20" : "#EF444420",
+                          backgroundColor: overallPct >= 80 ? "#55D6B020" : overallPct >= 50 ? "#FF6C3220" : "#FF8D9820",
                           paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8,
                         }}>
                           <Text style={{

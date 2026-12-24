@@ -210,7 +210,7 @@ export default function BodyScanCompareScreen() {
           <TouchableOpacity
             style={{
               flex: 1, backgroundColor: SF.surface, borderRadius: 14, padding: 12,
-              borderWidth: 1, borderColor: "rgba(16,185,129,0.25)", alignItems: "center",
+              borderWidth: 1, borderColor: "rgba(85,214,176,0.25)", alignItems: "center",
             }}
             onPress={() => setDatePickerVisible("right")}
           >
@@ -263,10 +263,10 @@ export default function BodyScanCompareScreen() {
               </Animated.View>
 
               {/* Labels */}
-              <View style={{ position: "absolute", top: 12, left: 12, backgroundColor: "rgba(10,5,0,0.75)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <View style={{ position: "absolute", top: 12, left: 12, backgroundColor: "rgba(11,20,38,0.75)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11 }}>BEFORE</Text>
               </View>
-              <View style={{ position: "absolute", top: 12, right: 12, backgroundColor: "rgba(10,5,0,0.75)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <View style={{ position: "absolute", top: 12, right: 12, backgroundColor: "rgba(11,20,38,0.75)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Text style={{ color: SF.green, fontFamily: "DMSans_700Bold", fontSize: 11 }}>AFTER</Text>
               </View>
             </View>
@@ -311,7 +311,7 @@ export default function BodyScanCompareScreen() {
                   </View>
                   <View style={{ alignItems: "center", paddingHorizontal: 12 }}>
                     {stat.delta ? (
-                      <Text style={{ color: stat.delta.color, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>
+                      <Text style={{ color: stat.delta.color, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>
                         {stat.delta.text}
                       </Text>
                     ) : (
@@ -342,7 +342,7 @@ export default function BodyScanCompareScreen() {
                   backgroundColor: isLeft || isRight ? UI.dim : SF.surface,
                   borderRadius: 12, padding: 12, marginBottom: 6,
                   borderWidth: 1,
-                  borderColor: isLeft ? SF.border2 : isRight ? "rgba(16,185,129,0.25)" : SF.border,
+                  borderColor: isLeft ? SF.border2 : isRight ? "rgba(85,214,176,0.25)" : SF.border,
                 }}
                 onPress={() => {
                   // Tap to set as left or right depending on which is closer

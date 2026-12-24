@@ -261,9 +261,9 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface, borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: C.border, marginBottom: 12,
   },
-  insightTop: { borderColor: "#F59E0B40" },
-  insightAhead: { borderColor: "#22C55E40" },
-  insightBehind: { borderColor: "#3B82F640" },
+  insightTop: { borderColor: "#FF6C3240" },
+  insightAhead: { borderColor: "#55D6B040" },
+  insightBehind: { borderColor: "#7CB0FF40" },
   insightText: { flex: 1, color: C.fg, fontSize: 13, lineHeight: 18 },
   // Rankings Header
   rankingsHeader: {

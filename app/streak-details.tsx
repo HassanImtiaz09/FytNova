@@ -85,7 +85,7 @@ function getHeatmapColor(count: number): string {
   if (count === 0) return "rgba(255,255,255,0.04)";
   if (count === 1) return UI.borderGold2;
   if (count === 2) return UI.goldAlpha50;
-  return "rgba(245,158,11,0.80)";
+  return "rgba(255,108,50,0.80)";
 }
 
 // ── Milestone Card ────────────────────────────────────────────────
@@ -190,8 +190,8 @@ function WeekHistoryRow({ week }: { week: WeekResult }) {
             {weekDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} – {weekEnd.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
           </Text>
           {week.frozen && (
-            <View style={{ backgroundColor: "rgba(59,130,246,0.15)", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4 }}>
-              <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 8 }}>FROZEN</Text>
+            <View style={{ backgroundColor: "rgba(124,176,255,0.15)", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4 }}>
+              <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 8 }}>FROZEN</Text>
             </View>
           )}
         </View>
@@ -223,7 +223,7 @@ function WeekHistoryRow({ week }: { week: WeekResult }) {
         </View>
         <View style={{
           width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center",
-          backgroundColor: week.frozen ? "rgba(59,130,246,0.15)" : week.allGoalsMet ? "rgba(34,197,94,0.15)" : "rgba(239,68,68,0.1)",
+          backgroundColor: week.frozen ? "rgba(124,176,255,0.15)" : week.allGoalsMet ? "rgba(85,214,176,0.15)" : "rgba(255,141,152,0.1)",
         }}>
           <Text style={{ fontSize: 14 }}>{week.frozen ? "❄️" : week.allGoalsMet ? "🔥" : "❌"}</Text>
         </View>
@@ -258,7 +258,7 @@ function WorkoutHeatmap({ workoutHistory }: { workoutHistory: any[] }) {
           <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 11, marginTop: 2 }}>Past 3 months</Text>
         </View>
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 20 }}>{totalWorkouts}</Text>
+          <Text style={{ color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 20 }}>{totalWorkouts}</Text>
           <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10 }}>workouts in {activeDays} days</Text>
         </View>
       </View>
@@ -436,7 +436,7 @@ export default function StreakDetailsScreen() {
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero Header */}
       <ImageBackground source={{ uri: DASHBOARD_BG }} style={{ height: 200 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.75)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.75)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{
               position: "absolute", top: 52, left: 20, width: 36, height: 36, borderRadius: 10,
@@ -446,7 +446,7 @@ export default function StreakDetailsScreen() {
             <Text style={{ color: UI.fg, fontSize: 18 }}>←</Text>
           </TouchableOpacity>
           <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>CONSISTENCY TRACKER</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 28, letterSpacing: -0.5 }}>Goal Streaks</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, letterSpacing: -0.5 }}>Goal Streaks</Text>
         </View>
       </ImageBackground>
 
@@ -461,7 +461,7 @@ export default function StreakDetailsScreen() {
           <Text style={{ fontSize: 52 }}>{getStreakEmoji(streakData.currentStreak)}</Text>
           <Text style={{
             color: streakData.currentStreak > 0 ? UI.gold : UI.secondaryLight,
-            fontFamily: "BebasNeue_400Regular", fontSize: 36, marginTop: 8,
+            fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 36, marginTop: 8,
           }}>
             {streakData.currentStreak}
           </Text>
@@ -512,10 +512,10 @@ export default function StreakDetailsScreen() {
           {weekFrozen && (
             <View style={{
               marginTop: 12, flexDirection: "row", alignItems: "center", gap: 6,
-              backgroundColor: "rgba(59,130,246,0.1)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10,
+              backgroundColor: "rgba(124,176,255,0.1)", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10,
             }}>
               <Text style={{ fontSize: 16 }}>❄️</Text>
-              <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>
+              <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>
                 Streak frozen this week
               </Text>
             </View>
@@ -528,25 +528,25 @@ export default function StreakDetailsScreen() {
             flex: 1, backgroundColor: UI.goldAlpha6, borderRadius: 16, padding: 14,
             borderWidth: 1, borderColor: UI.goldAlpha10, alignItems: "center",
           }}>
-            <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 22 }}>
+            <Text style={{ color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 }}>
               {streakData.longestStreak}
             </Text>
             <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 2 }}>Best Streak</Text>
           </View>
           <View style={{
-            flex: 1, backgroundColor: "rgba(34,197,94,0.06)", borderRadius: 16, padding: 14,
-            borderWidth: 1, borderColor: "rgba(34,197,94,0.1)", alignItems: "center",
+            flex: 1, backgroundColor: "rgba(85,214,176,0.06)", borderRadius: 16, padding: 14,
+            borderWidth: 1, borderColor: "rgba(85,214,176,0.1)", alignItems: "center",
           }}>
-            <Text style={{ color: UI.green, fontFamily: "BebasNeue_400Regular", fontSize: 22 }}>
+            <Text style={{ color: UI.green, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 }}>
               {streakData.totalWeeksCompleted}
             </Text>
             <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 2 }}>Weeks Completed</Text>
           </View>
           <View style={{
-            flex: 1, backgroundColor: "rgba(139,92,246,0.06)", borderRadius: 16, padding: 14,
-            borderWidth: 1, borderColor: "rgba(139,92,246,0.1)", alignItems: "center",
+            flex: 1, backgroundColor: "rgba(185,165,255,0.06)", borderRadius: 16, padding: 14,
+            borderWidth: 1, borderColor: "rgba(185,165,255,0.1)", alignItems: "center",
           }}>
-            <Text style={{ color: "#8B5CF6", fontFamily: "BebasNeue_400Regular", fontSize: 22 }}>
+            <Text style={{ color: UI.recovery, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 }}>
               {streakData.milestones.length}
             </Text>
             <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 2 }}>Milestones</Text>
@@ -555,12 +555,12 @@ export default function StreakDetailsScreen() {
 
         {/* ── Streak Freeze Section ── */}
         <View style={{
-          marginTop: 16, backgroundColor: "rgba(59,130,246,0.04)", borderRadius: 20, padding: 16,
-          borderWidth: 1, borderColor: "rgba(59,130,246,0.12)",
+          marginTop: 16, backgroundColor: "rgba(124,176,255,0.04)", borderRadius: 20, padding: 16,
+          borderWidth: 1, borderColor: "rgba(124,176,255,0.12)",
         }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 }}>
             <View style={{
-              width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(59,130,246,0.15)",
+              width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(124,176,255,0.15)",
               alignItems: "center", justifyContent: "center",
             }}>
               <Text style={{ fontSize: 18 }}>❄️</Text>
@@ -572,11 +572,11 @@ export default function StreakDetailsScreen() {
               </Text>
             </View>
             <View style={{
-              backgroundColor: freezeAvailable && !weekFrozen ? "rgba(59,130,246,0.2)" : "rgba(255,255,255,0.05)",
+              backgroundColor: freezeAvailable && !weekFrozen ? "rgba(124,176,255,0.2)" : "rgba(255,255,255,0.05)",
               paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8,
             }}>
               <Text style={{
-                color: freezeAvailable && !weekFrozen ? "#3B82F6" : UI.secondaryLight,
+                color: freezeAvailable && !weekFrozen ? UI.sky : UI.secondaryLight,
                 fontFamily: "DMSans_700Bold", fontSize: 11,
               }}>
                 {freezesRemaining}/1
@@ -595,25 +595,25 @@ export default function StreakDetailsScreen() {
                 style={{
                   backgroundColor: "rgba(255,255,255,0.04)", borderRadius: 12, padding: 12,
                   color: UI.fg, fontFamily: "DMSans_400Regular", fontSize: 13,
-                  borderWidth: 1, borderColor: "rgba(59,130,246,0.1)", marginBottom: 10,
+                  borderWidth: 1, borderColor: "rgba(124,176,255,0.1)", marginBottom: 10,
                 }}
               />
               <TouchableOpacity
                 onPress={handleFreeze}
                 disabled={freezing}
                 style={{
-                  backgroundColor: "rgba(59,130,246,0.15)", paddingVertical: 12, borderRadius: 12,
+                  backgroundColor: "rgba(124,176,255,0.15)", paddingVertical: 12, borderRadius: 12,
                   alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6,
-                  borderWidth: 1, borderColor: "rgba(59,130,246,0.25)",
+                  borderWidth: 1, borderColor: "rgba(124,176,255,0.25)",
                   opacity: freezing ? 0.5 : 1,
                 }}
               >
                 {freezing ? (
-                  <ActivityIndicator size="small" color="#3B82F6" />
+                  <ActivityIndicator size="small" color={UI.sky} />
                 ) : (
                   <>
                     <Text style={{ fontSize: 16 }}>❄️</Text>
-                    <Text style={{ color: "#3B82F6", fontFamily: "DMSans_700Bold", fontSize: 14 }}>Freeze This Week</Text>
+                    <Text style={{ color: UI.sky, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Freeze This Week</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -622,11 +622,11 @@ export default function StreakDetailsScreen() {
 
           {weekFrozen && (
             <View style={{
-              backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 12, padding: 12, marginTop: 4,
+              backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 12, padding: 12, marginTop: 4,
               flexDirection: "row", alignItems: "center", gap: 8,
             }}>
-              <MaterialIcons name="check-circle" size={16} color="#3B82F6" />
-              <Text style={{ color: "#3B82F6", fontFamily: "DMSans_600SemiBold", fontSize: 12, flex: 1 }}>
+              <MaterialIcons name="check-circle" size={16} color={UI.sky} />
+              <Text style={{ color: UI.sky, fontFamily: "DMSans_600SemiBold", fontSize: 12, flex: 1 }}>
                 This week is frozen. Your streak is protected.
               </Text>
             </View>
@@ -640,7 +640,7 @@ export default function StreakDetailsScreen() {
 
           {/* Freeze History */}
           {streakData.freezeData.freezeHistory.length > 0 && (
-            <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(59,130,246,0.08)" }}>
+            <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(124,176,255,0.08)" }}>
               <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_700Bold", fontSize: 11, marginBottom: 6 }}>FREEZE HISTORY</Text>
               {streakData.freezeData.freezeHistory.slice(0, 5).map((freeze, i) => (
                 <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4 }}>

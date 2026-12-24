@@ -58,7 +58,7 @@ export function OfflineBanner() {
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: "rgba(30, 41, 59, 0.95)",
+    backgroundColor: "rgba(32,49,75,0.95)",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 10,

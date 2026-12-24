@@ -125,7 +125,7 @@ export default function OnboardingSummaryScreen() {
   const firstDayMeals: any[] = mealPlan?.days?.[0]?.meals ?? [];
 
   return (
-    <ScreenContainer containerClassName="bg-[#0A0500]" edges={["top", "left", "right"]}>
+    <ScreenContainer containerClassName="bg-[#0B1426]" edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 48 },
   header: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24, alignItems: "center" },
   badge: { color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 2, marginBottom: 12 },
-  title: { color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 32, textAlign: "center", lineHeight: 40, marginBottom: 12 },
+  title: { color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 32, textAlign: "center", lineHeight: 40, marginBottom: 12 },
   subtitle: { color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 15, textAlign: "center", lineHeight: 22 },
   card: { marginHorizontal: 16, marginBottom: 16, backgroundColor: SF.surface, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: SF.border },
   cardTitle: { color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 17, marginBottom: 16 },
@@ -291,17 +291,17 @@ const styles = StyleSheet.create({
   arrowCol: { alignItems: "center", paddingHorizontal: 8 },
   photoLabel: { color: SF.muted, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 1.5, marginBottom: 8 },
   photo: { width: (W - 32 - 80) / 2, height: ((W - 32 - 80) / 2) * 1.33, borderRadius: 14, borderWidth: 2, borderColor: SF.border },
-  photoPlaceholder: { backgroundColor: "#1a0d00", justifyContent: "center", alignItems: "center" },
+  photoPlaceholder: { backgroundColor: UI.surface, justifyContent: "center", alignItems: "center" },
   photoCaption: { color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 11, marginTop: 6, textAlign: "center" },
   bfBadge: { color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 13, textAlign: "center", marginTop: 4 },
   statsRow: { flexDirection: "row", justifyContent: "space-around", marginBottom: 16 },
   statBox: { alignItems: "center" },
-  statNum: { color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26, lineHeight: 32 },
+  statNum: { color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, lineHeight: 32 },
   statLabel: { color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 11, marginTop: 2, textAlign: "center" },
   weekRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 16 },
   dayDot: { width: 36, height: 36, borderRadius: 18, justifyContent: "center", alignItems: "center" },
   dayDotActive: { backgroundColor: SF.gold },
-  dayDotRest: { backgroundColor: "#1a0d00", borderWidth: 1, borderColor: SF.border },
+  dayDotRest: { backgroundColor: UI.surface, borderWidth: 1, borderColor: SF.border },
   dayDotText: { color: SF.muted, fontFamily: "DMSans_700Bold", fontSize: 12 },
   dayCard: { backgroundColor: UI.bg, borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: SF.border },
   dayCardTitle: { color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13, marginBottom: 4 },

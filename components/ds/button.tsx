@@ -1,61 +1,156 @@
-import React from "react";
+import React, { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { LinearGradient } from "expo-linear-gradient";
 import { UI } from "@/constants/ui-colors";
-import { radius, space, withAlpha } from "@/design/tokens";
+import { cut, size, space, type } from "@/design/tokens";
+import { useThemeScheme } from "@/lib/theme-provider";
+import { CutBox } from "./cut-box";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
-import { useThemeScheme } from "@/lib/theme-provider";
+
+type IconName = keyof typeof MaterialIcons.glyphMap;
 
 export interface ButtonProps {
   label: string;
   onPress?: () => void;
-  variant?: "primary" | "secondary" | "ghost";
-  icon?: keyof typeof MaterialIcons.glyphMap;
+  /** One `primary` per screen. `cobalt` and `secondary` support it; `ghost` is text only. */
+  variant?: "primary" | "cobalt" | "secondary" | "ghost";
+  icon?: IconName;
+  /** Shown at the right-hand edge of a primary button. */
+  trailingIcon?: IconName;
   loading?: boolean;
+  /** Briefly true once the work is really saved. */
+  confirmed?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  /** For an action that removes something. */
+  destructive?: boolean;
+  accessibilityLabel?: string;
   accessibilityHint?: string;
 }
 
-/** Primary (gold gradient), secondary (outlined) or ghost (text) button. */
-export function Button({ label, onPress, variant = "primary", icon, loading, disabled, fullWidth, accessibilityHint }: ButtonProps) {
+/** Long labels switch from slanted capitals to upright text, which wraps better. */
+const LONGEST_SLANTED_LABEL = 22;
+
+export function Button({
+  label,
+  onPress,
+  variant = "primary",
+  icon,
+  trailingIcon,
+  loading,
+  confirmed,
+  disabled,
+  fullWidth,
+  destructive,
+  accessibilityLabel,
+  accessibilityHint,
+}: ButtonProps) {
   "use no memo"; // colours come from a mutable palette, so skip compiler caching
   useThemeScheme(); // re-render with the new palette when the theme changes
+  const [pressed, setPressed] = useState(false);
   const isPrimary = variant === "primary";
-  const fg = isPrimary ? "#14100A" : UI.gold;
-  const content = (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingVertical: 14, paddingHorizontal: space.xl }}>
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <MaterialIcons name={icon} size={18} color={fg} /> : null}
-      <Text variant="bodyStrong" style={{ color: fg }}>{label}</Text>
-    </View>
-  );
+  const isFilled = isPrimary || variant === "cobalt";
+  const isGhost = variant === "ghost";
+
+  const ink = disabled
+    ? UI.textSecondary
+    : isPrimary
+      ? UI.onAction
+      : variant === "cobalt"
+        ? UI.onSecondaryAction
+        : destructive
+          ? UI.danger
+          : isGhost
+            ? UI.selected
+            : UI.text;
+  const fill = disabled && isFilled
+    ? UI.raised
+    : isPrimary
+      ? pressed ? UI.actionPressed : UI.actionGradient
+      : variant === "cobalt"
+        ? UI.cobaltGradient
+        : variant === "secondary"
+          ? pressed ? UI.raised : UI.surface
+          : undefined;
+  const stroke = variant === "secondary" ? (disabled ? UI.borderDecorative : destructive ? UI.danger : UI.borderControl) : undefined;
+  const slanted = isPrimary && label.length <= LONGEST_SLANTED_LABEL;
+  const shownIcon: IconName | undefined = confirmed ? "check" : icon;
+
   return (
     <PressableScale
       onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       disabled={disabled || loading}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
-      style={{
-        alignSelf: fullWidth ? "stretch" : "flex-start",
-        borderRadius: radius.pill,
-        overflow: "hidden",
-        opacity: disabled ? 0.45 : 1,
-        borderWidth: variant === "secondary" ? 1 : 0,
-        borderColor: withAlpha(UI.gold, 0.4),
-        backgroundColor: variant === "secondary" ? withAlpha(UI.gold, 0.06) : "transparent",
-      }}
+      style={{ alignSelf: fullWidth ? "stretch" : "flex-start" }}
     >
-      {isPrimary ? (
-        <LinearGradient colors={[UI.gold2, UI.gold]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-          {content}
-        </LinearGradient>
-      ) : (
-        content
-      )}
+      <CutBox
+        cut={cut.control}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={1.25}
+        style={{
+          minHeight: isPrimary ? size.primaryButton : size.target,
+          paddingHorizontal: isGhost ? space.sm : isPrimary ? space.xl : space.md,
+          paddingVertical: space.sm,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: space.sm,
+        }}
+      >
+        {/* The label keeps its place under the spinner, so the width never jumps. */}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, flexShrink: 1, opacity: loading ? 0 : 1 }}>
+          {shownIcon ? <MaterialIcons name={shownIcon} size={20} color={ink} /> : null}
+          <Text
+            align="center"
+            style={[slanted ? { ...type.eyebrow, fontSize: 21, lineHeight: 26 } : type.button, { color: ink, flexShrink: 1 }]}
+          >
+            {label}
+          </Text>
+        </View>
+        {trailingIcon && !loading ? (
+          <View style={{ position: "absolute", right: space.lg, top: 0, bottom: 0, justifyContent: "center" }}>
+            <MaterialIcons name={trailingIcon} size={24} color={ink} />
+          </View>
+        ) : null}
+        {loading ? (
+          <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+            <ActivityIndicator color={ink} />
+          </View>
+        ) : null}
+      </CutBox>
+    </PressableScale>
+  );
+}
+
+export interface IconButtonProps {
+  icon: IconName;
+  label: string;
+  onPress?: () => void;
+  disabled?: boolean;
+  tone?: "default" | "selected";
+}
+
+/** A 48-point icon button. The label is read aloud, so it is required. */
+export function IconButton({ icon, label, onPress, disabled, tone = "default" }: IconButtonProps) {
+  "use no memo";
+  useThemeScheme();
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={{ width: size.target, height: size.target, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.45 : 1 }}
+    >
+      <MaterialIcons name={icon} size={24} color={tone === "selected" ? UI.selected : UI.text} />
     </PressableScale>
   );
 }

@@ -538,7 +538,7 @@ export default function NotificationPreferencesScreen() {
                   <TouchableOpacity
                     key={h}
                     style={[{
-                      backgroundColor: prefs.waterIntervalHours === h ? UI.gold : "#1e1e3a",
+                      backgroundColor: prefs.waterIntervalHours === h ? UI.gold : UI.surface,
                       borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8,
                     }]}
                     onPress={async () => {
@@ -839,9 +839,9 @@ const styles = StyleSheet.create({
   header: {
     padding: 20,
     paddingTop: 8,
-    backgroundColor: "#0a0a0a",
+    backgroundColor: UI.canvas,
     borderBottomWidth: 1,
-    borderBottomColor: "#1a1a2e",
+    borderBottomColor: UI.surface,
   },
   backBtn: {
     marginBottom: 12,
@@ -854,7 +854,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: "#fff",
     fontSize: 26,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     marginBottom: 4,
   },
   headerSub: {
@@ -864,7 +864,7 @@ const styles = StyleSheet.create({
   permBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1a1a2e",
+    backgroundColor: UI.surface,
     margin: 16,
     borderRadius: 12,
     padding: 16,
@@ -897,7 +897,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#1e1e3a",
+    borderColor: UI.surface,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -925,8 +925,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: "#1e1e3a",
-    backgroundColor: "#0d0d1a",
+    borderTopColor: UI.surface,
+    backgroundColor: UI.canvas,
   },
   timeLabel: {
     color: "#aaa",
@@ -952,7 +952,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#1e1e3a",
+    borderColor: UI.surface,
   },
   summaryTitle: {
     color: "#fff",
@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   tipCard: {
-    backgroundColor: "#0d1117",
+    backgroundColor: UI.canvas,
     marginHorizontal: 16,
     marginTop: 16,
     borderRadius: 12,
@@ -992,12 +992,12 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     padding: 24,
     borderTopWidth: 1,
-    borderColor: "#1e1e3a",
+    borderColor: UI.surface,
   },
   modalTitle: {
     color: "#fff",
     fontSize: 18,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     textAlign: "center",
     marginBottom: 20,
   },
@@ -1020,7 +1020,7 @@ const styles = StyleSheet.create({
   },
   pickerScroll: {
     height: 200,
-    backgroundColor: "#0d0d1a",
+    backgroundColor: UI.canvas,
     borderRadius: 12,
   },
   pickerItem: {
@@ -1029,7 +1029,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   pickerItemActive: {
-    backgroundColor: "#7C3AED22",
+    backgroundColor: "#B9A5FF22",
     borderRadius: 8,
   },
   pickerItemText: {
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: "#1e1e3a",
+    backgroundColor: UI.surface,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",

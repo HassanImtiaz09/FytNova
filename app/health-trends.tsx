@@ -67,7 +67,7 @@ const METRICS: MetricConfig[] = [
     key: "sleepHours",
     label: "Sleep",
     unit: "hours",
-    color: "#8B5CF6",
+    color: UI.recovery,
     icon: "bedtime",
     decimals: 1,
     formatValue: (v) => `${v.toFixed(1)}`,
@@ -76,7 +76,7 @@ const METRICS: MetricConfig[] = [
     key: "distance",
     label: "Distance",
     unit: "km",
-    color: "#3B82F6",
+    color: UI.sky,
     icon: "straighten",
     decimals: 1,
     formatValue: (v) => `${v.toFixed(1)}`,
@@ -383,7 +383,7 @@ export default function HealthTrendsScreen() {
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero Header */}
       <ImageBackground source={{ uri: DASHBOARD_BG }} style={{ height: 150 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{
               position: "absolute", top: 52, left: 20, width: 36, height: 36, borderRadius: 10,
@@ -393,7 +393,7 @@ export default function HealthTrendsScreen() {
             <Text style={{ color: UI.fg, fontSize: 18 }}>←</Text>
           </TouchableOpacity>
           <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>ANALYTICS</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26, letterSpacing: -0.5 }}>Health Trends</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>Health Trends</Text>
         </View>
       </ImageBackground>
 
@@ -640,8 +640,8 @@ export default function HealthTrendsScreen() {
                       style={{
                         flexDirection: "row", alignItems: "center", gap: 4,
                         paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8,
-                        backgroundColor: active ? "#F59E0B20" : UI.goldAlpha6,
-                        borderWidth: 1, borderColor: active ? "#F59E0B60" : UI.goldAlpha10,
+                        backgroundColor: active ? "#FF6C3220" : UI.goldAlpha6,
+                        borderWidth: 1, borderColor: active ? "#FF6C3260" : UI.goldAlpha10,
                       }}
                     >
                       <MaterialIcons name={active ? "check-box" : "check-box-outline-blank"} size={14} color={active ? UI.gold : UI.secondaryLight} />
@@ -664,7 +664,7 @@ export default function HealthTrendsScreen() {
                 value={personalNotes}
                 onChangeText={setPersonalNotes}
                 placeholder="Add notes for your trainer, physio, or doctor (e.g., current goals, injuries, medications)..."
-                placeholderTextColor="#B4530960"
+                placeholderTextColor="#A9B8CE60"
                 multiline
                 numberOfLines={4}
                 textAlignVertical="top"

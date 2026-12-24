@@ -196,7 +196,7 @@ export default function ProgressCheckinScreen() {
                   <Text style={{ fontSize: 11, color: SF.muted, marginTop: 2 }}>Last weigh-in: {previousWeight} kg</Text>
                 )}
               </View>
-              <Image source={{ uri: targetImageUrl }} style={{ width: 56, height: 72, borderRadius: 10, borderWidth: 1, borderColor: "rgba(16,185,129,0.3)" }} resizeMode="cover" />
+              <Image source={{ uri: targetImageUrl }} style={{ width: 56, height: 72, borderRadius: 10, borderWidth: 1, borderColor: "rgba(85,214,176,0.3)" }} resizeMode="cover" />
             </View>
           )}
 
@@ -295,9 +295,9 @@ export default function ProgressCheckinScreen() {
 
             {/* Optional: note about comparison */}
             {baselineBodyFat && targetBodyFat && (
-              <View style={{ backgroundColor: "rgba(139,92,246,0.08)", borderRadius: 12, padding: 12, marginBottom: 20, flexDirection: "row", alignItems: "center" }}>
-                <MaterialIcons name="insights" size={18} color="#8B5CF6" />
-                <Text style={{ fontSize: 12, color: "#8B5CF6", marginLeft: 8, flex: 1, fontWeight: "500" }}>
+              <View style={{ backgroundColor: "rgba(185,165,255,0.08)", borderRadius: 12, padding: 12, marginBottom: 20, flexDirection: "row", alignItems: "center" }}>
+                <MaterialIcons name="insights" size={18} color={UI.recovery} />
+                <Text style={{ fontSize: 12, color: UI.recovery, marginLeft: 8, flex: 1, fontWeight: "500" }}>
                   AI will compare against your {baselineBodyFat}% baseline and {targetBodyFat}% goal
                 </Text>
               </View>
@@ -349,7 +349,7 @@ export default function ProgressCheckinScreen() {
               <View style={{ padding: 20 }}>
                 {/* Rating badge */}
                 {analysisResult.progressRating && (
-                  <View style={{ alignSelf: "center", backgroundColor: "rgba(16,185,129,0.12)", paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20, marginBottom: 14 }}>
+                  <View style={{ alignSelf: "center", backgroundColor: "rgba(85,214,176,0.12)", paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20, marginBottom: 14 }}>
                     <Text style={{ fontSize: 13, fontWeight: "700", color: UI.emerald }}>{analysisResult.progressRating}</Text>
                   </View>
                 )}
@@ -374,7 +374,7 @@ export default function ProgressCheckinScreen() {
                   )}
                   {targetBodyFat && (
                     <View style={{ alignItems: "center" }}>
-                      <Text style={{ fontSize: 24, fontWeight: "800", color: "#8B5CF6" }}>{targetBodyFat}%</Text>
+                      <Text style={{ fontSize: 24, fontWeight: "800", color: UI.recovery }}>{targetBodyFat}%</Text>
                       <Text style={{ fontSize: 11, color: SF.muted }}>Target BF</Text>
                     </View>
                   )}
@@ -423,10 +423,10 @@ export default function ProgressCheckinScreen() {
             </View>
 
             {/* Recommendation */}
-            <View style={{ backgroundColor: "rgba(139,92,246,0.08)", borderRadius: 16, padding: 16, marginBottom: 24 }}>
+            <View style={{ backgroundColor: "rgba(185,165,255,0.08)", borderRadius: 16, padding: 16, marginBottom: 24 }}>
               <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-                <MaterialIcons name="lightbulb" size={18} color="#8B5CF6" />
-                <Text style={{ fontSize: 14, fontWeight: "700", color: "#8B5CF6", marginLeft: 6 }}>AI Recommendation</Text>
+                <MaterialIcons name="lightbulb" size={18} color={UI.recovery} />
+                <Text style={{ fontSize: 14, fontWeight: "700", color: UI.recovery, marginLeft: 6 }}>AI Recommendation</Text>
               </View>
               <Text style={{ fontSize: 13, color: SF.text, lineHeight: 20 }}>{analysisResult.recommendation}</Text>
             </View>

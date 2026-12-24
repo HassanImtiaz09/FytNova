@@ -21,15 +21,15 @@ import { ScreenErrorBoundary } from "@/components/error-boundary";
 
 // ── Colors ──────────────────────────────────────────────────────
 const BG = UI.bg;
-const SURFACE = "#111827";
+const SURFACE = UI.canvas;
 const SURFACE2 = UI.inactive;
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 const GOLD = UI.gold;
-const ICE = "#06B6D4";
-const GREEN = "#22C55E";
-const RED = "#EF4444";
-const BORDER = "rgba(30,41,59,0.6)";
+const ICE = UI.selected;
+const GREEN = UI.success;
+const RED = UI.danger;
+const BORDER = "rgba(32,49,75,0.6)";
 
 // ── Plan benefit lists ──────────────────────────────────────────
 const FREE_BENEFITS = [

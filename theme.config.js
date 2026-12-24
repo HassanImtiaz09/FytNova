@@ -1,20 +1,22 @@
-/** @type {const} */
+/**
+ * The colours Tailwind class names use (text-primary, bg-surface...).
+ * Same roles as constants/ui-colors.ts; a test keeps the two in step.
+ *
+ * @type {const}
+ */
 const themeColors = {
-  // FytNova — warm gold brand identity in both modes
-  // Light mode: warm cream/amber tones (NOT plain white)
-  // Dark mode: deep navy-black with gold accents
-  primary:    { light: '#B45309', dark: '#F59E0B' },   // Gold — rich amber in light
-  background: { light: '#FFF8F0', dark: '#07090D' },   // Light: warm cream / Dark: deep navy
-  surface:    { light: '#FFF1E0', dark: '#11151C' },    // Light: warm peach card / Dark: dark surface
-  foreground: { light: '#1C1917', dark: '#F1F5F9' },    // Light: warm black / Dark: cool white
-  muted:      { light: '#78716C', dark: '#94A3B8' },    // Light: warm stone / Dark: cool slate
-  border:     { light: '#E7D5C0', dark: '#1C222C' },    // Light: warm tan / Dark: subtle dark
-  success:    { light: '#059669', dark: '#34D399' },    // Emerald
-  warning:    { light: '#D97706', dark: '#FBBF24' },    // Gold warning
-  error:      { light: '#DC2626', dark: '#F87171' },    // Red
-  tint:       { light: '#B45309', dark: '#FBBF24' },    // Gold tab tint
-  ice:        { light: '#0891B2', dark: '#22D3EE' },    // Ice blue
-  mint:       { light: '#059669', dark: '#10B981' },    // Mint/teal
-  rose:       { light: '#DB2777', dark: '#F472B6' },    // Rose
+  primary:    { light: '#A8380E', dark: '#FF6C32' }, // action
+  background: { light: '#F0F5FB', dark: '#0B1426' }, // canvas
+  surface:    { light: '#FFFFFF', dark: '#132238' },
+  foreground: { light: '#0B1426', dark: '#F2F6FC' }, // text
+  muted:      { light: '#465A75', dark: '#A9B8CE' }, // textSecondary
+  border:     { light: '#C0CDDC', dark: '#40516B' }, // borderDecorative
+  success:    { light: '#00674D', dark: '#55D6B0' },
+  warning:    { light: '#80520A', dark: '#FFCF80' },
+  error:      { light: '#A02738', dark: '#FF8D98' }, // danger
+  tint:       { light: '#06657B', dark: '#13D7EB' }, // selected
+  ice:        { light: '#06657B', dark: '#13D7EB' }, // selected
+  mint:       { light: '#00674D', dark: '#55D6B0' }, // success
+  rose:       { light: '#A8326B', dark: '#FF9EC7' },
 };
 module.exports = { themeColors };

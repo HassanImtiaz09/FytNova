@@ -243,7 +243,7 @@ export default function DailyCheckInScreen() {
     }
   };
 
-  const trendColor = analysisResult?.trend === "improving" ? "#22c55e" : analysisResult?.trend === "declining" ? "#ef4444" : "#f59e0b";
+  const trendColor = analysisResult?.trend === "improving" ? UI.success : analysisResult?.trend === "declining" ? UI.danger : UI.action;
   const trendIcon = analysisResult?.trend === "improving" ? "📈" : analysisResult?.trend === "declining" ? "📉" : "➡️";
 
   return (
@@ -334,7 +334,7 @@ export default function DailyCheckInScreen() {
                     <Image source={{ uri: selectedPhoto }} style={styles.photoPreview} />
                     {(uploading || analysing) && (
                       <View style={styles.photoOverlay}>
-                        <ActivityIndicator color="#7c3aed" size="large" />
+                        <ActivityIndicator color={UI.recovery} size="large" />
                         <Text style={styles.photoOverlayText}>
                           {uploading ? "Uploading..." : "AI Analysing..."}
                         </Text>
@@ -407,7 +407,7 @@ export default function DailyCheckInScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="e.g. 75.5"
-                placeholderTextColor="#6b7280"
+                placeholderTextColor={UI.textSecondary}
                 value={weight}
                 onChangeText={setWeight}
                 keyboardType="decimal-pad"
@@ -419,7 +419,7 @@ export default function DailyCheckInScreen() {
               <TextInput
                 style={[styles.input, styles.notesInput]}
                 placeholder="How are you feeling today? Any observations?"
-                placeholderTextColor="#6b7280"
+                placeholderTextColor={UI.textSecondary}
                 value={notes}
                 onChangeText={setNotes}
                 multiline
@@ -491,75 +491,75 @@ const styles = StyleSheet.create({
   backBtn: { alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 4 },
   backText: { color: "#fff", fontSize: 16 },
   heroContent: { paddingBottom: 16 },
-  heroLabel: { color: "#a78bfa", fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 2, marginBottom: 6 },
-  heroTitle: { color: "#fff", fontSize: 30, fontFamily: "BebasNeue_400Regular", lineHeight: 38 },
-  body: { backgroundColor: "#0a0a0a", padding: 16, paddingBottom: 80 },
-  streakBanner: { flexDirection: "row", alignItems: "center", backgroundColor: "#1a0a00", borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: "#92400e", gap: 12 },
+  heroLabel: { color: UI.recovery, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 2, marginBottom: 6 },
+  heroTitle: { color: "#fff", fontSize: 30, fontFamily: "BarlowCondensed_800ExtraBold_Italic", lineHeight: 38 },
+  body: { backgroundColor: UI.canvas, padding: 16, paddingBottom: 80 },
+  streakBanner: { flexDirection: "row", alignItems: "center", backgroundColor: UI.surface, borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.textSecondary, gap: 12 },
   streakEmoji: { fontSize: 32 },
-  streakCount: { color: "#fbbf24", fontSize: 18, fontFamily: "BebasNeue_400Regular" },
-  streakMessage: { color: "#d97706", fontSize: 13, marginTop: 2 },
-  streakBadge: { backgroundColor: "#92400e", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
-  streakBadgeText: { color: "#fbbf24", fontSize: 12, fontFamily: "DMSans_700Bold" },
+  streakCount: { color: UI.action, fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
+  streakMessage: { color: UI.action, fontSize: 13, marginTop: 2 },
+  streakBadge: { backgroundColor: UI.textSecondary, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  streakBadgeText: { color: UI.action, fontSize: 12, fontFamily: "DMSans_700Bold" },
   milestonesScroll: { marginBottom: 20 },
-  milestoneChip: { backgroundColor: "#1f2937", borderRadius: 10, padding: 10, marginRight: 8, alignItems: "center", minWidth: 56, borderWidth: 1, borderColor: UI.borderGold },
-  milestoneChipAchieved: { backgroundColor: "#1a0a00", borderColor: "#92400e" },
+  milestoneChip: { backgroundColor: UI.raised, borderRadius: 10, padding: 10, marginRight: 8, alignItems: "center", minWidth: 56, borderWidth: 1, borderColor: UI.borderGold },
+  milestoneChipAchieved: { backgroundColor: UI.surface, borderColor: UI.textSecondary },
   milestoneEmoji: { fontSize: 20, marginBottom: 4 },
-  milestoneDays: { color: "#9ca3af", fontSize: 11, fontFamily: "DMSans_600SemiBold" },
-  todayCard: { backgroundColor: "#111827", borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: "#22c55e" },
+  milestoneDays: { color: UI.textSecondary, fontSize: 11, fontFamily: "DMSans_600SemiBold" },
+  todayCard: { backgroundColor: UI.canvas, borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: UI.success },
   todayHeader: { marginBottom: 14 },
-  todayTitle: { color: "#22c55e", fontSize: 16, fontFamily: "DMSans_700Bold" },
-  todayDate: { color: "#6b7280", fontSize: 13, marginTop: 2 },
+  todayTitle: { color: UI.success, fontSize: 16, fontFamily: "DMSans_700Bold" },
+  todayDate: { color: UI.textSecondary, fontSize: 13, marginTop: 2 },
   todayPhoto: { width: "100%", height: 200, borderRadius: 12, marginBottom: 14 },
   todayStats: { flexDirection: "row", gap: 12, marginBottom: 14 },
-  todayStat: { flex: 1, backgroundColor: "#1f2937", borderRadius: 10, padding: 12, alignItems: "center" },
-  todayStatValue: { color: "#a78bfa", fontSize: 22, fontFamily: "BebasNeue_400Regular" },
-  todayStatLabel: { color: "#6b7280", fontSize: 12, marginTop: 2 },
+  todayStat: { flex: 1, backgroundColor: UI.raised, borderRadius: 10, padding: 12, alignItems: "center" },
+  todayStatValue: { color: UI.recovery, fontSize: 22, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
+  todayStatLabel: { color: UI.textSecondary, fontSize: 12, marginTop: 2 },
   motivationBox: { backgroundColor: "#0f2010", borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: "#166534" },
-  motivationText: { color: "#86efac", fontSize: 13, lineHeight: 20 },
-  updateBtn: { backgroundColor: "#1f2937", borderRadius: 10, paddingVertical: 10, alignItems: "center" },
-  updateBtnText: { color: "#9ca3af", fontSize: 14, fontFamily: "DMSans_600SemiBold" },
-  formCard: { backgroundColor: "#111827", borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: "#1f2937" },
+  motivationText: { color: UI.success, fontSize: 13, lineHeight: 20 },
+  updateBtn: { backgroundColor: UI.raised, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
+  updateBtnText: { color: UI.textSecondary, fontSize: 14, fontFamily: "DMSans_600SemiBold" },
+  formCard: { backgroundColor: UI.canvas, borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: UI.raised },
   formTitle: { color: "#fff", fontSize: 18, fontFamily: "DMSans_700Bold", marginBottom: 4 },
-  formDate: { color: "#6b7280", fontSize: 13, marginBottom: 16 },
+  formDate: { color: UI.textSecondary, fontSize: 13, marginBottom: 16 },
   photoSection: { marginBottom: 16 },
   photoPreviewContainer: { position: "relative", marginBottom: 10 },
   photoPreview: { width: "100%", height: 220, borderRadius: 12 },
   photoOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 12, alignItems: "center", justifyContent: "center" },
   photoOverlayText: { color: "#fff", fontSize: 14, marginTop: 8 },
-  photoPlaceholder: { backgroundColor: "#1f2937", borderRadius: 12, height: 160, alignItems: "center", justifyContent: "center", marginBottom: 10, borderWidth: 1, borderColor: UI.borderGold, borderStyle: "dashed" },
+  photoPlaceholder: { backgroundColor: UI.raised, borderRadius: 12, height: 160, alignItems: "center", justifyContent: "center", marginBottom: 10, borderWidth: 1, borderColor: UI.borderGold, borderStyle: "dashed" },
   photoPlaceholderEmoji: { fontSize: 36, marginBottom: 8 },
-  photoPlaceholderText: { color: "#9ca3af", fontSize: 15, fontFamily: "DMSans_600SemiBold", marginBottom: 4 },
-  photoPlaceholderSub: { color: "#6b7280", fontSize: 12, textAlign: "center", paddingHorizontal: 20 },
+  photoPlaceholderText: { color: UI.textSecondary, fontSize: 15, fontFamily: "DMSans_600SemiBold", marginBottom: 4 },
+  photoPlaceholderSub: { color: UI.textSecondary, fontSize: 12, textAlign: "center", paddingHorizontal: 20 },
   photoButtons: { flexDirection: "row", gap: 10 },
-  photoBtn: { flex: 1, backgroundColor: "#1f2937", borderRadius: 10, paddingVertical: 12, alignItems: "center", borderWidth: 1, borderColor: UI.borderGold },
-  photoBtnText: { color: "#e5e7eb", fontSize: 14, fontFamily: "DMSans_600SemiBold" },
-  analysisCard: { backgroundColor: "#0f172a", borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#1e3a5f" },
-  analysisTitle: { color: "#60a5fa", fontSize: 15, fontFamily: "DMSans_700Bold", marginBottom: 12 },
+  photoBtn: { flex: 1, backgroundColor: UI.raised, borderRadius: 10, paddingVertical: 12, alignItems: "center", borderWidth: 1, borderColor: UI.borderGold },
+  photoBtnText: { color: UI.text, fontSize: 14, fontFamily: "DMSans_600SemiBold" },
+  analysisCard: { backgroundColor: UI.canvas, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#1e3a5f" },
+  analysisTitle: { color: UI.sky, fontSize: 15, fontFamily: "DMSans_700Bold", marginBottom: 12 },
   analysisStats: { flexDirection: "row", gap: 12, marginBottom: 12 },
   analysisStat: { flex: 1, backgroundColor: "#1e2a3a", borderRadius: 10, padding: 10, alignItems: "center" },
-  analysisStatValue: { color: "#a78bfa", fontSize: 20, fontFamily: "BebasNeue_400Regular" },
-  analysisStatLabel: { color: "#6b7280", fontSize: 11, marginTop: 2 },
+  analysisStatValue: { color: UI.recovery, fontSize: 20, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
+  analysisStatLabel: { color: UI.textSecondary, fontSize: 11, marginTop: 2 },
   tipsSection: { marginTop: 10 },
-  tipsTitle: { color: "#fbbf24", fontSize: 13, fontFamily: "DMSans_700Bold", marginBottom: 6 },
-  tipItem: { color: "#d1d5db", fontSize: 13, lineHeight: 22 },
+  tipsTitle: { color: UI.action, fontSize: 13, fontFamily: "DMSans_700Bold", marginBottom: 6 },
+  tipItem: { color: UI.text, fontSize: 13, lineHeight: 22 },
   bodyCompSection: { marginTop: 10, backgroundColor: "#0a1628", borderRadius: 8, padding: 10 },
   bodyCompRow: { flexDirection: "row", gap: 8, marginBottom: 4 },
-  bodyCompLabel: { color: "#9ca3af", fontSize: 12, fontFamily: "DMSans_600SemiBold" },
-  bodyCompValue: { color: "#e5e7eb", fontSize: 12, flex: 1 },
-  inputLabel: { color: "#9ca3af", fontSize: 13, fontFamily: "DMSans_600SemiBold", marginBottom: 8, marginTop: 12 },
-  input: { backgroundColor: "#1f2937", borderRadius: 10, padding: 12, color: "#fff", fontSize: 14, borderWidth: 1, borderColor: UI.borderGold },
+  bodyCompLabel: { color: UI.textSecondary, fontSize: 12, fontFamily: "DMSans_600SemiBold" },
+  bodyCompValue: { color: UI.text, fontSize: 12, flex: 1 },
+  inputLabel: { color: UI.textSecondary, fontSize: 13, fontFamily: "DMSans_600SemiBold", marginBottom: 8, marginTop: 12 },
+  input: { backgroundColor: UI.raised, borderRadius: 10, padding: 12, color: "#fff", fontSize: 14, borderWidth: 1, borderColor: UI.borderGold },
   notesInput: { minHeight: 80, textAlignVertical: "top" },
-  saveBtn: { backgroundColor: "#7c3aed", borderRadius: 14, paddingVertical: 16, alignItems: "center", marginTop: 20 },
-  saveBtnText: { color: "#fff", fontSize: 16, fontFamily: "BebasNeue_400Regular" },
+  saveBtn: { backgroundColor: UI.recovery, borderRadius: 14, paddingVertical: 16, alignItems: "center", marginTop: 20 },
+  saveBtnText: { color: "#fff", fontSize: 16, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
   historySection: { marginTop: 8 },
   historyTitle: { color: "#fff", fontSize: 18, fontFamily: "DMSans_700Bold", marginBottom: 14 },
-  historyItem: { flexDirection: "row", alignItems: "center", backgroundColor: "#111827", borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: "#1f2937" },
+  historyItem: { flexDirection: "row", alignItems: "center", backgroundColor: UI.canvas, borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: UI.raised },
   historyLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
   historyThumb: { width: 48, height: 48, borderRadius: 8 },
-  historyThumbEmpty: { backgroundColor: "#1f2937", alignItems: "center", justifyContent: "center" },
+  historyThumbEmpty: { backgroundColor: UI.raised, alignItems: "center", justifyContent: "center" },
   historyDate: { color: "#fff", fontSize: 14, fontFamily: "DMSans_600SemiBold" },
-  historyWeight: { color: "#6b7280", fontSize: 12, marginTop: 2 },
+  historyWeight: { color: UI.textSecondary, fontSize: 12, marginTop: 2 },
   historyBF: { alignItems: "center", marginRight: 12 },
-  historyBFValue: { color: "#a78bfa", fontSize: 16, fontFamily: "DMSans_700Bold" },
-  historyBFLabel: { color: "#6b7280", fontSize: 10 },
+  historyBFValue: { color: UI.recovery, fontSize: 16, fontFamily: "DMSans_700Bold" },
+  historyBFLabel: { color: UI.textSecondary, fontSize: 10 },
 });

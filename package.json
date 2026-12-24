@@ -28,8 +28,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",
-    "@expo-google-fonts/bebas-neue": "^0.4.1",
+    "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo-google-fonts/dm-sans": "^0.4.2",
+    "@expo-google-fonts/doto": "^0.4.1",
     "@expo/vector-icons": "^15.0.3",
     "@fal-ai/client": "^1.9.5",
     "@gorhom/bottom-sheet": "^5.2.14",

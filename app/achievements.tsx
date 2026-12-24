@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   badgeEmoji: { fontSize: 22 },
   lockOverlay: {
     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
-    borderRadius: 24, backgroundColor: "rgba(10,14,20,0.6)",
+    borderRadius: 24, backgroundColor: "rgba(11,20,38,0.6)",
     alignItems: "center", justifyContent: "center",
   },
   badgeName: { color: C.fg, fontSize: 11, fontWeight: "700", textAlign: "center" },
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   xpText: { color: UI.gold2, fontSize: 14, fontWeight: "700" },
   modalUnlockedBadge: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "rgba(34,197,94,0.10)", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8,
+    backgroundColor: "rgba(85,214,176,0.10)", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8,
   },
   modalProgressBg: {
     height: 8, backgroundColor: UI.goldAlpha10, borderRadius: 4,

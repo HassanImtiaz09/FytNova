@@ -189,7 +189,7 @@ export default function RestTimerSettingsScreen() {
               </TouchableOpacity>
 
               <View style={{ alignItems: "center", minWidth: 90 }}>
-                <Text style={{ color: SF.gold, fontFamily: "BebasNeue_400Regular", fontSize: 32 }}>
+                <Text style={{ color: SF.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 32 }}>
                   {formatSeconds(settings[config.key])}
                 </Text>
                 {settings[config.key] !== DEFAULT_REST_TIMERS[config.key] && (

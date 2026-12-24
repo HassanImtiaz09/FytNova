@@ -14,7 +14,7 @@ import { UI } from "@/constants/ui-colors";
 const BG = UI.bg;
 const SURFACE = UI.surface;
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 const GOLD = UI.gold;
 const GOLD_DIM = UI.goldAlpha12;
 const GOLD_BORDER = UI.goldAlpha20;

@@ -417,7 +417,7 @@ export default function GroupGoalsScreen() {
 
 const styles = StyleSheet.create({
   heroOverlay: {
-    flex: 1, backgroundColor: "rgba(8,8,16,0.78)", justifyContent: "flex-end",
+    flex: 1, backgroundColor: "rgba(11,20,38,0.78)", justifyContent: "flex-end",
     padding: 20, paddingTop: 52,
   },
   backBtn: {
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     backgroundColor: UI.surface, borderRadius: 20, padding: 16, marginBottom: 12,
     borderWidth: 1, borderColor: UI.goldAlpha10,
   },
-  goalCardAchieved: { borderColor: "rgba(16,185,129,0.25)", backgroundColor: "#0A1A0F" },
+  goalCardAchieved: { borderColor: "rgba(85,214,176,0.25)", backgroundColor: "#0A1A0F" },
   goalHeader: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14,
   },

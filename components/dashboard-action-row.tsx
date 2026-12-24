@@ -36,7 +36,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
       id: "log_breakfast",
       label: "Log Breakfast",
       icon: "free-breakfast",
-      color: "#FBBF24",
+      color: UI.action,
       route: "/(tabs)/meals",
     });
   } else if (tod === "midday") {
@@ -44,7 +44,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
       id: "log_lunch",
       label: "Log Lunch",
       icon: "lunch-dining",
-      color: "#60A5FA",
+      color: UI.sky,
       route: "/(tabs)/meals",
     });
   } else {
@@ -52,7 +52,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
       id: "log_dinner",
       label: "Log Dinner",
       icon: "dinner-dining",
-      color: "#A78BFA",
+      color: UI.recovery,
       route: "/(tabs)/meals",
     });
   }
@@ -63,7 +63,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
       id: "view_progress",
       label: "Progress",
       icon: "insights",
-      color: "#22C55E",
+      color: UI.success,
       route: "/workout-calendar",
     });
   } else if (hasWorkoutPlan && state.workoutStatus === "scheduled") {
@@ -71,7 +71,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
       id: "start_workout",
       label: "Workout",
       icon: "fitness-center",
-      color: "#F59E0B",
+      color: UI.action,
       route: "/energy-checkin",
     });
   } else {
@@ -89,7 +89,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
     id: "body_scan",
     label: "Body Scan",
     icon: "center-focus-strong",
-    color: "#EC4899",
+    color: UI.pink,
     route: "/(tabs)/scan",
   });
 
@@ -99,7 +99,7 @@ function getActions(state: DailyState, hasWorkoutPlan: boolean): ActionItem[] {
       id: "streak",
       label: `${state.dailyXPStreak}d Streak`,
       icon: "local-fire-department",
-      color: "#F97316",
+      color: UI.action,
       route: "/streak-details",
     });
   } else {

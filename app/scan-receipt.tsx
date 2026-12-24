@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   scanningSection: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
   receiptPreview: { width: 200, height: 280, borderRadius: 12, borderWidth: 1, borderColor: SF.border },
   scanningText: { color: SF.text, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 12 },
-  summaryCard: { marginHorizontal: 16, marginTop: 12, backgroundColor: SF.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(34,197,94,0.15)" },
+  summaryCard: { marginHorizontal: 16, marginTop: 12, backgroundColor: SF.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(85,214,176,0.15)" },
   summaryTitle: { color: SF.text, fontFamily: "DMSans_700Bold", fontSize: 15 },
   summaryDetail: { color: SF.muted, fontSize: 11 },
   editHint: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingTop: 8 },

@@ -85,7 +85,7 @@ export function FloatingStartWorkout({ label, focusLabel }: FloatingStartWorkout
             <Text style={styles.fabFocus} numberOfLines={1}>{displayFocus}</Text>
           )}
         </View>
-        <MaterialIcons name="chevron-right" size={20} color="rgba(10,14,20,0.5)" />
+        <MaterialIcons name="chevron-right" size={20} color="rgba(11,20,38,0.5)" />
       </TouchableOpacity>
     </View>
   );
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "rgba(10,14,20,0.15)",
+    backgroundColor: "rgba(11,20,38,0.15)",
     alignItems: "center",
     justifyContent: "center",
   },

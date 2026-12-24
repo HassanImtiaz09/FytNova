@@ -47,17 +47,17 @@ import {
 import { UI } from "@/constants/ui-colors";
 
 // ── Colors ──────────────────────────────────────────────────────────────
-const BG = "#0A0A0F";
-const SURFACE = "#111827";
-const SURFACE2 = "#1A1F2E";
+const BG = UI.canvas;
+const SURFACE = UI.canvas;
+const SURFACE2 = UI.surface;
 const GOLD = UI.gold;
 const GOLD_DIM = UI.goldAlpha12;
 const GOLD_BORDER = UI.borderGold2;
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 const BORDER = UI.border;
-const LOCKED = "#374151";
-const LOCKED_TEXT = "#4B5563";
+const LOCKED = UI.raised;
+const LOCKED_TEXT = UI.textSecondary;
 
 // ── Action Icon Map ─────────────────────────────────────────────────────
 const ACTION_ICONS: Record<string, string> = {
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: "rgba(239,68,68,0.10)",
+    backgroundColor: "rgba(255,141,152,0.10)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: "rgba(55,65,81,0.3)",
+    backgroundColor: "rgba(32,49,75,0.3)",
   },
   lockedText: { color: LOCKED_TEXT, fontSize: 10, fontFamily: "DMSans_600SemiBold" },
 

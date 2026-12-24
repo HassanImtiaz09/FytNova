@@ -15,7 +15,7 @@ import { UI } from "@/constants/ui-colors";
 const BG = UI.bg;
 const SURFACE = UI.surface;
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 const GOLD = UI.gold;
 const GOLD2 = UI.gold2;
 const GOLD3 = UI.gold3;
@@ -50,7 +50,7 @@ function ProgressRing({ progress, size, strokeWidth, color, label, value }: { pr
         <Circle cx={size / 2} cy={size / 2} r={radius} stroke={color} strokeWidth={strokeWidth} fill="none" strokeDasharray={`${circumference}`} strokeDashoffset={strokeDashoffset} strokeLinecap="round" rotation="-90" origin={`${size / 2}, ${size / 2}`} />
       </Svg>
       <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: size * 0.22 }}>{value}</Text>
+        <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: size * 0.22 }}>{value}</Text>
       </View>
       <Text style={{ color: MUTED, fontFamily: "DMSans_500Medium", fontSize: 11, marginTop: 6 }}>{label}</Text>
     </View>
@@ -262,7 +262,7 @@ export default function WeeklySummaryScreen() {
         {/* Calorie Adherence */}
         <View style={s.card}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <View style={[s.iconBox, { backgroundColor: "rgba(16,185,129,0.1)" }]}><MaterialIcons name="restaurant" size={18} color={MINT} /></View>
+            <View style={[s.iconBox, { backgroundColor: "rgba(85,214,176,0.1)" }]}><MaterialIcons name="restaurant" size={18} color={MINT} /></View>
             <Text style={s.cardTitle}>Calorie Adherence</Text>
           </View>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
@@ -285,27 +285,27 @@ export default function WeeklySummaryScreen() {
         {weekData.bodyFatCurrent > 0 && (
           <View style={s.card}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <View style={[s.iconBox, { backgroundColor: "rgba(34,211,238,0.1)" }]}><MaterialIcons name="analytics" size={18} color={ICE} /></View>
+              <View style={[s.iconBox, { backgroundColor: "rgba(19,215,235,0.1)" }]}><MaterialIcons name="analytics" size={18} color={ICE} /></View>
               <Text style={s.cardTitle}>Body Composition</Text>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
               <View style={{ alignItems: "center" }}>
                 <Text style={{ color: MUTED, fontSize: 10, fontFamily: "DMSans_500Medium" }}>START</Text>
-                <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: 22, marginTop: 4 }}>{weekData.bodyFatStart}%</Text>
+                <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 22, marginTop: 4 }}>{weekData.bodyFatStart}%</Text>
               </View>
               <View style={{ alignItems: "center" }}>
                 <MaterialIcons name="arrow-forward" size={20} color={MUTED} style={{ marginTop: 14 }} />
               </View>
               <View style={{ alignItems: "center" }}>
                 <Text style={{ color: MUTED, fontSize: 10, fontFamily: "DMSans_500Medium" }}>CURRENT</Text>
-                <Text style={{ color: ICE, fontFamily: "SpaceMono_700Bold", fontSize: 22, marginTop: 4 }}>{weekData.bodyFatCurrent}%</Text>
+                <Text style={{ color: ICE, fontFamily: "DMSans_700Bold", fontSize: 22, marginTop: 4 }}>{weekData.bodyFatCurrent}%</Text>
               </View>
               <View style={{ alignItems: "center" }}>
                 <MaterialIcons name="arrow-forward" size={20} color={MUTED} style={{ marginTop: 14 }} />
               </View>
               <View style={{ alignItems: "center" }}>
                 <Text style={{ color: MUTED, fontSize: 10, fontFamily: "DMSans_500Medium" }}>TARGET</Text>
-                <Text style={{ color: GOLD, fontFamily: "SpaceMono_700Bold", fontSize: 22, marginTop: 4 }}>{weekData.bodyFatTarget}%</Text>
+                <Text style={{ color: GOLD, fontFamily: "DMSans_700Bold", fontSize: 22, marginTop: 4 }}>{weekData.bodyFatTarget}%</Text>
               </View>
             </View>
             <View style={[s.progressTrack, { marginTop: 16 }]}>
@@ -323,12 +323,12 @@ export default function WeeklySummaryScreen() {
         <View style={{ flexDirection: "row", gap: 12, marginHorizontal: 16, marginTop: 12 }}>
           <View style={[s.miniCard, { flex: 1 }]}>
             <MaterialIcons name="local-fire-department" size={28} color={GOLD} />
-            <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: 28, marginTop: 4 }}>{weekData.streak}</Text>
+            <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 28, marginTop: 4 }}>{weekData.streak}</Text>
             <Text style={{ color: MUTED, fontFamily: "DMSans_500Medium", fontSize: 11 }}>Day Streak</Text>
           </View>
           <View style={[s.miniCard, { flex: 1 }]}>
             <MaterialIcons name="photo-camera" size={28} color={ROSE} />
-            <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: 28, marginTop: 4 }}>{weekData.progressPhotos}</Text>
+            <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 28, marginTop: 4 }}>{weekData.progressPhotos}</Text>
             <Text style={{ color: MUTED, fontFamily: "DMSans_500Medium", fontSize: 11 }}>Photos This Week</Text>
           </View>
         </View>
@@ -339,7 +339,7 @@ export default function WeeklySummaryScreen() {
             <MaterialIcons name="share" size={24} color={BG} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: BG, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Share Your Progress</Text>
-              <Text style={{ color: "rgba(10,14,20,0.6)", fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2 }}>Inspire others with your weekly results</Text>
+              <Text style={{ color: "rgba(11,20,38,0.6)", fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2 }}>Inspire others with your weekly results</Text>
             </View>
             <MaterialIcons name="arrow-forward" size={20} color={BG} />
           </TouchableOpacity>
@@ -353,19 +353,19 @@ export default function WeeklySummaryScreen() {
 const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: SURFACE, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: UI.border },
-  headerTitle: { color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 22, letterSpacing: 2 },
+  headerTitle: { color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, letterSpacing: 2 },
   headerSub: { color: MUTED, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2 },
   shareBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: GOLD_DIM, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: GOLD_BORDER },
   shareBtnText: { color: GOLD, fontFamily: "DMSans_700Bold", fontSize: 13 },
-  ringsCard: { marginHorizontal: 16, marginTop: 12, backgroundColor: "rgba(20,26,34,0.82)", borderRadius: 20, padding: 20, borderWidth: 1, borderColor: GOLD_BORDER },
+  ringsCard: { marginHorizontal: 16, marginTop: 12, backgroundColor: "rgba(19,34,56,0.82)", borderRadius: 20, padding: 20, borderWidth: 1, borderColor: GOLD_BORDER },
   sectionLabel: { color: MUTED, fontFamily: "DMSans_600SemiBold", fontSize: 10, letterSpacing: 1.5 },
-  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: "rgba(20,26,34,0.82)", borderRadius: 18, padding: 18, borderWidth: 1, borderColor: UI.borderGold },
+  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: "rgba(19,34,56,0.82)", borderRadius: 18, padding: 18, borderWidth: 1, borderColor: UI.borderGold },
   iconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: GOLD_DIM, alignItems: "center", justifyContent: "center" },
   cardTitle: { color: FG, fontFamily: "DMSans_700Bold", fontSize: 16 },
   statLabel: { color: MUTED, fontFamily: "DMSans_400Regular", fontSize: 13 },
   statValue: { color: FG, fontFamily: "DMSans_700Bold", fontSize: 13 },
   progressTrack: { height: 8, backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 4, overflow: "hidden" },
   progressFill: { height: 8, borderRadius: 4 },
-  miniCard: { backgroundColor: "rgba(20,26,34,0.82)", borderRadius: 18, padding: 18, alignItems: "center", borderWidth: 1, borderColor: UI.borderGold },
+  miniCard: { backgroundColor: "rgba(19,34,56,0.82)", borderRadius: 18, padding: 18, alignItems: "center", borderWidth: 1, borderColor: UI.borderGold },
   shareCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: GOLD, borderRadius: 18, padding: 18 },
 });

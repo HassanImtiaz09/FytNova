@@ -114,10 +114,10 @@ export function FormAnnotationOverlay({
             const endDeg = joint.rotation + joint.angle;
             return (
               <G key={`angle-${i}`}>
-                <Circle cx={cx} cy={cy} r={3} fill="#D4AF37" opacity={0.9} />
+                <Circle cx={cx} cy={cy} r={3} fill={UI.action} opacity={0.9} />
                 <Path
                   d={arcPath(cx, cy, arcRadius, startDeg, endDeg)}
-                  stroke="#D4AF37"
+                  stroke={UI.action}
                   strokeWidth={2}
                   fill="none"
                   opacity={0.85}
@@ -134,7 +134,7 @@ export function FormAnnotationOverlay({
                 <SvgText
                   x={cx + arcRadius + 4}
                   y={cy + 8}
-                  fill="#D4AF37"
+                  fill={UI.action}
                   fontSize={8}
                   fontWeight="500"
                 >
@@ -203,7 +203,7 @@ export function AnnotationLegend() {
         <Text style={styles.legendText}>Watch Out</Text>
       </View>
       <View style={styles.legendItem}>
-        <View style={[styles.legendDot, { backgroundColor: "#D4AF37" }]} />
+        <View style={[styles.legendDot, { backgroundColor: UI.action }]} />
         <Text style={styles.legendText}>Joint Angle</Text>
       </View>
     </View>
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   checkpointCorrect: {
-    backgroundColor: "rgba(34,197,94,0.85)",
+    backgroundColor: "rgba(85,214,176,0.85)",
     borderColor: UI.green,
   },
   checkpointWarning: {
@@ -245,11 +245,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -8,
     width: 170,
-    backgroundColor: "rgba(10,14,20,0.95)",
+    backgroundColor: "rgba(11,20,38,0.95)",
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.3)",
+    borderColor: "rgba(255,108,50,0.3)",
     zIndex: 20,
   },
   tooltipTitle: {
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   tooltipDesc: {
-    color: "#E5E7EB",
+    color: UI.text,
     fontSize: 11,
     lineHeight: 15,
   },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   legendText: {
-    color: "#9BA1A6",
+    color: UI.textSecondary,
     fontSize: 11,
     fontWeight: "500",
   },

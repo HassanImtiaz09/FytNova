@@ -70,7 +70,7 @@ export default function SubscriptionSuccessScreen() {
         )}
         {status === "error" && (
           <>
-            <MaterialIcons name="error-outline" size={48} color="#EF4444" />
+            <MaterialIcons name="error-outline" size={48} color={UI.danger} />
             <Text style={styles.title}>Something went wrong</Text>
             <Text style={styles.subtitle}>
               Your payment may have succeeded. Please check your subscription status in Settings.

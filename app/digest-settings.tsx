@@ -158,7 +158,7 @@ export default function DigestSettingsScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
                   <View style={{
-                    width: 40, height: 40, borderRadius: 10, backgroundColor: "#F59E0B20",
+                    width: 40, height: 40, borderRadius: 10, backgroundColor: "#FF6C3220",
                     alignItems: "center", justifyContent: "center",
                   }}>
                     <MaterialIcons name="notifications-active" size={20} color={UI.gold} />
@@ -175,7 +175,7 @@ export default function DigestSettingsScreen() {
                 <Switch
                   value={prefs.enabled}
                   onValueChange={toggleEnabled}
-                  trackColor={{ false: "#333", true: "#F59E0B40" }}
+                  trackColor={{ false: "#333", true: "#FF6C3240" }}
                   thumbColor={prefs.enabled ? UI.gold : "#666"}
                   disabled={saving}
                 />
@@ -325,12 +325,12 @@ export default function DigestSettingsScreen() {
 
             {/* ═══ Info Note ═══ */}
             <View style={{
-              backgroundColor: "rgba(59,130,246,0.08)", borderRadius: 12, padding: 14,
-              borderWidth: 1, borderColor: "rgba(59,130,246,0.15)",
+              backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 12, padding: 14,
+              borderWidth: 1, borderColor: "rgba(124,176,255,0.15)",
             }}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                <MaterialIcons name="info" size={16} color="#3B82F6" style={{ marginTop: 2 }} />
-                <Text style={{ color: "#93C5FD", fontFamily: "DMSans_400Regular", fontSize: 11, flex: 1, lineHeight: 18 }}>
+                <MaterialIcons name="info" size={16} color={UI.sky} style={{ marginTop: 2 }} />
+                <Text style={{ color: UI.sky, fontFamily: "DMSans_400Regular", fontSize: 11, flex: 1, lineHeight: 18 }}>
                   Weekly digest notifications require a native device (iOS or Android). They won't appear in the web preview.
                   Make sure notifications are enabled in your device settings.
                 </Text>
@@ -372,7 +372,7 @@ export default function DigestSettingsScreen() {
                     style={{
                       flexDirection: "row", alignItems: "center", justifyContent: "space-between",
                       paddingHorizontal: 16, paddingVertical: 14,
-                      backgroundColor: active ? "#F59E0B15" : "transparent",
+                      backgroundColor: active ? "#FF6C3215" : "transparent",
                       borderBottomWidth: 1, borderBottomColor: UI.goldAlpha6,
                     }}
                   >
@@ -423,7 +423,7 @@ export default function DigestSettingsScreen() {
                     style={{
                       flexDirection: "row", alignItems: "center", justifyContent: "space-between",
                       paddingHorizontal: 16, paddingVertical: 12,
-                      backgroundColor: active ? "#F59E0B15" : "transparent",
+                      backgroundColor: active ? "#FF6C3215" : "transparent",
                       borderBottomWidth: 1, borderBottomColor: UI.goldAlpha6,
                     }}
                   >

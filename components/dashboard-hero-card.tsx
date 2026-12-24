@@ -29,8 +29,8 @@ function getTimeTheme(tod: TimeOfDay, displayName: string): TimeTheme {
       return {
         greeting: `Good Morning, ${displayName}`,
         icon: "wb-sunny",
-        accent: "#FBBF24",
-        bgTint: "rgba(251,191,36,0.08)",
+        accent: UI.action,
+        bgTint: "rgba(255,108,50,0.08)",
         message: (s) => {
           if (s.workoutStatus === "completed") return "Workout done early — great start!";
           if (s.mealsLogged > 0) return `${s.mealsLogged} meal${s.mealsLogged > 1 ? "s" : ""} logged. Keep fueling your day.`;
@@ -41,8 +41,8 @@ function getTimeTheme(tod: TimeOfDay, displayName: string): TimeTheme {
       return {
         greeting: `Keep Going, ${displayName}`,
         icon: "wb-cloudy",
-        accent: "#60A5FA",
-        bgTint: "rgba(96,165,250,0.08)",
+        accent: UI.sky,
+        bgTint: "rgba(124,176,255,0.08)",
         message: (s) => {
           if (s.workoutStatus === "completed") return "Workout crushed! Focus on nutrition now.";
           if (s.workoutStatus === "scheduled") return "Your workout is still waiting — let's go!";
@@ -55,8 +55,8 @@ function getTimeTheme(tod: TimeOfDay, displayName: string): TimeTheme {
       return {
         greeting: `Almost There, ${displayName}`,
         icon: "nights-stay",
-        accent: "#A78BFA",
-        bgTint: "rgba(167,139,250,0.08)",
+        accent: UI.recovery,
+        bgTint: "rgba(185,165,255,0.08)",
         message: (s) => {
           if (s.workoutStatus === "completed" && s.calorieProgress >= 0.8) return "Workout and nutrition on point today!";
           if (s.workoutStatus === "completed") return "Great workout! Don't forget to log dinner.";
@@ -176,7 +176,7 @@ export function DashboardHeroCard({ displayName, timeOverride }: DashboardHeroCa
         {/* Streak */}
         <View style={styles.statItem}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <MaterialIcons name="local-fire-department" size={16} color="#F59E0B" />
+            <MaterialIcons name="local-fire-department" size={16} color={UI.action} />
             <Text style={[styles.statValue, { color: UI.fg }]}>
               {dailyState.dailyXPStreak > 0 ? dailyState.dailyXPStreak : "—"}
             </Text>

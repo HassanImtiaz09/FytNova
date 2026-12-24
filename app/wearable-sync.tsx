@@ -59,7 +59,7 @@ const THIRD_PARTY_WEARABLES = [
     id: "fitbit",
     name: "Fitbit",
     icon: "watch" as const,
-    color: "#3B82F6",
+    color: UI.sky,
     platform: "both",
     description: "Syncs via Apple Health (iOS) or Health Connect (Android).",
     deepLink: "fitbit://",
@@ -290,7 +290,7 @@ export default function WearableSyncScreen() {
           <View
             style={{
               flex: 1,
-              backgroundColor: "rgba(8,8,16,0.72)",
+              backgroundColor: "rgba(11,20,38,0.72)",
               justifyContent: "flex-end",
               padding: 20,
               paddingTop: 52,
@@ -324,7 +324,7 @@ export default function WearableSyncScreen() {
             <Text
               style={{
                 color: UI.fg,
-                fontFamily: "BebasNeue_400Regular",
+                fontFamily: "BarlowCondensed_800ExtraBold_Italic",
                 fontSize: 26,
                 letterSpacing: -0.5,
               }}
@@ -351,7 +351,7 @@ export default function WearableSyncScreen() {
                 padding: 14,
                 marginBottom: 16,
                 borderWidth: 1.5,
-                borderColor: "rgba(245,158,11,0.45)",
+                borderColor: "rgba(255,108,50,0.45)",
                 flexDirection: "row",
                 gap: 10,
                 alignItems: "flex-start",
@@ -396,7 +396,7 @@ export default function WearableSyncScreen() {
               marginBottom: 16,
               borderWidth: 1.5,
               borderColor: isHealthConnected
-                ? "rgba(34,197,94,0.30)"
+                ? "rgba(85,214,176,0.30)"
                 : UI.goldAlpha20,
             }}
           >
@@ -415,13 +415,13 @@ export default function WearableSyncScreen() {
                   height: 52,
                   borderRadius: 16,
                   backgroundColor: isHealthConnected
-                    ? "rgba(34,197,94,0.15)"
+                    ? "rgba(85,214,176,0.15)"
                     : UI.borderGold,
                   alignItems: "center",
                   justifyContent: "center",
                   borderWidth: 1,
                   borderColor: isHealthConnected
-                    ? "rgba(34,197,94,0.30)"
+                    ? "rgba(85,214,176,0.30)"
                     : UI.goldAlpha30,
                 }}
               >
@@ -456,7 +456,7 @@ export default function WearableSyncScreen() {
                   {isHealthConnected && (
                     <View
                       style={{
-                        backgroundColor: "rgba(34,197,94,0.15)",
+                        backgroundColor: "rgba(85,214,176,0.15)",
                         borderRadius: 6,
                         paddingHorizontal: 8,
                         paddingVertical: 2,
@@ -492,14 +492,14 @@ export default function WearableSyncScreen() {
                     key={dt}
                     style={{
                       backgroundColor: isHealthConnected
-                        ? "rgba(34,197,94,0.08)"
+                        ? "rgba(85,214,176,0.08)"
                         : UI.dim,
                       borderRadius: 8,
                       paddingHorizontal: 10,
                       paddingVertical: 4,
                       borderWidth: 1,
                       borderColor: isHealthConnected
-                        ? "rgba(34,197,94,0.20)"
+                        ? "rgba(85,214,176,0.20)"
                         : UI.borderGold,
                     }}
                   >
@@ -538,7 +538,7 @@ export default function WearableSyncScreen() {
                 >
                   HOW IT WORKS
                 </Text>
-                <Text style={{ color: "#D1D5DB", fontSize: 13, lineHeight: 20 }}>
+                <Text style={{ color: UI.text, fontSize: 13, lineHeight: 20 }}>
                   {Platform.OS === "ios"
                     ? "FytNova reads health data from Apple Health. Any wearable that writes to Apple Health (Apple Watch, Oura, Garmin, Fitbit, etc.) will automatically sync."
                     : "FytNova reads health data from Health Connect. Any wearable that writes to Health Connect (Samsung, Fitbit, Garmin, etc.) will automatically sync."}
@@ -706,7 +706,7 @@ export default function WearableSyncScreen() {
                   style={{
                     backgroundColor: isSimulated
                       ? UI.goldAlpha20
-                      : "rgba(34,197,94,0.10)",
+                      : "rgba(85,214,176,0.10)",
                     borderRadius: 6,
                     paddingHorizontal: 8,
                     paddingVertical: 2,
@@ -745,14 +745,14 @@ export default function WearableSyncScreen() {
                   { label: "Heart Rate", value: `${stats.heartRate} bpm`, icon: "favorite" as const, color: UI.red },
                   { label: "Calories Burnt", value: `${stats.totalCaloriesBurnt}`, icon: "local-fire-department" as const, color: UI.gold },
                   { label: "Active Cal", value: `${stats.activeCalories}`, icon: "flash-on" as const, color: UI.macroFat },
-                  { label: "Sleep", value: `${stats.sleepHours}h`, icon: "bedtime" as const, color: "#8B5CF6" },
+                  { label: "Sleep", value: `${stats.sleepHours}h`, icon: "bedtime" as const, color: UI.recovery },
                   { label: "Sleep Quality", value: stats.sleepQuality, icon: "star" as const, color: UI.purple },
-                  { label: "Distance", value: `${stats.distance} km`, icon: "straighten" as const, color: "#3B82F6" },
+                  { label: "Distance", value: `${stats.distance} km`, icon: "straighten" as const, color: UI.sky },
                   { label: "Active Min", value: `${stats.activeMinutes}`, icon: "timer" as const, color: UI.teal },
                   ...(stats.standHours > 0 ? [{ label: "Stand Hours", value: `${stats.standHours}/12`, icon: "accessibility" as const, color: UI.gold2 }] : []),
                   ...(stats.vo2Max ? [{ label: "VO2 Max", value: `${stats.vo2Max} ml/kg/min`, icon: "air" as const, color: UI.blue }] : []),
                   ...(stats.hrv ? [{ label: "HRV", value: `${stats.hrv} ms`, icon: "monitor-heart" as const, color: UI.rose }] : []),
-                  ...(stats.bloodOxygen ? [{ label: "SpO2", value: `${stats.bloodOxygen}%`, icon: "water-drop" as const, color: "#06B6D4" }] : []),
+                  ...(stats.bloodOxygen ? [{ label: "SpO2", value: `${stats.bloodOxygen}%`, icon: "water-drop" as const, color: UI.selected }] : []),
                   ...(stats.restingHeartRate ? [{ label: "Resting HR", value: `${stats.restingHeartRate} bpm`, icon: "favorite-border" as const, color: "#FB7185" }] : []),
                 ].map((item) => (
                   <View
@@ -799,12 +799,12 @@ export default function WearableSyncScreen() {
           {weeklyAvg.avgSteps > 0 && (
             <View
               style={{
-                backgroundColor: "rgba(59,130,246,0.06)",
+                backgroundColor: "rgba(124,176,255,0.06)",
                 borderRadius: 16,
                 padding: 16,
                 marginBottom: 16,
                 borderWidth: 1,
-                borderColor: "rgba(59,130,246,0.15)",
+                borderColor: "rgba(124,176,255,0.15)",
               }}
             >
               <View
@@ -815,10 +815,10 @@ export default function WearableSyncScreen() {
                   marginBottom: 10,
                 }}
               >
-                <MaterialIcons name="insights" size={18} color="#3B82F6" />
+                <MaterialIcons name="insights" size={18} color={UI.sky} />
                 <Text
                   style={{
-                    color: "#3B82F6",
+                    color: UI.sky,
                     fontFamily: "DMSans_700Bold",
                     fontSize: 14,
                   }}
@@ -870,7 +870,7 @@ export default function WearableSyncScreen() {
                 <View style={{ alignItems: "center" }}>
                   <Text
                     style={{
-                      color: "#8B5CF6",
+                      color: UI.recovery,
                       fontFamily: "DMSans_700Bold",
                       fontSize: 18,
                     }}
@@ -920,7 +920,7 @@ export default function WearableSyncScreen() {
               padding: 16,
               marginBottom: 16,
               borderWidth: 1.5,
-              borderColor: "rgba(59,130,246,0.25)",
+              borderColor: "rgba(124,176,255,0.25)",
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
@@ -931,14 +931,14 @@ export default function WearableSyncScreen() {
                 width: 44,
                 height: 44,
                 borderRadius: 14,
-                backgroundColor: "rgba(59,130,246,0.12)",
+                backgroundColor: "rgba(124,176,255,0.12)",
                 alignItems: "center",
                 justifyContent: "center",
                 borderWidth: 1,
-                borderColor: "rgba(59,130,246,0.25)",
+                borderColor: "rgba(124,176,255,0.25)",
               }}
             >
-              <MaterialIcons name="show-chart" size={24} color="#3B82F6" />
+              <MaterialIcons name="show-chart" size={24} color={UI.sky} />
             </View>
             <View style={{ flex: 1 }}>
               <Text
@@ -960,7 +960,7 @@ export default function WearableSyncScreen() {
                 View 7-day and 30-day charts for all metrics
               </Text>
             </View>
-            <MaterialIcons name="chevron-right" size={20} color="#3B82F6" />
+            <MaterialIcons name="chevron-right" size={20} color={UI.sky} />
           </TouchableOpacity>
 
           {/* ═══════════════════════════════════════════════════════════════
@@ -1178,12 +1178,12 @@ export default function WearableSyncScreen() {
                         <TouchableOpacity
                           style={{
                             flex: 1,
-                            backgroundColor: "#EF444420",
+                            backgroundColor: "#FF8D9820",
                             borderRadius: 14,
                             paddingVertical: 12,
                             alignItems: "center",
                             borderWidth: 1,
-                            borderColor: "#EF444440",
+                            borderColor: "#FF8D9840",
                           }}
                           onPress={() => handleDisconnect(wearable.id)}
                         >

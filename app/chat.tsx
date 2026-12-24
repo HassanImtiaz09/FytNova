@@ -356,7 +356,7 @@ export default function ChatScreen() {
           <View style={styles.msgMeta}>
             <Text style={styles.msgTime}>{formatTime(item.createdAt)}</Text>
             {item.editedAt && <Text style={styles.editedTag}>edited</Text>}
-            {isImage && <MaterialIcons name="photo" size={10} color="rgba(180,83,9,0.5)" />}
+            {isImage && <MaterialIcons name="photo" size={10} color="rgba(169,184,206,0.5)" />}
             {isMe && !item.deleted && (() => {
               const receipt = getReadReceiptSummary(item, currentUserId);
               return (
@@ -380,9 +380,9 @@ export default function ChatScreen() {
                       )}
                     </View>
                   ) : receipt.isDelivered ? (
-                    <MaterialIcons name="done-all" size={14} color="rgba(180,83,9,0.4)" />
+                    <MaterialIcons name="done-all" size={14} color="rgba(169,184,206,0.4)" />
                   ) : (
-                    <MaterialIcons name="done" size={14} color="rgba(180,83,9,0.3)" />
+                    <MaterialIcons name="done" size={14} color="rgba(169,184,206,0.3)" />
                   )}
                 </TouchableOpacity>
               );
@@ -453,7 +453,7 @@ export default function ChatScreen() {
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search messages..."
-                placeholderTextColor="rgba(180,83,9,0.5)"
+                placeholderTextColor="rgba(169,184,206,0.5)"
                 value={searchQuery}
                 onChangeText={(t) => { setSearchQuery(t); setSearchMatchIndex(0); }}
                 autoFocus
@@ -561,7 +561,7 @@ export default function ChatScreen() {
             <TextInput
               style={styles.textInput}
               placeholder="Type a message..."
-              placeholderTextColor="rgba(180,83,9,0.5)"
+              placeholderTextColor="rgba(169,184,206,0.5)"
               value={inputText}
               onChangeText={handleTextChange}
               multiline
@@ -605,7 +605,7 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", paddingHorizontal: 16,
-    paddingVertical: 12, gap: 12, backgroundColor: "rgba(10,14,20,0.85)",
+    paddingVertical: 12, gap: 12, backgroundColor: "rgba(11,20,38,0.85)",
     borderBottomWidth: 1, borderBottomColor: SF.border,
   },
   backBtn: {
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
   // Search header
   searchHeader: {
     flexDirection: "row", alignItems: "center", paddingHorizontal: 12,
-    paddingVertical: 8, gap: 8, backgroundColor: "rgba(10,14,20,0.92)",
+    paddingVertical: 8, gap: 8, backgroundColor: "rgba(11,20,38,0.92)",
     borderBottomWidth: 1, borderBottomColor: SF.border,
   },
   searchInput: {
@@ -668,8 +668,8 @@ const styles = StyleSheet.create({
   senderName: { color: SF.gold2, fontSize: 12, fontWeight: "700", marginBottom: 3 },
   msgText: { color: SF.fg, fontSize: 14, lineHeight: 20 },
   msgMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  msgTime: { color: "rgba(180,83,9,0.6)", fontSize: 10 },
-  editedTag: { color: "rgba(180,83,9,0.4)", fontSize: 9, fontStyle: "italic" },
+  msgTime: { color: "rgba(169,184,206,0.6)", fontSize: 10 },
+  editedTag: { color: "rgba(169,184,206,0.4)", fontSize: 9, fontStyle: "italic" },
   // Image messages
   imageContainer: {
     borderRadius: 12, overflow: "hidden", marginBottom: 6, position: "relative",
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
   replyPreviewText: { color: SF.muted, fontSize: 12, marginTop: 1 },
   replyBar: {
     flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 8,
-    backgroundColor: "rgba(10,14,20,0.90)", borderTopWidth: 1, borderTopColor: SF.border,
+    backgroundColor: "rgba(11,20,38,0.90)", borderTopWidth: 1, borderTopColor: SF.border,
     gap: 12,
   },
   replyBarName: { color: SF.gold, fontSize: 12, fontWeight: "700" },
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
   // Action menu
   actionMenu: {
     flexDirection: "row", gap: 4, position: "absolute", bottom: -30,
-    left: 40, backgroundColor: "rgba(10,14,20,0.95)", borderRadius: 20,
+    left: 40, backgroundColor: "rgba(11,20,38,0.95)", borderRadius: 20,
     paddingHorizontal: 6, paddingVertical: 4, borderWidth: 1, borderColor: SF.border,
     zIndex: 10,
   },
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   // Input
   inputBar: {
     flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 8,
-    backgroundColor: "rgba(10,14,20,0.90)", borderTopWidth: 1, borderTopColor: SF.border,
+    backgroundColor: "rgba(11,20,38,0.90)", borderTopWidth: 1, borderTopColor: SF.border,
     gap: 8,
   },
   attachBtn: {
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
     color: SF.gold, fontSize: 9, fontWeight: "700",
   },
   readReceiptTooltip: {
-    backgroundColor: "rgba(10,14,20,0.95)", borderRadius: 10,
+    backgroundColor: "rgba(11,20,38,0.95)", borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 8, marginTop: 4,
     borderWidth: 1, borderColor: SF.border,
   },

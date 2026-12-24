@@ -196,7 +196,7 @@ const s = StyleSheet.create({
   headerCenter: { flex: 1 },
   headerTitle: {
     color: C.fg,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 22,
   },
   headerSub: {

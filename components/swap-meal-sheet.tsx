@@ -68,7 +68,7 @@ export function SwapMealSheet({
                 <Text style={styles.macroLabel}>cal</Text>
               </View>
               <View style={styles.macroItem}>
-                <Text style={[styles.macroValue, { color: "#3B82F6" }]}>{sourceMeal.protein}g</Text>
+                <Text style={[styles.macroValue, { color: UI.sky }]}>{sourceMeal.protein}g</Text>
                 <Text style={styles.macroLabel}>protein</Text>
               </View>
               <View style={styles.macroItem}>
@@ -137,17 +137,17 @@ export function SwapMealSheet({
                           <Text style={styles.compLabel}>cal</Text>
                           <Text style={[
                             styles.compDiff,
-                            { color: candidate.calorieDiff <= 50 ? UI.green : candidate.calorieDiff <= 100 ? UI.gold2 : "#F87171" },
+                            { color: candidate.calorieDiff <= 50 ? UI.green : candidate.calorieDiff <= 100 ? UI.gold2 : UI.danger },
                           ]}>
                             {candidate.calorieDiff === 0 ? "=" : `±${candidate.calorieDiff}`}
                           </Text>
                         </View>
                         <View style={styles.compItem}>
-                          <Text style={[styles.compValue, { color: "#3B82F6" }]}>{candidate.meal.protein}g</Text>
+                          <Text style={[styles.compValue, { color: UI.sky }]}>{candidate.meal.protein}g</Text>
                           <Text style={styles.compLabel}>protein</Text>
                           <Text style={[
                             styles.compDiff,
-                            { color: candidate.proteinDiff <= 5 ? UI.green : candidate.proteinDiff <= 10 ? UI.gold2 : "#F87171" },
+                            { color: candidate.proteinDiff <= 5 ? UI.green : candidate.proteinDiff <= 10 ? UI.gold2 : UI.danger },
                           ]}>
                             {candidate.proteinDiff === 0 ? "=" : `±${candidate.proteinDiff}g`}
                           </Text>
@@ -227,10 +227,10 @@ const styles = StyleSheet.create({
   candidateName: { color: C.fg, fontSize: 14, fontWeight: "700" },
   candidateDay: { color: C.muted, fontSize: 11 },
   sameMealTag: {
-    backgroundColor: "rgba(59,130,246,0.15)", borderRadius: 6,
+    backgroundColor: "rgba(124,176,255,0.15)", borderRadius: 6,
     paddingHorizontal: 6, paddingVertical: 2,
   },
-  sameMealTagText: { color: "#3B82F6", fontSize: 9, fontWeight: "700" },
+  sameMealTagText: { color: UI.sky, fontSize: 9, fontWeight: "700" },
   scoreCol: { alignItems: "flex-end" },
   matchBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   matchText: { fontSize: 10, fontWeight: "700" },

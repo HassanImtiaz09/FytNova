@@ -66,7 +66,7 @@ export function PaywallModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(10,5,0,0.88)", justifyContent: "center", alignItems: "center", paddingHorizontal: 24 }}>
+      <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.88)", justifyContent: "center", alignItems: "center", paddingHorizontal: 24 }}>
         <View style={{ backgroundColor: UI.bg, borderRadius: 28, padding: 28, width: "100%", maxWidth: 380, borderWidth: 1, borderColor: UI.borderGold2 }}>
 
           {/* Icon + tier badge */}
@@ -82,7 +82,7 @@ export function PaywallModal({
           </View>
 
           {/* Title */}
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 22, textAlign: "center", marginBottom: 8 }}>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, textAlign: "center", marginBottom: 8 }}>
             Unlock {featureName}
           </Text>
 
@@ -93,9 +93,9 @@ export function PaywallModal({
 
           {/* Free trial highlight — Advanced only, trial not yet used */}
           {showTrialCTA ? (
-            <View style={{ backgroundColor: "#1c1000", borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: "#F59E0B40", alignItems: "center" }}>
+            <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: "#FF6C3240", alignItems: "center" }}>
               <Text style={{ fontSize: 28, marginBottom: 6 }}>🎁</Text>
-              <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 16, marginBottom: 4 }}>
+              <Text style={{ color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16, marginBottom: 4 }}>
                 7-Day Free Trial
               </Text>
               <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", lineHeight: 18 }}>
@@ -108,7 +108,7 @@ export function PaywallModal({
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <View>
                   <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginBottom: 2 }}>Starting from</Text>
-                  <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26 }}>
+                  <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26 }}>
                     {price.annual}
                     <Text style={{ fontSize: 14, color: UI.secondaryLight, fontFamily: "DMSans_400Regular" }}>/mo</Text>
                   </Text>
@@ -116,7 +116,7 @@ export function PaywallModal({
                     billed annually · or {price.monthly}/mo
                   </Text>
                 </View>
-                <View style={{ backgroundColor: "#22C55E20", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: "#22C55E40" }}>
+                <View style={{ backgroundColor: "#55D6B020", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: "#55D6B040" }}>
                   <Text style={{ color: UI.green, fontFamily: "DMSans_700Bold", fontSize: 12 }}>SAVE 30%</Text>
                   <Text style={{ color: UI.green, fontFamily: "DMSans_400Regular", fontSize: 10, textAlign: "center" }}>annual</Text>
                 </View>
@@ -138,7 +138,7 @@ export function PaywallModal({
                 onPress={() => setBillingCycle("annual")}
               >
                 <Text style={{ color: billingCycle === "annual" ? UI.fg : UI.secondaryLight, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>Annual</Text>
-                <View style={{ backgroundColor: "#22C55E30", borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
+                <View style={{ backgroundColor: "#55D6B030", borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                   <Text style={{ color: UI.green, fontFamily: "DMSans_700Bold", fontSize: 8 }}>-30%</Text>
                 </View>
               </TouchableOpacity>
@@ -155,7 +155,7 @@ export function PaywallModal({
               {trialLoading ? (
                 <ActivityIndicator color={UI.bg} />
               ) : (
-                <Text style={{ color: UI.bg, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>
+                <Text style={{ color: UI.bg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>
                   Start Free Trial 🎉
                 </Text>
               )}
@@ -195,7 +195,7 @@ export function PaywallModal({
                 <ActivityIndicator color={UI.fg} />
               ) : (
                 <>
-                  <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>
+                  <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>
                     Subscribe to {label} — {billingCycle === "annual" ? price.annual : price.monthly}/mo ⚡
                   </Text>
                   <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 10, marginTop: 2 }}>Secure payment via Stripe · Cancel anytime</Text>

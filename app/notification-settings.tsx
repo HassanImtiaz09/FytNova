@@ -103,7 +103,7 @@ const tpStyles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "center", padding: 24 },
   card: { backgroundColor: "#1A0F00", borderRadius: 20, padding: 24, borderWidth: 1, borderColor: UI.goldAlpha20 },
   title: { color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 18, textAlign: "center" },
-  preview: { color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 32, textAlign: "center", marginTop: 8, marginBottom: 16 },
+  preview: { color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 32, textAlign: "center", marginTop: 8, marginBottom: 16 },
   label: { color: UI.gold2, fontFamily: "DMSans_600SemiBold", fontSize: 12, textTransform: "uppercase", letterSpacing: 1, marginBottom: 8, marginTop: 4 },
   scroll: { maxHeight: 44, marginBottom: 12 },
   scrollContent: { gap: 6, paddingRight: 8 },
@@ -376,7 +376,7 @@ export default function NotificationSettingsScreen() {
           <View style={styles.divider} />
           <ToggleRow
             icon="insights"
-            iconColor="#8B5CF6"
+            iconColor={UI.recovery}
             label="Evening Recap"
             desc="Daily progress summary"
             value={prefs.eveningRecap}
@@ -391,7 +391,7 @@ export default function NotificationSettingsScreen() {
         <View style={styles.section}>
           <ToggleRow
             icon="kitchen"
-            iconColor="#3B82F6"
+            iconColor={UI.sky}
             label="Pantry Expiry"
             desc="Items expiring soon"
             value={prefs.pantryAlerts}
@@ -442,7 +442,7 @@ export default function NotificationSettingsScreen() {
           <View style={styles.divider} />
           <ToggleRow
             icon="celebration"
-            iconColor="#8B5CF6"
+            iconColor={UI.recovery}
             label="Circle Milestones"
             desc="When your circle hits a milestone"
             value={(prefs as any).socialCircleMilestone ?? true}
@@ -458,8 +458,8 @@ export default function NotificationSettingsScreen() {
             onPress={() => router.push("/digest-settings" as any)}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
-              <View style={[styles.iconCircle, { backgroundColor: "rgba(59,130,246,0.12)" }]}>
-                <MaterialIcons name="analytics" size={18} color="#3B82F6" />
+              <View style={[styles.iconCircle, { backgroundColor: "rgba(124,176,255,0.12)" }]}>
+                <MaterialIcons name="analytics" size={18} color={UI.sky} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowLabel}>Weekly Health Digest</Text>
@@ -556,8 +556,8 @@ const styles = StyleSheet.create({
   saveBtnText: { color: SF.bg, fontFamily: "DMSans_700Bold", fontSize: 16 },
   disableBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "rgba(239,68,68,0.08)", borderRadius: 14, paddingVertical: 14, marginTop: 12,
-    borderWidth: 1, borderColor: "rgba(239,68,68,0.15)",
+    backgroundColor: "rgba(255,141,152,0.08)", borderRadius: 14, paddingVertical: 14, marginTop: 12,
+    borderWidth: 1, borderColor: "rgba(255,141,152,0.15)",
   },
   disableBtnText: { color: SF.red, fontFamily: "DMSans_600SemiBold", fontSize: 14 },
   infoCard: {

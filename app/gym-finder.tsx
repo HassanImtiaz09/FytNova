@@ -147,7 +147,7 @@ export default function GymFinderScreen() {
           <Text style={{ color: UI.fg, fontSize: 16 }}>←</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: UI.fg, fontSize: 22, fontFamily: "BebasNeue_400Regular" }}>Nearby Gyms</Text>
+          <Text style={{ color: UI.fg, fontSize: 22, fontFamily: "BarlowCondensed_800ExtraBold_Italic" }}>Nearby Gyms</Text>
           <Text style={{ color: UI.secondaryLight, fontSize: 12 }}>
             {gyms.length > 0 ? `${gyms.length} gyms found` : "Finding gyms near you..."}
           </Text>

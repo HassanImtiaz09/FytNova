@@ -676,7 +676,7 @@ export default function ChallengeScreen() {
 
 const styles = StyleSheet.create({
   heroOverlay: {
-    flex: 1, backgroundColor: "rgba(8,8,16,0.78)", justifyContent: "flex-end",
+    flex: 1, backgroundColor: "rgba(11,20,38,0.78)", justifyContent: "flex-end",
     padding: 20, paddingTop: 52,
   },
   backBtn: {
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     backgroundColor: UI.surface, borderRadius: 20, padding: 16, marginBottom: 12,
     borderWidth: 1, borderColor: UI.goldAlpha10,
   },
-  challengeCardWon: { borderColor: "rgba(16,185,129,0.25)", backgroundColor: "#0A1A0F" },
+  challengeCardWon: { borderColor: "rgba(85,214,176,0.25)", backgroundColor: "#0A1A0F" },
   challengeHeader: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14,
   },
@@ -785,7 +785,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: UI.dim,
   },
   rulesTitle: { color: UI.gold3, fontSize: 14, fontWeight: "700", marginBottom: 10 },
-  ruleText: { color: "#D1D5DB", fontSize: 12, lineHeight: 16, flex: 1 },
+  ruleText: { color: UI.text, fontSize: 12, lineHeight: 16, flex: 1 },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.85)", justifyContent: "flex-end" },

@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   headerCenter: { flex: 1 },
   headerTitle: {
     color: C.fg,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     fontSize: 22,
   },
   headerSubtitle: {
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     maxWidth: 240,
   },
   recommendedBadge: {
-    backgroundColor: "rgba(34,197,94,0.15)",
+    backgroundColor: "rgba(85,214,176,0.15)",
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 3,

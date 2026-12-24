@@ -345,7 +345,7 @@ export default function MealPhotoGalleryScreen() {
                   <View style={styles.macroGrid}>
                     {[
                       { label: "Calories", value: `${selectedPhoto.calories}`, unit: "kcal", color: UI.gold },
-                      { label: "Protein", value: `${selectedPhoto.protein}`, unit: "g", color: "#3B82F6" },
+                      { label: "Protein", value: `${selectedPhoto.protein}`, unit: "g", color: UI.sky },
                       { label: "Carbs", value: `${selectedPhoto.carbs}`, unit: "g", color: UI.gold3 },
                       { label: "Fat", value: `${selectedPhoto.fat}`, unit: "g", color: UI.gold2 },
                     ].map(m => (
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: UI.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" },
-  headerTitle: { color: UI.fg, fontSize: 18, fontFamily: "BebasNeue_400Regular" },
+  headerTitle: { color: UI.fg, fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
   headerSub: { color: UI.secondaryLight, fontSize: 11, fontFamily: "DMSans_700Bold" },
 
   filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8, marginBottom: 8 },
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   },
 
   emptyState: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 40 },
-  emptyTitle: { color: UI.fg, fontSize: 18, fontFamily: "BebasNeue_400Regular", marginTop: 16 },
+  emptyTitle: { color: UI.fg, fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold_Italic", marginTop: 16 },
   emptyText: { color: UI.secondaryLight, fontSize: 13, fontFamily: "DMSans_700Bold", textAlign: "center", marginTop: 8, lineHeight: 20 },
   emptyBtn: { marginTop: 20, backgroundColor: UI.gold, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
   emptyBtnText: { color: UI.fg, fontSize: 14, fontFamily: "DMSans_700Bold" },
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     width: SCREEN_W - 48, backgroundColor: UI.surface, borderRadius: 20, padding: 24,
     borderWidth: 1, borderColor: UI.goldAlpha20,
   },
-  saveModalTitle: { color: UI.fg, fontSize: 18, fontFamily: "BebasNeue_400Regular", marginBottom: 8 },
+  saveModalTitle: { color: UI.fg, fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold_Italic", marginBottom: 8 },
   saveModalDesc: { color: UI.secondaryLight, fontSize: 13, fontFamily: "DMSans_400Regular", lineHeight: 18, marginBottom: 16 },
   saveInput: {
     backgroundColor: UI.goldAlpha6, borderRadius: 12, padding: 14,

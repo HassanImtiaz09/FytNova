@@ -135,7 +135,7 @@ export default function SubscriptionPlansScreen() {
   return (
     <ScreenErrorBoundary screenName="subscription-plans">
     <ImageBackground source={{ uri: GOLDEN_PRIMARY }} style={{ flex: 1 }} resizeMode="cover">
-    <ScreenContainer containerClassName="bg-[#0A0500]" edges={["top", "left", "right"]}>
+    <ScreenContainer containerClassName="bg-[#0B1426]" edges={["top", "left", "right"]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
@@ -225,7 +225,7 @@ export default function SubscriptionPlansScreen() {
             ))}
           </View>
           {selectedPlan === "basic" && (
-            <View style={[styles.selectedBanner, { backgroundColor: "rgba(20,184,166,0.15)" }]}>
+            <View style={[styles.selectedBanner, { backgroundColor: "rgba(85,214,176,0.15)" }]}>
               <Text style={[styles.selectedBannerText, { color: SF.teal }]}>✓ Selected</Text>
             </View>
           )}
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 56 },
   header: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 20, alignItems: "center" },
   badge: { color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 2, marginBottom: 12 },
-  title: { color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 30, textAlign: "center", lineHeight: 38, marginBottom: 10 },
+  title: { color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 30, textAlign: "center", lineHeight: 38, marginBottom: 10 },
   subtitle: { color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 14, textAlign: "center", lineHeight: 20 },
   billingRow: { flexDirection: "row", marginHorizontal: 16, marginBottom: 16, backgroundColor: SF.surface, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: SF.border },
   billingBtn: { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 },
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   planCardAdvanced: { borderColor: UI.borderGold4 },
   planHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 },
   planName: { color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 18, marginBottom: 4 },
-  planPrice: { color: SF.fg, fontFamily: "BebasNeue_400Regular", fontSize: 28, lineHeight: 34 },
+  planPrice: { color: SF.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, lineHeight: 34 },
   planPricePer: { color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 14 },
   planPriceSub: { color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2 },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: SF.muted, justifyContent: "center", alignItems: "center" },

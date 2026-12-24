@@ -219,13 +219,13 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 22,
     fontFamily: "DMSans_700Bold",
-    color: "#ECEDEE",
+    color: UI.text,
     textAlign: "center",
   },
   description: {
     fontSize: 14,
     fontFamily: "DMSans_400Regular",
-    color: "#9BA1A6",
+    color: UI.textSecondary,
     textAlign: "center",
     lineHeight: 20,
   },
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
   xpText: {
     fontSize: 18,
-    fontFamily: "SpaceMono_700Bold",
+    fontFamily: "DMSans_700Bold",
     color: UI.gold2,
   },
   dismissButton: {

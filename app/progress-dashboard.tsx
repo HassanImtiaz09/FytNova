@@ -1,5 +1,5 @@
 /**
- * Progress Dashboard â Unified view of weight, body fat, and check-in trends.
+ * Progress Dashboard — Unified view of weight, body fat, and check-in trends.
  *
  * Aggregates data from:
  *   - Server: progressCheckin.list (for authenticated users)
@@ -32,7 +32,7 @@ const CHART_W = W - 80;
 const CHART_H = 160;
 const PAD = { top: 20, right: 16, bottom: 24, left: 44 };
 
-// âââ Mini Line Chart âââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// ─── Mini Line Chart ─────────────────────────────────────────────────────────
 function TrendLine({
   data,
   label,
@@ -121,7 +121,7 @@ function TrendLine({
         {yTicks.map((tick, i) => (
           <G key={"yl" + i}>
             <Circle cx={0} cy={0} r={0}>
-              {/* Placeholder â RN SVG text positioning via foreignObject is unreliable */}
+              {/* Placeholder — RN SVG text positioning via foreignObject is unreliable */}
             </Circle>
           </G>
         ))}
@@ -130,7 +130,7 @@ function TrendLine({
           <Line
             x1={PAD.left} y1={toY(targetValue)}
             x2={CHART_W - PAD.right} y2={toY(targetValue)}
-            stroke="#8B5CF6" strokeWidth={1.5} strokeDasharray="6,4"
+            stroke={UI.recovery} strokeWidth={1.5} strokeDasharray="6,4"
           />
         )}
         {/* Trend line */}
@@ -158,15 +158,15 @@ function TrendLine({
       </View>
       {targetValue != null && (
         <View style={styles.targetLabel}>
-          <View style={{ width: 12, height: 2, backgroundColor: "#8B5CF6", borderRadius: 1 }} />
-          <Text style={[styles.axisText, { color: "#8B5CF6" }]}>Target: {targetValue}%</Text>
+          <View style={{ width: 12, height: 2, backgroundColor: UI.recovery, borderRadius: 1 }} />
+          <Text style={[styles.axisText, { color: UI.recovery }]}>Target: {targetValue}%</Text>
         </View>
       )}
     </View>
   );
 }
 
-// âââ Main Screen âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// ─── Main Screen ─────────────────────────────────────────────────────────────
 export default function ProgressDashboard() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
@@ -188,7 +188,7 @@ export default function ProgressDashboard() {
   }, []);
   
 
-  // Merge data â prefer server, fall back to local
+  // Merge data — prefer server, fall back to local
   const checkins = useMemo(() => {
     if (serverCheckins && serverCheckins.length > 0) {
       return serverCheckins.map((c: any) => ({
@@ -240,7 +240,7 @@ export default function ProgressDashboard() {
           {/* Summary Cards */}
           <View style={styles.summaryRow}>
             <View style={styles.summaryCard}>
-              <MaterialIcons name="monitor-weight" size={20} color="#3B82F6" />
+              <MaterialIcons name="monitor-weight" size={20} color={UI.sky} />
               <Text style={styles.summaryValue}>{latestWeight ? latestWeight.toFixed(1) + " kg" : "--"}</Text>
               <Text style={styles.summaryLabel}>Weight</Text>
             </View>
@@ -250,7 +250,7 @@ export default function ProgressDashboard() {
               <Text style={styles.summaryLabel}>Body Fat</Text>
             </View>
             <View style={styles.summaryCard}>
-              <MaterialIcons name="flag" size={20} color="#8B5CF6" />
+              <MaterialIcons name="flag" size={20} color={UI.recovery} />
               <Text style={styles.summaryValue}>{targetBf ? targetBf + "%" : "--"}</Text>
               <Text style={styles.summaryLabel}>Target BF</Text>
             </View>
@@ -270,7 +270,7 @@ export default function ProgressDashboard() {
         </View>
 
 <View style={styles.section}>
-            <TrendLine data={weightData} label="Weight" unit=" kg" color="#3B82F6" />
+            <TrendLine data={weightData} label="Weight" unit=" kg" color={UI.sky} />
           </View>
 
           {/* Body Fat Trend */}
@@ -319,13 +319,13 @@ export default function ProgressDashboard() {
                   </View>
                   {c.progressRating && (
                     <View style={[styles.ratingBadge, {
-                      backgroundColor: c.progressRating === "excellent" ? "rgba(16,185,129,0.15)"
-                        : c.progressRating === "good" ? "rgba(59,130,246,0.15)"
+                      backgroundColor: c.progressRating === "excellent" ? "rgba(85,214,176,0.15)"
+                        : c.progressRating === "good" ? "rgba(124,176,255,0.15)"
                         : UI.borderGold,
                     }]}>
                       <Text style={[styles.ratingText, {
                         color: c.progressRating === "excellent" ? UI.emerald
-                          : c.progressRating === "good" ? "#3B82F6"
+                          : c.progressRating === "good" ? UI.sky
                           : UI.gold,
                       }]}>
                         {c.progressRating}
@@ -342,7 +342,7 @@ export default function ProgressDashboard() {
   );
 }
 
-// âââ Styles ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
+// ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: SF.bg },
   header: {
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "flex-start", gap: 12,
     paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.04)",
   },
-  checkinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#8B5CF6", marginTop: 6 },
+  checkinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: UI.recovery, marginTop: 6 },
   checkinDate: { color: SF.fg, fontSize: 14, fontWeight: "600", fontFamily: "DMSans_600SemiBold" },
   checkinStat: { color: SF.muted, fontSize: 13, fontFamily: "DMSans_400Regular" },
   checkinSummary: { color: SF.muted, fontSize: 12, fontFamily: "DMSans_400Regular", marginTop: 4, lineHeight: 18 },

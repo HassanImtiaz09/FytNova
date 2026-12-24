@@ -15,14 +15,14 @@ import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABEL
 import { UI } from "@/constants/ui-colors";
 // NanoBanana design tokens
 const BG = UI.bg;
-const SURFACE = "#111827";
+const SURFACE = UI.canvas;
 const SURFACE2 = UI.inactive;
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 const GOLD = UI.gold;
 const GOLD_DIM = UI.goldAlpha10;
 const GOLD_BORDER = UI.borderGold2;
-const ICE = "#06B6D4";
+const ICE = UI.selected;
 const MINT = UI.emerald;
 const ROSE = "#F43F5E";
 
@@ -167,7 +167,7 @@ export default function FeedbackScreen() {
           {/* Step 1: Select Feedback Type */}
           {step === "type" && (
             <View style={{ paddingHorizontal: 20 }}>
-              <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 28, marginBottom: 4 }}>Send Feedback</Text>
+              <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, marginBottom: 4 }}>Send Feedback</Text>
               <Text style={{ color: MUTED, fontSize: 13, lineHeight: 18, marginBottom: 24 }}>
                 Help us improve FytNova. Choose the type of feedback you'd like to share.
               </Text>
@@ -196,11 +196,11 @@ export default function FeedbackScreen() {
               {/* Quick Stats */}
               <View style={{ flexDirection: "row", gap: 12, marginTop: 12 }}>
                 <View style={{ flex: 1, backgroundColor: SURFACE, borderRadius: 12, padding: 12, alignItems: "center", borderWidth: 1, borderColor: UI.border }}>
-                  <Text style={{ color: GOLD, fontFamily: "SpaceMono_400Regular", fontSize: 18 }}>{history.length}</Text>
+                  <Text style={{ color: GOLD, fontFamily: "DMSans_500Medium", fontSize: 18 }}>{history.length}</Text>
                   <Text style={{ color: MUTED, fontSize: 10, marginTop: 2 }}>Submitted</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: SURFACE, borderRadius: 12, padding: 12, alignItems: "center", borderWidth: 1, borderColor: UI.border }}>
-                  <Text style={{ color: MINT, fontFamily: "SpaceMono_400Regular", fontSize: 18 }}>{history.filter(h => h.status === "acknowledged").length}</Text>
+                  <Text style={{ color: MINT, fontFamily: "DMSans_500Medium", fontSize: 18 }}>{history.filter(h => h.status === "acknowledged").length}</Text>
                   <Text style={{ color: MUTED, fontSize: 10, marginTop: 2 }}>Acknowledged</Text>
                 </View>
               </View>
@@ -319,7 +319,7 @@ export default function FeedbackScreen() {
               <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: `${MINT}15`, alignItems: "center", justifyContent: "center", marginBottom: 20, borderWidth: 2, borderColor: `${MINT}40` }}>
                 <MaterialIcons name="check-circle" size={40} color={MINT} />
               </View>
-              <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 26, marginBottom: 8 }}>Thank You!</Text>
+              <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, marginBottom: 8 }}>Thank You!</Text>
               <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", lineHeight: 20, marginBottom: 32, maxWidth: 280 }}>
                 Your feedback has been recorded. We review all submissions to improve FytNova.
               </Text>
@@ -342,7 +342,7 @@ export default function FeedbackScreen() {
           {/* Step 4: History */}
           {step === "history" && (
             <View style={{ paddingHorizontal: 20 }}>
-              <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 24, marginBottom: 16 }}>Feedback History</Text>
+              <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 24, marginBottom: 16 }}>Feedback History</Text>
 
               {history.length === 0 ? (
                 <View style={{ alignItems: "center", paddingTop: 40 }}>

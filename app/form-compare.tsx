@@ -195,7 +195,7 @@ export default function FormCompareScreen() {
                 <MaterialIcons
                   name="architecture"
                   size={20}
-                  color={showAnnotations ? UI.bg : "#D4AF37"}
+                  color={showAnnotations ? UI.bg : UI.action}
                 />
               </Pressable>
             )}
@@ -217,7 +217,7 @@ export default function FormCompareScreen() {
                 <MaterialIcons
                   name="view-column"
                   size={16}
-                  color={viewMode === "side" ? UI.bg : "#D4AF37"}
+                  color={viewMode === "side" ? UI.bg : UI.action}
                 />
                 <Text
                   style={[
@@ -238,7 +238,7 @@ export default function FormCompareScreen() {
                 <MaterialIcons
                   name="layers"
                   size={16}
-                  color={viewMode === "overlay" ? UI.bg : "#D4AF37"}
+                  color={viewMode === "overlay" ? UI.bg : UI.action}
                 />
                 <Text
                   style={[
@@ -284,7 +284,7 @@ export default function FormCompareScreen() {
                         <MaterialIcons
                           name="fitness-center"
                           size={32}
-                          color="#D4AF37"
+                          color={UI.action}
                         />
                         <Text style={styles.placeholderText}>No reference</Text>
                       </View>
@@ -313,7 +313,7 @@ export default function FormCompareScreen() {
                         <MaterialIcons
                           name="add-a-photo"
                           size={32}
-                          color="#D4AF37"
+                          color={UI.action}
                         />
                         <Text style={styles.placeholderText}>
                           Take a photo
@@ -364,7 +364,7 @@ export default function FormCompareScreen() {
                       <MaterialIcons
                         name="add-a-photo"
                         size={40}
-                        color="#D4AF37"
+                        color={UI.action}
                       />
                       <Text style={styles.overlayPlaceholderText}>
                         Add your photo to overlay
@@ -400,7 +400,7 @@ export default function FormCompareScreen() {
                   pressed && { opacity: 0.8, transform: [{ scale: 0.97 }] },
                 ]}
               >
-                <MaterialIcons name="photo-library" size={20} color="#D4AF37" />
+                <MaterialIcons name="photo-library" size={20} color={UI.action} />
                 <Text style={styles.actionButtonSecondaryText}>Gallery</Text>
               </Pressable>
             </View>
@@ -424,25 +424,25 @@ export default function FormCompareScreen() {
             <View style={styles.tipsCard}>
               <Text style={styles.tipsTitle}>Form Comparison Tips</Text>
               <View style={styles.tipRow}>
-                <MaterialIcons name="camera" size={16} color="#D4AF37" />
+                <MaterialIcons name="camera" size={16} color={UI.action} />
                 <Text style={styles.tipText}>
                   Set up your phone on a tripod or have someone take the photo
                 </Text>
               </View>
               <View style={styles.tipRow}>
-                <MaterialIcons name="straighten" size={16} color="#D4AF37" />
+                <MaterialIcons name="straighten" size={16} color={UI.action} />
                 <Text style={styles.tipText}>
                   Match the same angle as the reference image for best comparison
                 </Text>
               </View>
               <View style={styles.tipRow}>
-                <MaterialIcons name="wb-sunny" size={16} color="#D4AF37" />
+                <MaterialIcons name="wb-sunny" size={16} color={UI.action} />
                 <Text style={styles.tipText}>
                   Good lighting helps identify form details more clearly
                 </Text>
               </View>
               <View style={styles.tipRow}>
-                <MaterialIcons name="repeat" size={16} color="#D4AF37" />
+                <MaterialIcons name="repeat" size={16} color={UI.action} />
                 <Text style={styles.tipText}>
                   Take photos regularly to track your form improvement over time
                 </Text>
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(212,175,55,0.15)",
+    backgroundColor: "rgba(255,108,50,0.15)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   headerSubtitle: {
-    color: "#D4AF37",
+    color: UI.action,
     fontSize: 13,
     fontWeight: "500",
     marginTop: 1,
@@ -525,14 +525,14 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(212,175,55,0.15)",
+    backgroundColor: "rgba(255,108,50,0.15)",
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.2)",
+    borderColor: "rgba(255,108,50,0.2)",
   },
   annotationToggleActive: {
-    backgroundColor: "#D4AF37",
+    backgroundColor: UI.action,
     borderColor: UI.gold3,
   },
   scrollContent: {
@@ -552,16 +552,16 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(212,175,55,0.08)",
+    backgroundColor: "rgba(255,108,50,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.2)",
+    borderColor: "rgba(255,108,50,0.2)",
   },
   viewModeBtnActive: {
-    backgroundColor: "#D4AF37",
+    backgroundColor: UI.action,
     borderColor: UI.gold3,
   },
   viewModeText: {
-    color: "#D4AF37",
+    color: UI.action,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "rgba(0,0,0,0.4)",
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.2)",
+    borderColor: "rgba(255,108,50,0.2)",
   },
   compareImage: {
     width: "100%",
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   placeholderText: {
-    color: "#9BA1A6",
+    color: UI.textSecondary,
     fontSize: 12,
     fontWeight: "500",
   },
@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "rgba(0,0,0,0.4)",
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.2)",
+    borderColor: "rgba(255,108,50,0.2)",
   },
   overlayPlaceholder: {
     ...StyleSheet.absoluteFillObject,
@@ -627,12 +627,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   overlayPlaceholderText: {
-    color: "#D4AF37",
+    color: UI.action,
     fontSize: 14,
     fontWeight: "600",
   },
   overlayHint: {
-    color: "#687076",
+    color: UI.textSecondary,
     fontSize: 11,
     textAlign: "center",
     marginTop: 6,
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "#D4AF37",
+    backgroundColor: UI.action,
   },
   actionButtonText: {
     color: UI.bg,
@@ -666,12 +666,12 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "rgba(212,175,55,0.1)",
+    backgroundColor: "rgba(255,108,50,0.1)",
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.3)",
+    borderColor: "rgba(255,108,50,0.3)",
   },
   actionButtonSecondaryText: {
-    color: "#D4AF37",
+    color: UI.action,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -682,9 +682,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: "rgba(34,197,94,0.1)",
+    backgroundColor: "rgba(85,214,176,0.1)",
     borderWidth: 1,
-    borderColor: "rgba(34,197,94,0.3)",
+    borderColor: "rgba(85,214,176,0.3)",
     marginBottom: 16,
   },
   saveButtonText: {
@@ -693,11 +693,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   tipsCard: {
-    backgroundColor: "rgba(10,14,20,0.7)",
+    backgroundColor: "rgba(11,20,38,0.7)",
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.15)",
+    borderColor: "rgba(255,108,50,0.15)",
     gap: 10,
     marginBottom: 16,
   },
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   tipText: {
-    color: "#E5E7EB",
+    color: UI.text,
     fontSize: 13,
     lineHeight: 18,
     flex: 1,
@@ -737,10 +737,10 @@ const styles = StyleSheet.create({
     height: 96,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "rgba(212,175,55,0.2)",
+    borderColor: "rgba(255,108,50,0.2)",
   },
   historyDate: {
-    color: "#9BA1A6",
+    color: UI.textSecondary,
     fontSize: 10,
     fontWeight: "500",
   },

@@ -21,7 +21,7 @@ export function DiscoveryBanner({ prompt, onDismiss }: DiscoveryBannerProps) {
   return (
     <View style={[styles.banner, { borderColor: prompt.accentColor + "30" }]}>
       <TouchableOpacity style={styles.dismissBtn} onPress={onDismiss}>
-        <MaterialIcons name="close" size={14} color="#64748B" />
+        <MaterialIcons name="close" size={14} color={UI.textSecondary} />
       </TouchableOpacity>
       <View style={styles.content}>
         <View style={[styles.iconCircle, { backgroundColor: prompt.accentColor + "15" }]}>
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   banner: {
     marginHorizontal: 16,
     marginTop: 12,
-    backgroundColor: "#111827",
+    backgroundColor: UI.canvas,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "rgba(100,116,139,0.15)",
+    backgroundColor: "rgba(132,152,181,0.15)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,

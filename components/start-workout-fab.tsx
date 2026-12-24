@@ -29,7 +29,7 @@ import { UI } from "@/constants/ui-colors";
 /* ── Design tokens ───────────────────────────────────────────────── */
 const GOLD       = UI.gold;
 const GOLD_PRESS = UI.secondary;
-const LABEL      = "#0D1117";   // near-black label on gold bg
+const LABEL      = UI.canvas;   // near-black label on gold bg
 const SHADOW     = "#000";
 
 /* ─────────────────────────────────────────────────────────────────── */

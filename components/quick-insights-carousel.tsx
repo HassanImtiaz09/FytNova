@@ -148,7 +148,7 @@ export function QuickInsightsCarousel({
     {
       id: "workouts",
       emoji: "\u{1F3CB}",
-      accentColor: "#8B5CF6",
+      accentColor: UI.recovery,
       accentBg: "#F5F3FF",
       title: "Total Workouts",
       value: `${totalWorkouts}`,
@@ -161,7 +161,7 @@ export function QuickInsightsCarousel({
     {
       id: "ai-coach",
       emoji: "\u{1F916}",
-      accentColor: "#06B6D4",
+      accentColor: UI.selected,
       accentBg: "#ECFEFF",
       title: "AI Coach",
       value: "Premium",
@@ -173,7 +173,7 @@ export function QuickInsightsCarousel({
     {
       id: "voice-coach",
       emoji: "\u{1F399}",
-      accentColor: "#EC4899",
+      accentColor: UI.pink,
       accentBg: "#FDF2F8",
       title: "Voice Coaching",
       value: "Premium",

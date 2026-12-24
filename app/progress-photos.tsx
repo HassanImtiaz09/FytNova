@@ -129,7 +129,7 @@ const CollageTemplate = React.forwardRef<View, {
       <View style={{ flex: 1, flexDirection: "row" }}>
         <View style={{ width: PHOTO_W, position: "relative" }}>
           <Image source={{ uri: firstUrl }} style={{ width: PHOTO_W, height: COLLAGE_H - 100 - 160 }} resizeMode="cover" />
-          <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "rgba(10,5,0,0.80)", paddingVertical: 18, alignItems: "center" }}>
+          <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "rgba(11,20,38,0.80)", paddingVertical: 18, alignItems: "center" }}>
             <Text style={{ color: UI.gold, fontSize: 30, fontWeight: "700", letterSpacing: 2 }}>THEN</Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 20, marginTop: 4 }}>{firstDate}</Text>
             {firstWeight != null && <Text style={{ color: UI.gold3, fontSize: 20, marginTop: 4 }}>{firstWeight} kg</Text>}
@@ -139,11 +139,11 @@ const CollageTemplate = React.forwardRef<View, {
         <View style={{ width: 4, backgroundColor: UI.gold }} />
         <View style={{ width: PHOTO_W - 4, position: "relative" }}>
           <Image source={{ uri: latestUrl }} style={{ width: PHOTO_W - 4, height: COLLAGE_H - 100 - 160 }} resizeMode="cover" />
-          <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "rgba(10,5,0,0.80)", paddingVertical: 18, alignItems: "center" }}>
+          <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "rgba(11,20,38,0.80)", paddingVertical: 18, alignItems: "center" }}>
             <Text style={{ color: UI.emerald, fontSize: 30, fontWeight: "700", letterSpacing: 2 }}>NOW</Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 20, marginTop: 4 }}>{latestDate}</Text>
-            {latestWeight != null && <Text style={{ color: "#6EE7B7", fontSize: 20, marginTop: 4 }}>{latestWeight} kg</Text>}
-            {latestBF != null && <Text style={{ color: "#6EE7B7", fontSize: 20, marginTop: 2 }}>{latestBF}% BF</Text>}
+            {latestWeight != null && <Text style={{ color: UI.success, fontSize: 20, marginTop: 4 }}>{latestWeight} kg</Text>}
+            {latestBF != null && <Text style={{ color: UI.success, fontSize: 20, marginTop: 2 }}>{latestBF}% BF</Text>}
           </View>
         </View>
       </View>
@@ -152,7 +152,7 @@ const CollageTemplate = React.forwardRef<View, {
       <View style={{ height: 160, backgroundColor: UI.bg, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 48, paddingHorizontal: 40 }}>
         {weightDelta != null && (
           <View style={{ alignItems: "center" }}>
-            <Text style={{ color: weightDelta <= 0 ? UI.emerald : "#F87171", fontSize: 44, fontWeight: "900" }}>
+            <Text style={{ color: weightDelta <= 0 ? UI.emerald : UI.danger, fontSize: 44, fontWeight: "900" }}>
               {deltaSign(weightDelta)}{weightDelta.toFixed(1)} kg
             </Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 22, marginTop: 4 }}>Weight Change</Text>
@@ -160,19 +160,19 @@ const CollageTemplate = React.forwardRef<View, {
         )}
         {bfDelta != null && (
           <View style={{ alignItems: "center" }}>
-            <Text style={{ color: bfDelta <= 0 ? UI.emerald : "#F87171", fontSize: 44, fontWeight: "900" }}>
+            <Text style={{ color: bfDelta <= 0 ? UI.emerald : UI.danger, fontSize: 44, fontWeight: "900" }}>
               {deltaSign(bfDelta)}{bfDelta.toFixed(1)}%
             </Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 22, marginTop: 4 }}>Body Fat</Text>
           </View>
         )}
         {weightDelta == null && bfDelta == null && (
-          <Text style={{ color: "#451A03", fontSize: 26 }}>fytnova.com  •  #FytNovaTransformation</Text>
+          <Text style={{ color: UI.raised, fontSize: 26 }}>fytnova.com  •  #FytNovaTransformation</Text>
         )}      </View>
 
       {/* Footer */}
       <View style={{ height: 60, backgroundColor: UI.bg, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ color: "#451A03", fontSize: 22, letterSpacing: 1 }}>fytnova.com  •  #FytNovaTransformation</Text>
+        <Text style={{ color: UI.raised, fontSize: 22, letterSpacing: 1 }}>fytnova.com  •  #FytNovaTransformation</Text>
       </View>
     </View>
   );
@@ -196,17 +196,17 @@ function CaptionSheet({ visible, caption, onChangeCaption, onClose, onShare, sha
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <TouchableOpacity style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)" }} activeOpacity={1} onPress={onClose} />
         <View style={{ backgroundColor: UI.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36, borderTopWidth: 1, borderColor: UI.goldAlpha20 }}>
-          <View style={{ width: 40, height: 4, backgroundColor: "#451A03", borderRadius: 2, alignSelf: "center", marginBottom: 16 }} />
+          <View style={{ width: 40, height: 4, backgroundColor: UI.raised, borderRadius: 2, alignSelf: "center", marginBottom: 16 }} />
           <Text style={{ color: UI.fg, fontWeight: "700", fontSize: 17, marginBottom: 4 }}>Customise Your Caption</Text>
           <Text style={{ color: UI.secondaryLight, fontSize: 12, marginBottom: 16 }}>Edit caption below. Auto-copied on share.</Text>
           <View style={{ backgroundColor: UI.surface, borderRadius: 16, borderWidth: 1, borderColor: UI.borderGold, marginBottom: 12 }}>
             <TextInput
               value={caption} onChangeText={onChangeCaption} multiline numberOfLines={6}
               style={{ color: UI.fg, fontSize: 14, lineHeight: 22, padding: 14, minHeight: 130, textAlignVertical: "top" }}
-              placeholderTextColor="#451A03"
+              placeholderTextColor={UI.raised}
             />
           </View>
-          <Text style={{ color: "#451A03", fontSize: 11, textAlign: "right", marginBottom: 14 }}>{caption.length} characters</Text>
+          <Text style={{ color: UI.raised, fontSize: 11, textAlign: "right", marginBottom: 14 }}>{caption.length} characters</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 18 }}>
             {["#Transformation", "#FitnessJourney", "#BodyRecomposition", "#FytNova", "#GymLife", "#FatLoss", "#BulkSeason"].map((tag) => (
               <TouchableOpacity key={tag}
@@ -231,7 +231,7 @@ function CaptionSheet({ visible, caption, onChangeCaption, onClose, onShare, sha
                 : <><Text style={{ fontSize: 16 }}>📤</Text><Text style={{ color: UI.bg, fontWeight: "700", fontSize: 13 }}>Share Collage</Text></>}
             </TouchableOpacity>
           </View>
-          <Text style={{ color: "#451A03", fontSize: 10, textAlign: "center", marginTop: 10 }}>Caption auto-copied to clipboard when you tap Share</Text>
+          <Text style={{ color: UI.raised, fontSize: 10, textAlign: "center", marginTop: 10 }}>Caption auto-copied to clipboard when you tap Share</Text>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -418,18 +418,18 @@ function ComparisonSlider({ leftPhoto, rightPhoto, userName, userGoal }: {
             <Text style={{ color: UI.bg, fontSize: 16, fontWeight: "700" }}>⇔</Text>
           </Animated.View>
           {/* THEN label */}
-          <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: "rgba(10,5,0,0.72)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: "#F59E0B60" }}>
+          <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: "rgba(11,20,38,0.72)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: "#FF6C3260" }}>
             <Text style={{ color: UI.gold, fontWeight: "700", fontSize: 10, letterSpacing: 1 }}>THEN</Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 9 }}>{formatDate(leftPhoto.createdAt)}</Text>
             {leftPhoto.weightKg != null && <Text style={{ color: UI.gold3, fontSize: 9 }}>{leftPhoto.weightKg} kg</Text>}
             {leftPhoto.bodyFatPercent != null && <Text style={{ color: UI.gold3, fontSize: 9 }}>{leftPhoto.bodyFatPercent}% BF</Text>}
           </View>
           {/* NOW label */}
-          <View style={{ position: "absolute", top: 10, right: 10, backgroundColor: "rgba(10,5,0,0.72)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: "#10B98160" }}>
+          <View style={{ position: "absolute", top: 10, right: 10, backgroundColor: "rgba(11,20,38,0.72)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: "#55D6B060" }}>
             <Text style={{ color: UI.emerald, fontWeight: "700", fontSize: 10, letterSpacing: 1 }}>NOW</Text>
             <Text style={{ color: UI.secondaryLight, fontSize: 9 }}>{formatDate(rightPhoto.createdAt)}</Text>
-            {rightPhoto.weightKg != null && <Text style={{ color: "#6EE7B7", fontSize: 9 }}>{rightPhoto.weightKg} kg</Text>}
-            {rightPhoto.bodyFatPercent != null && <Text style={{ color: "#6EE7B7", fontSize: 9 }}>{rightPhoto.bodyFatPercent}% BF</Text>}
+            {rightPhoto.weightKg != null && <Text style={{ color: UI.success, fontSize: 9 }}>{rightPhoto.weightKg} kg</Text>}
+            {rightPhoto.bodyFatPercent != null && <Text style={{ color: UI.success, fontSize: 9 }}>{rightPhoto.bodyFatPercent}% BF</Text>}
           </View>
         </View>
 
@@ -438,7 +438,7 @@ function ComparisonSlider({ leftPhoto, rightPhoto, userName, userGoal }: {
           <View style={{ flexDirection: "row", justifyContent: "center", gap: 24, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: 1, borderColor: UI.goldAlpha10 }}>
             {weightDelta != null && (
               <View style={{ alignItems: "center" }}>
-                <Text style={{ color: weightDelta <= 0 ? UI.emerald : "#F87171", fontWeight: "900", fontSize: 20 }}>
+                <Text style={{ color: weightDelta <= 0 ? UI.emerald : UI.danger, fontWeight: "900", fontSize: 20 }}>
                   {deltaSign(weightDelta)}{weightDelta.toFixed(1)} kg
                 </Text>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10 }}>Weight</Text>
@@ -449,7 +449,7 @@ function ComparisonSlider({ leftPhoto, rightPhoto, userName, userGoal }: {
             )}
             {bfDelta != null && (
               <View style={{ alignItems: "center" }}>
-                <Text style={{ color: bfDelta <= 0 ? UI.emerald : "#F87171", fontWeight: "900", fontSize: 20 }}>
+                <Text style={{ color: bfDelta <= 0 ? UI.emerald : UI.danger, fontWeight: "900", fontSize: 20 }}>
                   {deltaSign(bfDelta)}{bfDelta.toFixed(1)}%
                 </Text>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10 }}>Body Fat</Text>
@@ -467,7 +467,7 @@ function ComparisonSlider({ leftPhoto, rightPhoto, userName, userGoal }: {
             <Text style={{ fontSize: 16 }}>📤</Text>
             <Text style={{ color: UI.bg, fontWeight: "700", fontSize: 14 }}>Export & Share Collage</Text>
           </TouchableOpacity>
-          <Text style={{ color: "#451A03", fontSize: 10, textAlign: "center", marginTop: 6 }}>
+          <Text style={{ color: UI.raised, fontSize: 10, textAlign: "center", marginTop: 6 }}>
             Saves a 1080×1350 branded image · caption auto-copied to clipboard
           </Text>
         </View>
@@ -623,7 +623,7 @@ export default function ProgressPhotosScreen() {
           {selectedImage ? (
             <View style={{ marginBottom: 12 }}>
               <Image source={{ uri: selectedImage }} style={{ width: "100%", height: 280, borderRadius: 14, backgroundColor: UI.surface }} resizeMode="cover" />
-              <TouchableOpacity style={{ position: "absolute", top: 10, right: 10, backgroundColor: "rgba(100,116,139,0.56)", borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 }} onPress={() => setSelectedImage(null)}>
+              <TouchableOpacity style={{ position: "absolute", top: 10, right: 10, backgroundColor: "rgba(132,152,181,0.56)", borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 }} onPress={() => setSelectedImage(null)}>
                 <Text style={{ color: UI.fg, fontWeight: "700", fontSize: 12 }}>✕</Text>
               </TouchableOpacity>
             </View>
@@ -641,18 +641,18 @@ export default function ProgressPhotosScreen() {
           )}
           {selectedImage && (
             <>
-              <TextInput value={note} onChangeText={setNote} placeholder="Add a note (optional)" placeholderTextColor="#451A03"
+              <TextInput value={note} onChangeText={setNote} placeholder="Add a note (optional)" placeholderTextColor={UI.raised}
                 style={{ backgroundColor: UI.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: UI.fg, fontSize: 13, marginBottom: 10, borderWidth: 1, borderColor: UI.goldAlpha10 }} returnKeyType="done" />
               {/* Optional weight + BF% */}
               <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: UI.secondaryLight, fontSize: 11, marginBottom: 4 }}>Weight (kg) — optional</Text>
-                  <TextInput value={weightInput} onChangeText={setWeightInput} placeholder="e.g. 82.5" placeholderTextColor="#451A03" keyboardType="decimal-pad"
+                  <TextInput value={weightInput} onChangeText={setWeightInput} placeholder="e.g. 82.5" placeholderTextColor={UI.raised} keyboardType="decimal-pad"
                     style={{ backgroundColor: UI.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: UI.fg, fontSize: 13, borderWidth: 1, borderColor: UI.goldAlpha10 }} returnKeyType="done" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: UI.secondaryLight, fontSize: 11, marginBottom: 4 }}>Body Fat % — optional</Text>
-                  <TextInput value={bfInput} onChangeText={setBfInput} placeholder="e.g. 18.0" placeholderTextColor="#451A03" keyboardType="decimal-pad"
+                  <TextInput value={bfInput} onChangeText={setBfInput} placeholder="e.g. 18.0" placeholderTextColor={UI.raised} keyboardType="decimal-pad"
                     style={{ backgroundColor: UI.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: UI.fg, fontSize: 13, borderWidth: 1, borderColor: UI.goldAlpha10 }} returnKeyType="done" />
                 </View>
               </View>
@@ -671,7 +671,7 @@ export default function ProgressPhotosScreen() {
 
         {/* AI Analysis Result */}
         {analysis && (
-          <View style={{ marginHorizontal: 20, marginBottom: 20, backgroundColor: UI.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#A78BFA30" }}>
+          <View style={{ marginHorizontal: 20, marginBottom: 20, backgroundColor: UI.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#B9A5FF30" }}>
             <Text style={{ color: UI.gold2, fontWeight: "700", fontSize: 13, marginBottom: 10 }}>✨ AI Analysis</Text>
             <Text style={{ color: UI.gold, fontSize: 14, lineHeight: 20, marginBottom: 12 }}>{String(analysis.summary)}</Text>
             {analysis.details?.map((d: string, i: number) => (
@@ -681,7 +681,7 @@ export default function ProgressPhotosScreen() {
               </View>
             ))}
             {analysis.recommendations?.length > 0 && (
-              <View style={{ backgroundColor: "#22C55E10", borderRadius: 10, padding: 10, marginTop: 8 }}>
+              <View style={{ backgroundColor: "#55D6B010", borderRadius: 10, padding: 10, marginTop: 8 }}>
                 <Text style={{ color: UI.gold3, fontWeight: "700", fontSize: 12, marginBottom: 6 }}>RECOMMENDATIONS</Text>
                 {analysis.recommendations.map((r: string, i: number) => (
                   <Text key={i} style={{ color: UI.secondaryLight, fontSize: 12, marginBottom: 3 }}>→ {r}</Text>
@@ -707,12 +707,12 @@ export default function ProgressPhotosScreen() {
                     </View>
                   )}
                   {i === 0 && (
-                    <View style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(10,5,0,0.75)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: "#F59E0B60" }}>
+                    <View style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(11,20,38,0.75)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: "#FF6C3260" }}>
                       <Text style={{ color: UI.gold, fontSize: 9, fontWeight: "700" }}>FIRST</Text>
                     </View>
                   )}
                   {i === sortedPhotos.length - 1 && sortedPhotos.length > 1 && (
-                    <View style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(10,5,0,0.75)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: "#10B98160" }}>
+                    <View style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(11,20,38,0.75)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: "#55D6B060" }}>
                       <Text style={{ color: UI.emerald, fontSize: 9, fontWeight: "700" }}>LATEST</Text>
                     </View>
                   )}

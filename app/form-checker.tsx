@@ -283,7 +283,7 @@ export default function FormCheckerScreen() {
             <TouchableOpacity onPress={() => router.back()} style={{ padding: 4 }}>
               <Text style={{ color: UI.fg, fontSize: 18 }}>\u2190</Text>
             </TouchableOpacity>
-            <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 24, letterSpacing: 3 }}>FORM CHECKER</Text>
+            <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 24, letterSpacing: 3 }}>FORM CHECKER</Text>
             <View style={{ width: 28 }} />
           </View>
         </View>
@@ -309,9 +309,9 @@ export default function FormCheckerScreen() {
             </View>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={{ color: color, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>{item.score}</Text>
-            <View style={{ backgroundColor: item.source === "claude" ? "#8B5CF620" : "#3B82F620", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text style={{ color: item.source === "claude" ? "#C4B5FD" : "#93C5FD", fontSize: 9, fontFamily: "DMSans_600SemiBold" }}>
+            <Text style={{ color: color, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>{item.score}</Text>
+            <View style={{ backgroundColor: item.source === "claude" ? "#B9A5FF20" : "#7CB0FF20", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+              <Text style={{ color: item.source === "claude" ? UI.recovery : UI.sky, fontSize: 9, fontFamily: "DMSans_600SemiBold" }}>
                 {item.source === "claude" ? "Claude" : "Gemini"}
               </Text>
             </View>
@@ -329,21 +329,21 @@ export default function FormCheckerScreen() {
     <View style={{ flex: 1, backgroundColor: UI.bg }}>
       {/* Hero */}
       <ImageBackground source={{ uri: WORKOUT_BG }} style={{ height: 160 }} resizeMode="cover">
-        <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.72)", justifyContent: "flex-end", padding: 20, paddingTop: 52 }}>
           <TouchableOpacity
             style={{ position: "absolute", top: 52, left: 20, width: 36, height: 36, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center" }}
             onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
             <Text style={{ color: UI.fg, fontSize: 18 }}>{"\u2190"}</Text>
           </TouchableOpacity>
           <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>AI POWERED</Text>
-          <Text style={{ color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 26, letterSpacing: -0.5 }}>Form Checker</Text>
+          <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 26, letterSpacing: -0.5 }}>Form Checker</Text>
           {/* Source badge */}
           <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
-            <View style={{ backgroundColor: "#8B5CF620", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ color: "#C4B5FD", fontSize: 10, fontFamily: "DMSans_600SemiBold" }}>Claude Vision</Text>
+            <View style={{ backgroundColor: "#B9A5FF20", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <Text style={{ color: UI.recovery, fontSize: 10, fontFamily: "DMSans_600SemiBold" }}>Claude Vision</Text>
             </View>
-            <View style={{ backgroundColor: "#3B82F620", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ color: "#93C5FD", fontSize: 10, fontFamily: "DMSans_600SemiBold" }}>Gemini Fallback</Text>
+            <View style={{ backgroundColor: "#7CB0FF20", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <Text style={{ color: UI.sky, fontSize: 10, fontFamily: "DMSans_600SemiBold" }}>Gemini Fallback</Text>
             </View>
           </View>
         </View>
@@ -373,17 +373,17 @@ export default function FormCheckerScreen() {
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 14, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>TOTAL CHECKS</Text>
-                <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>{formHistory.length}</Text>
+                <Text style={{ color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>{formHistory.length}</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 14, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>AVG SCORE</Text>
-                <Text style={{ color: UI.gold2, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>
+                <Text style={{ color: UI.gold2, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>
                   {Math.round(formHistory.reduce((s, h) => s + h.score, 0) / formHistory.length)}
                 </Text>
               </View>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 14, padding: 14, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>BEST</Text>
-                <Text style={{ color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 28 }}>
+                <Text style={{ color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28 }}>
                   {Math.max(...formHistory.map(h => h.score))}
                 </Text>
               </View>
@@ -433,15 +433,15 @@ export default function FormCheckerScreen() {
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 12, padding: 10, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 9, fontFamily: "DMSans_700Bold" }}>CHECKS</Text>
-                <Text style={{ color: UI.gold, fontFamily: "BebasNeue_400Regular", fontSize: 22 }}>{exerciseHistory.length}</Text>
+                <Text style={{ color: UI.gold, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 }}>{exerciseHistory.length}</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 12, padding: 10, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 9, fontFamily: "DMSans_700Bold" }}>AVG</Text>
-                <Text style={{ color: getFormColor(avgScore ?? 0), fontFamily: "BebasNeue_400Regular", fontSize: 22 }}>{avgScore}</Text>
+                <Text style={{ color: getFormColor(avgScore ?? 0), fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 }}>{avgScore}</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: UI.surface, borderRadius: 12, padding: 10, alignItems: "center", borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                 <Text style={{ color: UI.secondaryLight, fontSize: 9, fontFamily: "DMSans_700Bold" }}>BEST</Text>
-                <Text style={{ color: getFormColor(bestScore ?? 0), fontFamily: "BebasNeue_400Regular", fontSize: 22 }}>{bestScore}</Text>
+                <Text style={{ color: getFormColor(bestScore ?? 0), fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 }}>{bestScore}</Text>
               </View>
             </View>
           )}
@@ -540,14 +540,14 @@ export default function FormCheckerScreen() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <Text style={{ color: UI.secondaryLight, fontSize: 11, fontFamily: "DMSans_700Bold", letterSpacing: 1 }}>FORM SCORE</Text>
                       {/* Source Badge */}
-                      <View style={{ backgroundColor: formScore.source === "claude" ? "#8B5CF620" : "#3B82F620", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-                        <Text style={{ color: formScore.source === "claude" ? "#C4B5FD" : "#93C5FD", fontSize: 9, fontFamily: "DMSans_600SemiBold" }}>
+                      <View style={{ backgroundColor: formScore.source === "claude" ? "#B9A5FF20" : "#7CB0FF20", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+                        <Text style={{ color: formScore.source === "claude" ? UI.recovery : UI.sky, fontSize: 9, fontFamily: "DMSans_600SemiBold" }}>
                           {formScore.source === "claude" ? "Claude Vision" : "Gemini"}
                         </Text>
                       </View>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginTop: 4 }}>
-                      <Text style={{ color: formColor, fontFamily: "BebasNeue_400Regular", fontSize: 48 }}>{formScore.score}</Text>
+                      <Text style={{ color: formColor, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 48 }}>{formScore.score}</Text>
                       <Text style={{ color: UI.secondaryLight, fontSize: 18, fontFamily: "DMSans_700Bold" }}>/100</Text>
                     </View>
                   </View>

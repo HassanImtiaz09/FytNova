@@ -457,9 +457,9 @@ export default function SocialCircleScreen() {
                   { emoji: "💪", label: "Workout completed", color: UI.emerald },
                   { emoji: "🏆", label: "Milestone unlocked", color: UI.gold },
                   { emoji: "🔥", label: "Streak update", color: UI.red },
-                  { emoji: "🥇", label: "Challenge won", color: "#8B5CF6" },
-                  { emoji: "🎯", label: "Group goal contribution", color: "#3B82F6" },
-                  { emoji: "👋", label: "Friend joined circle", color: "#06B6D4" },
+                  { emoji: "🥇", label: "Challenge won", color: UI.recovery },
+                  { emoji: "🎯", label: "Group goal contribution", color: UI.sky },
+                  { emoji: "👋", label: "Friend joined circle", color: UI.selected },
                 ].map((item, i) => (
                   <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}>
                     <View style={[styles.legendDot, { backgroundColor: item.color }]} />
@@ -557,7 +557,7 @@ export default function SocialCircleScreen() {
               <View style={{ width: "100%", marginTop: 16, gap: 8 }}>
                 <Text style={{ color: UI.gold2, fontSize: 13, fontWeight: "700", paddingHorizontal: 4 }}>Recent Messages</Text>
                 {["Alex M. 💪: Great workout today!", "Sarah K. 🏃: Just hit my step goal!", "James T. 🎯: Who's up for a challenge?"].map((msg, i) => (
-                  <View key={i} style={{ backgroundColor: "rgba(20,26,34,0.85)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
+                  <View key={i} style={{ backgroundColor: "rgba(19,34,56,0.85)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
                     <Text style={{ color: UI.fg, fontSize: 13 }}>{msg}</Text>
                   </View>
                 ))}
@@ -655,7 +655,7 @@ export default function SocialCircleScreen() {
                         <Text style={styles.pendingName}>{inv.name}</Text>
                         <Text style={styles.pendingSent}>{timeAgo(inv.sentAt)}</Text>
                       </View>
-                      <View style={[styles.statusBadge, inv.status === "accepted" && { backgroundColor: "rgba(16,185,129,0.15)" }]}>
+                      <View style={[styles.statusBadge, inv.status === "accepted" && { backgroundColor: "rgba(85,214,176,0.15)" }]}>
                         <Text style={[styles.statusText, inv.status === "accepted" && { color: UI.emerald }]}>
                           {inv.status === "accepted" ? "Joined" : inv.status === "expired" ? "Expired" : "Pending"}
                         </Text>
@@ -768,7 +768,7 @@ export default function SocialCircleScreen() {
 
 const styles = StyleSheet.create({
   heroOverlay: {
-    flex: 1, backgroundColor: "rgba(8,8,16,0.78)", justifyContent: "flex-end",
+    flex: 1, backgroundColor: "rgba(11,20,38,0.78)", justifyContent: "flex-end",
     padding: 20, paddingTop: 52,
   },
   backBtn: {
@@ -776,7 +776,7 @@ const styles = StyleSheet.create({
     borderRadius: 20, width: 36, height: 36, alignItems: "center", justifyContent: "center",
   },
   heroLabel: { color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 11, letterSpacing: 1.5 },
-  heroTitle: { color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 24 },
+  heroTitle: { color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 24 },
   heroStat: { color: UI.gold3, fontSize: 12, fontFamily: "DMSans_400Regular" },
 
   tabBar: {
@@ -788,7 +788,7 @@ const styles = StyleSheet.create({
   tabText: { color: UI.secondaryLight, fontSize: 13, fontFamily: "DMSans_700Bold" },
   tabTextActive: { color: UI.gold3 },
 
-  sectionTitle: { color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 18, marginBottom: 8 },
+  sectionTitle: { color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 18, marginBottom: 8 },
   sectionSubtitle: { color: UI.secondaryLight, fontSize: 13, marginBottom: 12, lineHeight: 18 },
 
   quickLinksRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: UI.surface, borderRadius: 16, padding: 12,
     borderWidth: 1, borderColor: UI.goldAlpha10, alignItems: "center",
   },
-  statValue: { color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 16 },
+  statValue: { color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 },
   statLabel: { color: UI.secondaryLight, fontSize: 10, marginTop: 2 },
 
   friendCard: {
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
     alignItems: "center", padding: 32, backgroundColor: UI.surface,
     borderRadius: 20, borderWidth: 1, borderColor: UI.goldAlpha10,
   },
-  emptyTitle: { color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 18, marginBottom: 6 },
+  emptyTitle: { color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 18, marginBottom: 6 },
   emptySubtitle: { color: UI.secondaryLight, fontSize: 13, textAlign: "center", lineHeight: 18, marginBottom: 16 },
 
   primaryBtn: {
@@ -845,7 +845,7 @@ const styles = StyleSheet.create({
     width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center",
   },
   activityUser: { color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 },
-  activityText: { color: "#D1D5DB", fontSize: 13, lineHeight: 18, marginTop: 2 },
+  activityText: { color: UI.text, fontSize: 13, lineHeight: 18, marginTop: 2 },
   activityTime: { color: UI.secondaryLight, fontSize: 11, marginTop: 4 },
   activityBadge: {
     borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, alignSelf: "center",
@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: UI.goldAlpha10,
   },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { color: "#D1D5DB", fontSize: 13 },
+  legendText: { color: UI.text, fontSize: 13 },
 
   // Leaderboard
   leaderboardContainer: {
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
   },
   podiumItem: { alignItems: "center", width: 90, justifyContent: "flex-end" },
   podiumName: { color: UI.fg, fontSize: 12, fontFamily: "DMSans_700Bold", marginTop: 4 },
-  podiumValue: { color: UI.gold3, fontSize: 13, fontFamily: "BebasNeue_400Regular", marginTop: 2 },
+  podiumValue: { color: UI.gold3, fontSize: 13, fontFamily: "BarlowCondensed_800ExtraBold_Italic", marginTop: 2 },
   podiumBar: {
     width: "100%", borderTopLeftRadius: 8, borderTopRightRadius: 8, marginTop: 6,
   },
@@ -894,9 +894,9 @@ const styles = StyleSheet.create({
     marginHorizontal: -8, paddingHorizontal: 8,
   },
   rankBadge: { width: 32, alignItems: "center" },
-  rankText: { color: UI.secondaryLight, fontFamily: "BebasNeue_400Regular", fontSize: 16 },
+  rankText: { color: UI.secondaryLight, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 },
   leaderboardName: { color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 },
-  leaderboardValue: { color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 15 },
+  leaderboardValue: { color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 15 },
 
   // Invite
   inviteCodeCard: {
@@ -907,9 +907,9 @@ const styles = StyleSheet.create({
   inviteCodeBox: {
     backgroundColor: UI.goldAlpha10, borderRadius: 16,
     paddingHorizontal: 32, paddingVertical: 16, borderWidth: 2,
-    borderColor: "rgba(245,158,11,0.28)", marginBottom: 10,
+    borderColor: "rgba(255,108,50,0.28)", marginBottom: 10,
   },
-  inviteCode: { color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 28, letterSpacing: 3 },
+  inviteCode: { color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 28, letterSpacing: 3 },
   inviteCodeHint: { color: UI.secondaryLight, fontSize: 12, textAlign: "center" },
 
   shareBtn: {
@@ -923,11 +923,11 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8,
     borderWidth: 1, borderColor: UI.goldAlpha10,
   },
-  tierCardAchieved: { backgroundColor: "#052e16", borderColor: "rgba(16,185,129,0.20)" },
+  tierCardAchieved: { backgroundColor: "#052e16", borderColor: "rgba(85,214,176,0.20)" },
   tierBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" },
   tierTitle: { color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 },
   tierSub: { color: UI.secondaryLight, fontSize: 12, marginTop: 2 },
-  tierEarned: { backgroundColor: "rgba(16,185,129,0.15)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  tierEarned: { backgroundColor: "rgba(85,214,176,0.15)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
   tierEarnedText: { color: UI.emerald, fontFamily: "DMSans_700Bold", fontSize: 12 },
   tierProgress: { backgroundColor: UI.goldAlpha10, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
   tierProgressText: { color: UI.secondaryLight, fontFamily: "DMSans_700Bold", fontSize: 12 },
@@ -941,8 +941,8 @@ const styles = StyleSheet.create({
     width: 28, height: 28, borderRadius: 14, backgroundColor: UI.gold,
     alignItems: "center", justifyContent: "center",
   },
-  stepNum: { color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 13 },
-  stepText: { color: "#D1D5DB", fontSize: 13, flex: 1, lineHeight: 18, paddingTop: 4 },
+  stepNum: { color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 13 },
+  stepText: { color: UI.text, fontSize: 13, flex: 1, lineHeight: 18, paddingTop: 4 },
 
   pendingRow: {
     flexDirection: "row", alignItems: "center", paddingVertical: 10,
@@ -963,14 +963,14 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: UI.surface, borderRadius: 16, padding: 14,
     borderWidth: 1, borderColor: UI.goldAlpha10, alignItems: "center",
   },
-  inviteStatValue: { color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 22 },
+  inviteStatValue: { color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 },
   inviteStatLabel: { color: UI.secondaryLight, fontSize: 10, marginTop: 4 },
 
   // Discount
   discountCard: {
     backgroundColor: UI.surface, borderRadius: 16, padding: 14,
     flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 8,
-    borderWidth: 1, borderColor: "rgba(16,185,129,0.15)",
+    borderWidth: 1, borderColor: "rgba(85,214,176,0.15)",
   },
   discountTitle: { color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 },
   discountSub: { color: UI.secondaryLight, fontSize: 11, marginTop: 2 },
@@ -983,7 +983,7 @@ const styles = StyleSheet.create({
     backgroundColor: UI.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 24, paddingBottom: 40, maxHeight: "85%",
   },
-  modalName: { color: UI.fg, fontFamily: "BebasNeue_400Regular", fontSize: 22 },
+  modalName: { color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22 },
   modalStatus: { color: UI.secondaryLight, fontSize: 13 },
   modalStatsGrid: {
     flexDirection: "row", flexWrap: "wrap", gap: 8,
@@ -992,7 +992,7 @@ const styles = StyleSheet.create({
     width: "23%", backgroundColor: UI.goldAlpha6, borderRadius: 14,
     padding: 10, alignItems: "center",
   },
-  modalStatValue: { color: UI.gold3, fontFamily: "BebasNeue_400Regular", fontSize: 14, marginTop: 4 },
+  modalStatValue: { color: UI.gold3, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 14, marginTop: 4 },
   modalStatLabel: { color: UI.secondaryLight, fontSize: 10, marginTop: 2 },
   modalMilestone: {
     marginTop: 12, backgroundColor: UI.dim, borderRadius: 12,

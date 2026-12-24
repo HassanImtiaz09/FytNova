@@ -20,7 +20,7 @@ import { UI } from "@/constants/ui-colors";
 
 const AMBER = UI.gold;
 const GREEN = UI.green;
-const PURPLE = "#8B5CF6";
+const PURPLE = UI.recovery;
 
 interface XPToastProps {
   visible: boolean;
