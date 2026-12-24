@@ -37,6 +37,15 @@ export type User = {
   lastSignedIn: Date;
 };
 
+type UserListener = (user: User | null) => void;
+const userListeners = new Set<UserListener>();
+
+/** Tells the app who is signed in, whichever screen changed it. */
+export function onUserChange(listener: UserListener): () => void {
+  userListeners.add(listener);
+  return () => userListeners.delete(listener);
+}
+
 export async function getSessionToken(): Promise<string | null> {
   try {
     // Web platform uses cookie-based auth, no manual token management needed
@@ -130,14 +139,14 @@ export async function setUserInfo(user: User): Promise<void> {
     if (Platform.OS === "web") {
       // Use localStorage for web
       window.localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
-      console.log("[Auth] User info stored in localStorage successfully");
+      userListeners.forEach((listener) => listener(user));
       return;
     }
 
     // Use SecureStore for native
     await ensureNativeSessionBackend();
     await SecureStore.setItemAsync(USER_INFO_KEY, JSON.stringify(user));
-    console.log("[Auth] User info stored in SecureStore successfully");
+    userListeners.forEach((listener) => listener(user));
   } catch (error) {
     console.error("[Auth] Failed to set user info:", error);
   }
@@ -148,11 +157,13 @@ export async function clearUserInfo(): Promise<void> {
     if (Platform.OS === "web") {
       // Use localStorage for web
       window.localStorage.removeItem(USER_INFO_KEY);
+      userListeners.forEach((listener) => listener(null));
       return;
     }
 
     // Use SecureStore for native
     await SecureStore.deleteItemAsync(USER_INFO_KEY);
+    userListeners.forEach((listener) => listener(null));
   } catch (error) {
     console.error("[Auth] Failed to clear user info:", error);
   }

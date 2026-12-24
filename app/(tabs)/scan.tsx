@@ -33,20 +33,20 @@ import { UI } from "@/constants/ui-colors";
 
 const SCAN_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/OdDCyHFnLhvyAyWV.jpg";
 
-// NanoBanana scan-screen accent: ice-blue (#22D3EE)
+// NanoBanana scan-screen accent: ice-blue (#13D7EB)
 const ICE = UI.ice;
-const ICE_DIM = "rgba(34,211,238,0.12)";
-const ICE_BORDER = "rgba(34,211,238,0.25)";
+const ICE_DIM = "rgba(19,215,235,0.12)";
+const ICE_BORDER = "rgba(19,215,235,0.25)";
 const BG = UI.bg;
 const SURFACE = UI.surface;
 const FG = UI.fg;
-const MUTED = "#64748B";
+const MUTED = UI.textSecondary;
 
 const EFFORT_COLORS: Record<string, string> = {
   moderate: UI.gold3,
   high: UI.gold2,
   very_high: UI.gold,
-  extreme: "#A855F7",
+  extreme: UI.recovery,
 };
 
 const EFFORT_LABELS: Record<string, string> = {
@@ -56,23 +56,7 @@ const EFFORT_LABELS: Record<string, string> = {
   extreme: "Extreme",
 };
 
-const WORKOUT_STYLES = [
-  { key: "gym", label: "Gym", iconName: "fitness-center" as const, desc: "Full equipment" },
-  { key: "home", label: "Home", iconName: "home" as const, desc: "Minimal gear" },
-  { key: "mix", label: "Mix", iconName: "sync" as const, desc: "Gym & home" },
-  { key: "calisthenics", label: "Calisthenics", iconName: "accessibility-new" as const, desc: "Bodyweight" },
-];
-
-const DIETARY_PREFS = [
-  { key: "omnivore", label: "Omnivore", iconName: "restaurant" as const },
-  { key: "halal", label: "Halal", iconName: "verified" as const },
-  { key: "vegan", label: "Vegan", iconName: "eco" as const },
-  { key: "vegetarian", label: "Vegetarian", iconName: "spa" as const },
-  { key: "keto", label: "Keto", iconName: "egg-alt" as const },
-  { key: "paleo", label: "Paleo", iconName: "set-meal" as const },
-];
-
-type Step = "upload" | "analyzing" | "results" | "goal_setup" | "generating";
+type Step = "upload" | "analyzing" | "results";
 
 interface ProgressPhoto {
   uri: string;
@@ -168,9 +152,6 @@ function ScanScreenContent() {
   }
 
   // Goal setup state
-  const [workoutStyle, setWorkoutStyle] = useState("gym");
-  const [dietaryPref, setDietaryPref] = useState("omnivore");
-  const [daysPerWeek, setDaysPerWeek] = useState(4);
 
   const { data: latestScan, refetch: refetchScan } = trpc.bodyScan.getLatest.useQuery(
     undefined,
@@ -183,8 +164,6 @@ function ScanScreenContent() {
     onError: (e) => { Alert.alert("Analysis Failed", e.message); setStep("upload"); },
   });
   const updateProfile = trpc.profile.upsert.useMutation();
-  const generateWorkoutPlan = trpc.workoutPlan.generate.useMutation();
-  const generateMealPlan = trpc.mealPlan.generate.useMutation();
   const goalsSave = trpc.goals.save.useMutation();
   const enhancedVisMutation = trpc.bodyVisualization.generate.useMutation();
   const [enhancedImages, setEnhancedImages] = useState<Record<number, { url: string; source: string }>>({});
@@ -291,52 +270,7 @@ function ScanScreenContent() {
       const profile = JSON.parse(existing);
       await AsyncStorage.setItem("@guest_profile", JSON.stringify({ ...profile, targetBodyFat: bf }));
     }
-    setStep("goal_setup");
-  }
-
-  async function generatePlans() {
-    setStep("generating");
-    try {
-      // Set generating flag so dashboard shows spinner instead of "Get Started" CTA
-      await AsyncStorage.setItem("@plan_generating", "true");
-
-      if (isAuthenticated) {
-        await updateProfile.mutateAsync({ workoutStyle, dietaryPreference: dietaryPref, daysPerWeek });
-        await generateWorkoutPlan.mutateAsync({ workoutStyle, daysPerWeek, goal: "lose_fat" });
-        await generateMealPlan.mutateAsync({ dietaryPreference: dietaryPref, goal: "lose_fat", dailyCalories: 2000 });
-      } else {
-        // Guest mode â save prefs locally AND generate real AI plans
-        const existing = await AsyncStorage.getItem("@guest_profile") ?? "{}";
-        const profile = JSON.parse(existing);
-        await AsyncStorage.setItem("@guest_profile", JSON.stringify({
-          ...profile, workoutStyle, dietaryPreference: dietaryPref, daysPerWeek,
-        }));
-        // Generate real AI plans (server routes now open to guests)
-        const [workoutResult, mealResult] = await Promise.all([
-          generateWorkoutPlan.mutateAsync({ workoutStyle, daysPerWeek, goal: "lose_fat" }),
-          generateMealPlan.mutateAsync({ dietaryPreference: dietaryPref, goal: "lose_fat", dailyCalories: 2000 }),
-        ]);
-        // Store generated plans locally for guest
-        await AsyncStorage.setItem("@guest_workout_plan", JSON.stringify(workoutResult));
-        await AsyncStorage.setItem("@guest_meal_plan", JSON.stringify(mealResult));
-      }
-
-      // Clear generating flag now that plans are saved
-      await AsyncStorage.removeItem("@plan_generating");
-
-      Alert.alert(
-        "Plans Created! \uD83C\uDF89",
-        "Your personalized workout and meal plans are ready. Head to the Plans tab to view them.",     [
-          { text: "View Plans", onPress: () => router.push("/(tabs)/plans" as any) },
-          { text: "Stay Here" },
-        ]
-      );
-      setStep("results");
-    } catch (e: any) {
-      if (e?.message?.includes?.("AI_LIMIT_EXCEEDED") || e?.message?.includes?.("rate limit")) { showLimitModal(e.message); return; }
-      Alert.alert("Error", e.message);
-      setStep("goal_setup");
-    }
+    router.push("/plan-setup" as never);
   }
 
   // Get scan data (real or guest)
@@ -379,7 +313,7 @@ function ScanScreenContent() {
 
   const scan = isAuthenticated ? (latestScan ?? analyzeScan.data) : guestScanData;
 
-  // ââ Fullscreen Transformation Preview Modal ââ
+  // ── Fullscreen Transformation Preview Modal ──
   function TransformationPreviewModal() {
     if (!previewModal?.visible) return null;
     const { imageUrl, bf, beforeUrl } = previewModal;
@@ -395,9 +329,9 @@ function ScanScreenContent() {
           {/* Header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 56, paddingBottom: 12 }}>
             <TouchableOpacity onPress={() => setPreviewModal(null)} style={{ backgroundColor: "#FFFFFF20", borderRadius: 20, width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: FG, fontSize: 18 }}>â</Text>
+              <Text style={{ color: FG, fontSize: 18 }}>✕</Text>
             </TouchableOpacity>
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 18 }}>{bf}% Body Fat Goal</Text>
+            <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 18 }}>{bf}% Body Fat Goal</Text>
             <View style={{ width: 40 }} />
           </View>
 
@@ -452,14 +386,14 @@ function ScanScreenContent() {
                 {/* Before face */}
                 <View style={{ flex: 1, alignItems: "center" }}>
                   <Text style={{ color: MUTED, fontFamily: "DMSans_700Bold", fontSize: 11, marginBottom: 8, textTransform: "uppercase", letterSpacing: 1 }}>Before</Text>
-                  <View style={{ width: "100%", aspectRatio: 0.8, borderRadius: 20, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(148,163,184,0.25)" }}>
+                  <View style={{ width: "100%", aspectRatio: 0.8, borderRadius: 20, overflow: "hidden", borderWidth: 1.5, borderColor: "rgba(132,152,181,0.25)" }}>
                     <Image
                       source={{ uri: beforeUrl! }}
                       style={{ width: "200%", height: "200%", position: "absolute", top: "-10%", left: "-50%" }}
                       resizeMode="cover"
                     />
                   </View>
-                  <View style={{ marginTop: 8, backgroundColor: "rgba(148,163,184,0.08)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
+                  <View style={{ marginTop: 8, backgroundColor: "rgba(132,152,181,0.08)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
                     <Text style={{ color: MUTED, fontFamily: "DMSans_700Bold", fontSize: 11 }}>Current</Text>
                   </View>
                 </View>
@@ -523,7 +457,7 @@ function ScanScreenContent() {
               style={{ backgroundColor: UI.gold, borderRadius: 16, paddingVertical: 16, alignItems: "center", shadowColor: UI.gold, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.5, shadowRadius: 12 }}
               onPress={() => { setPreviewModal(null); selectTargetAndProceed(bf); }}
             >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><MaterialIcons name="gps-fixed" size={16} color={FG} /><Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>Set {bf}% as My Goal</Text></View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><MaterialIcons name="gps-fixed" size={16} color={FG} /><Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>Set {bf}% as My Goal</Text></View>
             </TouchableOpacity>
           </View>
         </View>
@@ -531,7 +465,7 @@ function ScanScreenContent() {
     );
   }
 
-  // 1B: Parallax scroll value for Scan hero â MUST be above early return to avoid hooks ordering violation
+  // 1B: Parallax scroll value for Scan hero — MUST be above early return to avoid hooks ordering violation
   const scrollY = useSharedValue(0);
   const heroImgStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: interpolate(scrollY.value, [0, 200], [0, 100], Extrapolation.CLAMP) }],
@@ -545,15 +479,15 @@ function ScanScreenContent() {
     return (
       <View style={{ flex: 1, backgroundColor: BG }}>
         <ImageBackground source={{ uri: SCAN_BG }} style={{ flex: 1 }} resizeMode="cover">
-          <View style={{ flex: 1, backgroundColor: "rgba(8,8,16,0.75)", alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.75)", alignItems: "center", justifyContent: "center", padding: 32 }}>
             <MaterialIcons name="photo-camera" size={48} color={UI.gold} style={{ marginBottom: 16 }} />
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 22, textAlign: "center", marginBottom: 8 }}>AI Body Scan</Text>
+            <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, textAlign: "center", marginBottom: 8 }}>AI Body Scan</Text>
             <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", lineHeight: 20, marginBottom: 24 }}>Sign in or continue as guest to get started.</Text>
             <TouchableOpacity
               style={{ backgroundColor: UI.gold, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 32, shadowColor: UI.gold, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.5, shadowRadius: 12 }}
               onPress={() => router.push("/login" as any)}
             >
-              <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 16 }}>Get Started â</Text>
+              <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 16 }}>Get Started →</Text>
             </TouchableOpacity>
           </View>
         </ImageBackground>
@@ -566,20 +500,20 @@ function ScanScreenContent() {
       {/* Fullscreen Preview Modal */}
       <TransformationPreviewModal />
 
-      {/* Feature gate for body scan â shows upgrade overlay for free users */}
+      {/* Feature gate for body scan — shows upgrade overlay for free users */}
       {!hasBodyScanAccess && (
         <FeatureGate feature="body_scan" message="AI Body Scan analyzes your physique and tracks body composition changes over time. Upgrade to Basic or higher to unlock.">
           <View style={{ height: 400 }} />
         </FeatureGate>
       )}
 
-      {/* Hero Header â NanoBanana ice-blue, no background image */}
+      {/* Hero Header — NanoBanana ice-blue, no background image */}
       <View style={{ backgroundColor: BG, paddingTop: 56, paddingHorizontal: 20, paddingBottom: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <TouchableOpacity onPress={() => router.back()} style={{ padding: 4 }}>
             <MaterialIcons name="chevron-left" size={28} color={FG} />
           </TouchableOpacity>
-          <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 24, letterSpacing: 3 }}>AI BODY SCAN</Text>
+          <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 24, letterSpacing: 3 }}>AI BODY SCAN</Text>
           <TouchableOpacity onPress={() => router.push("/user-guide" as any)} style={{ padding: 4 }}>
             <MaterialIcons name="help-outline" size={22} color={MUTED} />
           </TouchableOpacity>
@@ -599,7 +533,7 @@ function ScanScreenContent() {
           <MaterialIcons name="chevron-right" size={20} color={ICE} />
         </TouchableOpacity>
 
-        {/* ââ STEP: Upload ââ */}
+        {/* ── STEP: Upload ── */}
         {step === "upload" && (
           <View style={{ paddingHorizontal: 20 }}>
             {selectedImage ? (
@@ -610,10 +544,10 @@ function ScanScreenContent() {
                   resizeMode="cover"
                 />
                 <TouchableOpacity
-                  style={{ position: "absolute", top: 12, right: 12, backgroundColor: "rgba(100,116,139,0.56)", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 }}
+                  style={{ position: "absolute", top: 12, right: 12, backgroundColor: "rgba(132,152,181,0.56)", borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 }}
                   onPress={() => setSelectedImage(null)}
                 >
-                  <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 12 }}>â Remove</Text>
+                  <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 12 }}>✕ Remove</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -659,13 +593,13 @@ function ScanScreenContent() {
                 onPress={() => setStep("results")}
               >
                 <Text style={{ color: ICE, fontFamily: "DMSans_700Bold", fontSize: 12, marginBottom: 8 }}>LAST SCAN RESULTS</Text>
-                <Text style={{ color: MUTED, fontSize: 12 }}>Tap to view transformations â</Text>
+                <Text style={{ color: MUTED, fontSize: 12 }}>Tap to view transformations →</Text>
               </TouchableOpacity>
             )}
           </View>
         )}
 
-        {/* ââ STEP: Analyzing ââ */}
+        {/* ── STEP: Analyzing ── */}
         {step === "analyzing" && (
           <>
           <ScanLoadingOverlay phase="analyzing" />
@@ -673,7 +607,7 @@ function ScanScreenContent() {
             <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: ICE_DIM, alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
               <ActivityIndicator size="large" color={ICE} />
             </View>
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 24, letterSpacing: 2, marginBottom: 8 }}>ANALYZING YOUR PHYSIQUE</Text>
+            <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 24, letterSpacing: 2, marginBottom: 8 }}>ANALYZING YOUR PHYSIQUE</Text>
             <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", lineHeight: 20 }}>
               Our AI is analyzing your body composition and generating transformation previews...
             </Text>
@@ -701,7 +635,7 @@ function ScanScreenContent() {
             <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
               <View style={{ flex: 1, backgroundColor: SURFACE, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: ICE_BORDER }}>
                 <Text style={{ color: MUTED, fontFamily: "DMSans_500Medium", fontSize: 11, marginBottom: 4 }}>Body Fat</Text>
-                <Text style={{ color: ICE, fontFamily: "SpaceMono_700Bold", fontSize: 32 }}>
+                <Text style={{ color: ICE, fontFamily: "DMSans_700Bold", fontSize: 32 }}>
                   {scan.estimatedBodyFat?.toFixed(1)}%
                 </Text>
                 <Text style={{ color: MUTED, fontSize: 10, marginTop: 4 }}>
@@ -710,7 +644,7 @@ function ScanScreenContent() {
               </View>
               <View style={{ flex: 1, backgroundColor: SURFACE, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: ICE_BORDER }}>
                 <Text style={{ color: MUTED, fontFamily: "DMSans_500Medium", fontSize: 11, marginBottom: 4 }}>Weight</Text>
-                <Text style={{ color: ICE, fontFamily: "SpaceMono_700Bold", fontSize: 32 }}>
+                <Text style={{ color: ICE, fontFamily: "DMSans_700Bold", fontSize: 32 }}>
                   {scan.muscleMassEstimate ?? "--"}
                 </Text>
                 <Text style={{ color: MUTED, fontSize: 10, marginTop: 4 }}>Muscle estimate</Text>
@@ -729,7 +663,7 @@ function ScanScreenContent() {
             </View>
 
             {/* Transformation Previews */}
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 22, letterSpacing: 2, marginBottom: 4 }}>
+            <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, letterSpacing: 2, marginBottom: 4 }}>
               AI TRANSFORMATION TARGET
             </Text>
             <Text style={{ color: MUTED, fontSize: 12, marginBottom: 12 }}>
@@ -745,7 +679,7 @@ function ScanScreenContent() {
                 }}
               >
                 <View style={{ flexDirection: "row", gap: 12 }}>
-                  {/* Tappable image â opens fullscreen preview */}
+                  {/* Tappable image — opens fullscreen preview */}
                   <TouchableOpacity
                     onPress={() => {
                       if (t.imageUrl) {
@@ -776,7 +710,7 @@ function ScanScreenContent() {
 
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                      <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: 22 }}>{t.target_bf}% BF</Text>
+                      <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 22 }}>{t.target_bf}% BF</Text>
                       {selectedTransform === t.target_bf && (
                         <View style={{ backgroundColor: ICE, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                           <Text style={{ color: BG, fontSize: 10, fontFamily: "DMSans_700Bold" }}>SELECTED</Text>
@@ -826,7 +760,7 @@ function ScanScreenContent() {
                   <TouchableOpacity
                     style={{
                       flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-                      marginTop: 8, backgroundColor: enhancedImages[t.target_bf] ? "rgba(34,211,238,0.08)" : UI.gold + "18",
+                      marginTop: 8, backgroundColor: enhancedImages[t.target_bf] ? "rgba(19,215,235,0.08)" : UI.gold + "18",
                       borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12,
                       borderWidth: 1, borderColor: enhancedImages[t.target_bf] ? ICE_BORDER : UI.gold + "40",
                       opacity: enhancingBF === t.target_bf ? 0.6 : 1,
@@ -860,7 +794,7 @@ function ScanScreenContent() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><MaterialIcons name="photo-camera" size={14} color={ICE} /><Text style={{ color: ICE, fontFamily: "DMSans_600SemiBold", fontSize: 14 }}>New Scan</Text></View>
             </TouchableOpacity>
 
-            {/* ââ PROGRESS TRACKING SECTION ââ */}
+            {/* ── PROGRESS TRACKING SECTION ── */}
             {targetTransformation && (
               <View style={{ marginTop: 24 }}>
                 <TouchableOpacity
@@ -869,7 +803,7 @@ function ScanScreenContent() {
                 >
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <MaterialIcons name="trending-up" size={20} color={ICE} />
-                    <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 22, letterSpacing: 2 }}>YOUR PROGRESS</Text>
+                    <Text style={{ color: FG, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, letterSpacing: 2 }}>YOUR PROGRESS</Text>
                   </View>
                   <MaterialIcons name={showProgressSection ? "expand-less" : "expand-more"} size={24} color={MUTED} />
                 </TouchableOpacity>
@@ -888,7 +822,7 @@ function ScanScreenContent() {
                           />
                         )}
                         <View style={{ flex: 1 }}>
-                          <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: 24 }}>{targetTransformation.target_bf}% BF</Text>
+                          <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 24 }}>{targetTransformation.target_bf}% BF</Text>
                           <Text style={{ color: MUTED, fontSize: 12, lineHeight: 16, marginTop: 4 }}>{targetTransformation.description}</Text>
                           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                             <View style={{ backgroundColor: ICE_DIM, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
@@ -931,7 +865,7 @@ function ScanScreenContent() {
                       </TouchableOpacity>
                     </View>
 
-                    {/* ââ BEFORE & AFTER COMPARISON ââ */}
+                    {/* ── BEFORE & AFTER COMPARISON ── */}
                     {progressPhotos.length >= 2 && (
                       <View style={{ backgroundColor: SURFACE, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: ICE_BORDER }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 }}>
@@ -939,7 +873,7 @@ function ScanScreenContent() {
                           <Text style={{ color: FG, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Before & After</Text>
                         </View>
                         <View style={{ flexDirection: "row", gap: 8 }}>
-                          {/* BEFORE â first photo */}
+                          {/* BEFORE — first photo */}
                           <View style={{ flex: 1, alignItems: "center" }}>
                             <View style={{ position: "relative", width: "100%" }}>
                               <Image
@@ -948,14 +882,14 @@ function ScanScreenContent() {
                                 resizeMode="cover"
                               />
                               <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: "rgba(0,0,0,0.75)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                <Text style={{ color: "#F87171", fontFamily: "DMSans_700Bold", fontSize: 10 }}>BEFORE</Text>
+                                <Text style={{ color: UI.danger, fontFamily: "DMSans_700Bold", fontSize: 10 }}>BEFORE</Text>
                               </View>
                             </View>
                             <Text style={{ color: MUTED, fontSize: 10, marginTop: 6 }}>
                               {new Date(progressPhotos[0].date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                             </Text>
                           </View>
-                          {/* AFTER â latest photo */}
+                          {/* AFTER — latest photo */}
                           <View style={{ flex: 1, alignItems: "center" }}>
                             <View style={{ position: "relative", width: "100%" }}>
                               <Image
@@ -964,7 +898,7 @@ function ScanScreenContent() {
                                 resizeMode="cover"
                               />
                               <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: "rgba(0,0,0,0.75)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                                <Text style={{ color: "#4ADE80", fontFamily: "DMSans_700Bold", fontSize: 10 }}>LATEST</Text>
+                                <Text style={{ color: UI.success, fontFamily: "DMSans_700Bold", fontSize: 10 }}>LATEST</Text>
                               </View>
                             </View>
                             <Text style={{ color: MUTED, fontSize: 10, marginTop: 6 }}>
@@ -1060,124 +994,9 @@ function ScanScreenContent() {
             )}
           </View>
         )}
-
-        {/* ââ STEP: Goal Setup ââ */}
-        {step === "goal_setup" && (
-          <View style={{ paddingHorizontal: 20 }}>
-            {/* Selected Goal Banner */}
-            <View style={{ backgroundColor: ICE_DIM, borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: ICE_BORDER, flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <MaterialIcons name="gps-fixed" size={28} color={ICE} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: ICE, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 1 }}>TARGET SET</Text>
-                <Text style={{ color: FG, fontFamily: "SpaceMono_700Bold", fontSize: 20 }}>{selectedTransform}% Body Fat</Text>
-                <Text style={{ color: MUTED, fontSize: 12 }}>Now let's customize your plan</Text>
-              </View>
-            </View>
-
-            {/* Workout Style */}
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 20, letterSpacing: 2, marginBottom: 4 }}>WORKOUT STYLE</Text>
-            <Text style={{ color: MUTED, fontSize: 12, marginBottom: 12 }}>Where do you prefer to work out?</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-              {WORKOUT_STYLES.map(w => (
-                <TouchableOpacity
-                  key={w.key}
-                  style={{
-                    width: "47%", backgroundColor: workoutStyle === w.key ? ICE_DIM : SURFACE,
-                    borderRadius: 14, padding: 14, borderWidth: 2,
-                    borderColor: workoutStyle === w.key ? ICE : UI.border,
-                    alignItems: "center", gap: 4,
-                  }}
-                  onPress={() => setWorkoutStyle(w.key)}
-                >
-                  <MaterialIcons name={w.iconName as any} size={24} color={workoutStyle === w.key ? FG : ICE} />
-                  <Text style={{ color: workoutStyle === w.key ? FG : ICE, fontFamily: "DMSans_700Bold", fontSize: 14 }}>{w.label}</Text>
-                  <Text style={{ color: MUTED, fontSize: 11 }}>{w.desc}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {/* Days per week */}
-            <Text style={{ color: MUTED, fontSize: 11, fontFamily: "DMSans_700Bold", marginBottom: 8, letterSpacing: 1 }}>DAYS PER WEEK</Text>
-            <View style={{ flexDirection: "row", gap: 8, marginBottom: 20 }}>
-              {[3, 4, 5, 6].map(d => (
-                <TouchableOpacity
-                  key={d}
-                  style={{ flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: "center", backgroundColor: daysPerWeek === d ? ICE : SURFACE, borderWidth: 1, borderColor: daysPerWeek === d ? ICE : UI.border }}
-                  onPress={() => setDaysPerWeek(d)}
-                >
-                  <Text style={{ color: daysPerWeek === d ? BG : MUTED, fontFamily: "SpaceMono_700Bold", fontSize: 16 }}>{d}</Text>
-                  <Text style={{ color: daysPerWeek === d ? BG : MUTED, fontSize: 10 }}>days</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {/* Dietary Preference */}
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 20, letterSpacing: 2, marginBottom: 4 }}>DIETARY PREFERENCE</Text>
-            <Text style={{ color: MUTED, fontSize: 12, marginBottom: 12 }}>Your meal plan will respect your dietary choices.</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
-              {DIETARY_PREFS.map(d => (
-                <TouchableOpacity
-                  key={d.key}
-                  style={{
-                    width: "30%", backgroundColor: dietaryPref === d.key ? ICE_DIM : SURFACE,
-                    borderRadius: 12, padding: 12, borderWidth: 2,
-                    borderColor: dietaryPref === d.key ? ICE : UI.border,
-                    alignItems: "center", gap: 4,
-                  }}
-                  onPress={() => setDietaryPref(d.key)}
-                >
-                  <MaterialIcons name={d.iconName as any} size={20} color={dietaryPref === d.key ? FG : ICE} />
-                  <Text style={{ color: dietaryPref === d.key ? FG : MUTED, fontSize: 11, fontFamily: "DMSans_600SemiBold" }}>{d.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {/* Generate CTA */}
-            <TouchableOpacity
-              style={{ backgroundColor: ICE, borderRadius: 16, paddingVertical: 16, alignItems: "center", marginBottom: 12 }}
-              onPress={generatePlans}
-            >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><MaterialIcons name="rocket-launch" size={16} color={BG} /><Text style={{ color: BG, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Generate My Workout & Meal Plans</Text></View>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={{ borderRadius: 16, paddingVertical: 12, alignItems: "center" }}
-              onPress={() => setStep("results")}
-            >
-              <Text style={{ color: MUTED, fontSize: 14 }}>â Back to results</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* ââ STEP: Generating ââ */}
-        {step === "generating" && (
-          <>
-          <ScanLoadingOverlay phase="generating" />
-          <View style={{ paddingHorizontal: 20, alignItems: "center", paddingTop: 60 }}>
-            <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: ICE_DIM, alignItems: "center", justifyContent: "center", marginBottom: 24 }}>
-              <ActivityIndicator size="large" color={ICE} />
-            </View>
-            <Text style={{ color: FG, fontFamily: "BebasNeue_400Regular", fontSize: 24, letterSpacing: 2, marginBottom: 8 }}>CREATING YOUR PLANS</Text>
-            <Text style={{ color: MUTED, fontSize: 14, textAlign: "center", lineHeight: 20 }}>
-              AI is generating your personalized workout and meal plans based on your goals...
-            </Text>
-            <View style={{ marginTop: 32, gap: 10, width: "100%" }}>
-              {[
-                "Building your 7-day workout schedule...",
-                "Calculating your calorie and macro targets...",
-                "Creating personalized meal plan...",
-              ].map((s, i) => (
-                <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: SURFACE, borderRadius: 12, padding: 12 }}>
-                  <ActivityIndicator size="small" color={ICE} />
-                  <Text style={{ color: MUTED, fontSize: 13 }}>{s}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          </>
-        )}
       </ReAnimated.ScrollView>
 
-      {/* ââ SHARE PROGRESS OVERLAY ââ */}
+      {/* ── SHARE PROGRESS OVERLAY ── */}
       {showShareOverlay && progressPhotos.length >= 2 && (
         <Modal visible={showShareOverlay} animationType="slide" transparent>
           <ShareProgressOverlay
@@ -1194,7 +1013,7 @@ function ScanScreenContent() {
         </Modal>
       )}
 
-      {/* ââ FULL-SCREEN BEFORE/AFTER SLIDER ââ */}
+      {/* ── FULL-SCREEN BEFORE/AFTER SLIDER ── */}
       {showSliderComparison && progressPhotos.length >= 2 && (
         <Modal visible={showSliderComparison} animationType="fade" transparent={false}>
           <BeforeAfterSlider
@@ -1210,7 +1029,7 @@ function ScanScreenContent() {
   );
 }
 
-/* ââ Before/After Slider Component ââ */
+/* ── Before/After Slider Component ── */
 function BeforeAfterSlider({
   beforeUri, afterUri, beforeDate, afterDate, onClose,
 }: {
@@ -1292,7 +1111,7 @@ function BeforeAfterSlider({
 
       {/* Labels */}
       <View style={{ position: "absolute", top: 60, left: 16 }}>
-        <View style={{ backgroundColor: "rgba(248,113,113,0.9)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+        <View style={{ backgroundColor: "rgba(255,141,152,0.9)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
           <Text style={{ color: "#fff", fontFamily: "DMSans_700Bold", fontSize: 12 }}>BEFORE</Text>
           <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 10 }}>
             {new Date(beforeDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
@@ -1300,7 +1119,7 @@ function BeforeAfterSlider({
         </View>
       </View>
       <View style={{ position: "absolute", top: 60, right: 16 }}>
-        <View style={{ backgroundColor: "rgba(74,222,128,0.9)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+        <View style={{ backgroundColor: "rgba(85,214,176,0.9)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
           <Text style={{ color: "#fff", fontFamily: "DMSans_700Bold", fontSize: 12 }}>LATEST</Text>
           <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 10 }}>
             {new Date(afterDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
@@ -1340,7 +1159,7 @@ function BeforeAfterSlider({
   );
 }
 
-/* ââ Share Progress Overlay ââ */
+/* ── Share Progress Overlay ── */
 function ShareProgressOverlay({
   beforeUri, afterUri, beforeDate, afterDate,
   bodyFatStart, bodyFatCurrent, bodyFatTarget, daysElapsed, onClose,
@@ -1396,7 +1215,7 @@ function ShareProgressOverlay({
           <View style={{ flexDirection: "row" }}>
             <View style={{ flex: 1, position: "relative" }}>
               <Image source={{ uri: beforeUri }} style={{ width: "100%", height: 240 }} resizeMode="cover" />
-              <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: "rgba(248,113,113,0.9)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: "rgba(255,141,152,0.9)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                 <Text style={{ color: "#fff", fontFamily: "DMSans_700Bold", fontSize: 10 }}>BEFORE</Text>
               </View>
               <View style={{ position: "absolute", bottom: 8, left: 10, backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
@@ -1406,7 +1225,7 @@ function ShareProgressOverlay({
             <View style={{ width: 2, backgroundColor: UI.gold }} />
             <View style={{ flex: 1, position: "relative" }}>
               <Image source={{ uri: afterUri }} style={{ width: "100%", height: 240 }} resizeMode="cover" />
-              <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: "rgba(74,222,128,0.9)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+              <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: "rgba(85,214,176,0.9)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                 <Text style={{ color: "#fff", fontFamily: "DMSans_700Bold", fontSize: 10 }}>AFTER</Text>
               </View>
               <View style={{ position: "absolute", bottom: 8, left: 10, backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
@@ -1425,24 +1244,24 @@ function ShareProgressOverlay({
               {bodyFatStart && bodyFatCurrent ? (
                 <View style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 4 }}>
                   <View style={{ alignItems: "center" }}>
-                    <Text style={{ color: "#64748B", fontSize: 10, fontFamily: "DMSans_500Medium" }}>START</Text>
-                    <Text style={{ color: "#F87171", fontFamily: "SpaceMono_700Bold", fontSize: 20 }}>{bodyFatStart}%</Text>
+                    <Text style={{ color: UI.textSecondary, fontSize: 10, fontFamily: "DMSans_500Medium" }}>START</Text>
+                    <Text style={{ color: UI.danger, fontFamily: "DMSans_700Bold", fontSize: 20 }}>{bodyFatStart}%</Text>
                   </View>
                   <View style={{ alignItems: "center", justifyContent: "center" }}>
-                    <MaterialIcons name="arrow-forward" size={18} color="#64748B" />
+                    <MaterialIcons name="arrow-forward" size={18} color={UI.textSecondary} />
                   </View>
                   <View style={{ alignItems: "center" }}>
-                    <Text style={{ color: "#64748B", fontSize: 10, fontFamily: "DMSans_500Medium" }}>CURRENT</Text>
-                    <Text style={{ color: UI.ice, fontFamily: "SpaceMono_700Bold", fontSize: 20 }}>{bodyFatCurrent}%</Text>
+                    <Text style={{ color: UI.textSecondary, fontSize: 10, fontFamily: "DMSans_500Medium" }}>CURRENT</Text>
+                    <Text style={{ color: UI.ice, fontFamily: "DMSans_700Bold", fontSize: 20 }}>{bodyFatCurrent}%</Text>
                   </View>
                   {bodyFatTarget ? (
                     <>
                       <View style={{ alignItems: "center", justifyContent: "center" }}>
-                        <MaterialIcons name="arrow-forward" size={18} color="#64748B" />
+                        <MaterialIcons name="arrow-forward" size={18} color={UI.textSecondary} />
                       </View>
                       <View style={{ alignItems: "center" }}>
-                        <Text style={{ color: "#64748B", fontSize: 10, fontFamily: "DMSans_500Medium" }}>TARGET</Text>
-                        <Text style={{ color: UI.gold, fontFamily: "SpaceMono_700Bold", fontSize: 20 }}>{bodyFatTarget}%</Text>
+                        <Text style={{ color: UI.textSecondary, fontSize: 10, fontFamily: "DMSans_500Medium" }}>TARGET</Text>
+                        <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 20 }}>{bodyFatTarget}%</Text>
                       </View>
                     </>
                   ) : null}
@@ -1455,14 +1274,14 @@ function ShareProgressOverlay({
           {watermarkEnabled && (
             <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: UI.goldAlpha10, alignItems: "center" }}>
               <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 12, letterSpacing: 3 }}>FYTNOVA</Text>
-              <Text style={{ color: "#64748B", fontSize: 9, marginTop: 2 }}>Your New Star in Fitness</Text>
+              <Text style={{ color: UI.textSecondary, fontSize: 9, marginTop: 2 }}>Your New Star in Fitness</Text>
             </View>
           )}
         </View>
 
         {/* Options */}
         <View style={{ marginTop: 20, gap: 12 }}>
-          <Text style={{ color: "#64748B", fontFamily: "DMSans_600SemiBold", fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" }}>CUSTOMIZE</Text>
+          <Text style={{ color: UI.textSecondary, fontFamily: "DMSans_600SemiBold", fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" }}>CUSTOMIZE</Text>
 
           {/* Watermark toggle */}
           <TouchableOpacity
@@ -1474,7 +1293,7 @@ function ShareProgressOverlay({
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <MaterialIcons name="branding-watermark" size={20} color={watermarkEnabled ? UI.gold : "#64748B"} />
+              <MaterialIcons name="branding-watermark" size={20} color={watermarkEnabled ? UI.gold : UI.textSecondary} />
               <Text style={{ color: UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 14 }}>FytNova Watermark</Text>
             </View>
             <View style={{
@@ -1499,7 +1318,7 @@ function ShareProgressOverlay({
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <MaterialIcons name="analytics" size={20} color={statsOverlay ? UI.ice : "#64748B"} />
+              <MaterialIcons name="analytics" size={20} color={statsOverlay ? UI.ice : UI.textSecondary} />
               <Text style={{ color: UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 14 }}>Progress Stats</Text>
             </View>
             <View style={{
@@ -1558,8 +1377,8 @@ function ShareProgressOverlay({
             borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
           }}
         >
-          <MaterialIcons name="content-copy" size={16} color="#64748B" />
-          <Text style={{ color: "#64748B", fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Copy Text to Clipboard</Text>
+          <MaterialIcons name="content-copy" size={16} color={UI.textSecondary} />
+          <Text style={{ color: UI.textSecondary, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>Copy Text to Clipboard</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

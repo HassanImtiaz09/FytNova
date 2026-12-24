@@ -1,295 +1,67 @@
-import { ThemedView } from "@/components/themed-view";
-import * as Api from "@/lib/_core/api";
-import * as Auth from "@/lib/_core/auth";
-import * as Linking from "expo-linking";
+/** Where the browser returns to after signing in. */
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { hasGuestDataToMigrate } from "@/lib/guest-data-migration";
 import { GuestMigrationModal } from "@/components/guest-migration-modal";
+import { Button, Notice, Screen, Text, Wordmark } from "@/components/ds";
+import { UI } from "@/constants/ui-colors";
+import { space } from "@/design/tokens";
+import { finishSignIn } from "@/lib/account/sign-in";
+import { hasGuestDataToMigrate } from "@/lib/guest-data-migration";
 import { trpc } from "@/lib/trpc";
 
-export default function OAuthCallback() {
+/** How long to wait for the address that opened this screen to be read. */
+const WAIT_MS = 5000;
+
+export default function SignInCallback() {
   const router = useRouter();
-  const params = useLocalSearchParams<{
-    code?: string;
-    state?: string;
-    error?: string;
-    sessionToken?: string;
-    user?: string;
-  }>();
-  const [status, setStatus] = useState<"processing" | "success" | "error">("processing");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showMigration, setShowMigration] = useState(false);
-  const migrateMutation = trpc.mealSwapWithPantry.migrateGuestData.useMutation();
+  const { code, state, error } = useLocalSearchParams<{ code?: string; state?: string; error?: string }>();
+  const { mutateAsync: importItem } = trpc.mealSwapWithPantry.migrateGuestData.useMutation();
+  const [failed, setFailed] = useState(false);
+  const [offerImport, setOfferImport] = useState(false);
+  const started = useRef(false);
+  const goHome = () => router.replace("/(tabs)" as never);
 
   useEffect(() => {
-    const handleCallback = async () => {
-      console.log("[OAuth] Callback handler triggered");
-      console.log("[OAuth] Params received:", {
-        code: params.code,
-        state: params.state,
-        error: params.error,
-        sessionToken: params.sessionToken ? "present" : "missing",
-        user: params.user ? "present" : "missing",
-      });
+    if (started.current) return;
+    if (error) return setFailed(true);
+    if (!code || !state) {
+      const timer = setTimeout(() => setFailed(true), WAIT_MS);
+      return () => clearTimeout(timer);
+    }
+    started.current = true;
+    (async () => {
       try {
-        // Check for sessionToken in params first (web OAuth callback from server redirect)
-        if (params.sessionToken) {
-          console.log("[OAuth] Session token found in params (web callback)");
-          await Auth.setSessionToken(params.sessionToken);
-
-          // Decode and store user info if available
-          if (params.user) {
-            try {
-              // Use atob for base64 decoding (works in both web and React Native)
-              const userJson =
-                typeof atob !== "undefined"
-                  ? atob(params.user)
-                  : Buffer.from(params.user, "base64").toString("utf-8");
-              const userData = JSON.parse(userJson);
-              const userInfo: Auth.User = {
-                id: userData.id,
-                openId: userData.openId,
-                name: userData.name,
-                email: userData.email,
-                loginMethod: userData.loginMethod,
-                lastSignedIn: new Date(userData.lastSignedIn || Date.now()),
-              };
-              await Auth.setUserInfo(userInfo);
-              console.log("[OAuth] User info stored:", userInfo);
-            } catch (err) {
-              console.error("[OAuth] Failed to parse user data:", err);
-            }
-          }
-
-          setStatus("success");
-          console.log("[OAuth] Web authentication successful, checking for guest data...");
-          const hasData1 = await hasGuestDataToMigrate();
-          if (hasData1) {
-            setShowMigration(true);
-          } else {
-            setTimeout(() => { router.replace("/(tabs)"); }, 1000);
-          }
-          return;
-        }
-
-        // Get URL from params or Linking
-        let url: string | null = null;
-
-        // Try to get from local search params first (works with expo-router)
-        if (params.code || params.state || params.error) {
-          console.log("[OAuth] Found params in route params");
-          // Extract from params
-          const urlParams = new URLSearchParams();
-          if (params.code) urlParams.set("code", params.code);
-          if (params.state) urlParams.set("state", params.state);
-          if (params.error) urlParams.set("error", params.error);
-          url = `?${urlParams.toString()}`;
-          console.log("[OAuth] Constructed URL from params:", url);
-        } else {
-          console.log("[OAuth] No params found, checking Linking.getInitialURL()...");
-          // Fallback: try to get from Linking
-          const initialUrl = await Linking.getInitialURL();
-          console.log("[OAuth] Linking.getInitialURL():", initialUrl);
-          if (initialUrl) {
-            url = initialUrl;
-          }
-        }
-
-        // Check for error
-        const error =
-          params.error || (url ? new URL(url, "http://dummy").searchParams.get("error") : null);
-        if (error) {
-          console.error("[OAuth] Error parameter found:", error);
-          setStatus("error");
-          setErrorMessage(error || "OAuth error occurred");
-          return;
-        }
-
-        // Check for code and state
-        let code: string | null = null;
-        let state: string | null = null;
-        let sessionToken: string | null = null;
-
-        // Try to get from params first
-        if (params.code && params.state) {
-          console.log("[OAuth] Using code and state from route params");
-          code = params.code;
-          state = params.state;
-        } else if (url) {
-          console.log("[OAuth] Parsing code and state from URL:", url);
-          // Parse from URL
-          try {
-            const urlObj = new URL(url);
-            code = urlObj.searchParams.get("code");
-            state = urlObj.searchParams.get("state");
-            sessionToken = urlObj.searchParams.get("sessionToken");
-            console.log("[OAuth] Extracted from URL:", {
-              code: code?.substring(0, 20) + "...",
-              state: state?.substring(0, 20) + "...",
-              sessionToken: sessionToken ? "present" : "missing",
-            });
-          } catch (e) {
-            console.log("[OAuth] Failed to parse as full URL, trying regex:", e);
-            // Try parsing as relative URL with query params
-            const match = url.match(/[?&](code|state|sessionToken)=([^&]+)/g);
-            if (match) {
-              match.forEach((param) => {
-                const [key, value] = param.substring(1).split("=");
-                if (key === "code") code = decodeURIComponent(value);
-                if (key === "state") state = decodeURIComponent(value);
-                if (key === "sessionToken") sessionToken = decodeURIComponent(value);
-              });
-              console.log("[OAuth] Extracted from regex:", {
-                code: code?.substring(0, 20) + "...",
-                state: state?.substring(0, 20) + "...",
-                sessionToken: sessionToken ? "present" : "missing",
-              });
-            }
-          }
-        }
-
-        console.log("[OAuth] Final extracted values:", {
-          hasCode: !!code,
-          hasState: !!state,
-          hasSessionToken: !!sessionToken,
-        });
-
-        // If we have sessionToken directly from URL, use it
-        if (sessionToken) {
-          console.log("[OAuth] Session token found in URL, storing...");
-          await Auth.setSessionToken(sessionToken);
-          console.log("[OAuth] Session token stored successfully");
-          setStatus("success");
-          const hasData2 = await hasGuestDataToMigrate();
-          if (hasData2) {
-            setShowMigration(true);
-          } else {
-            setTimeout(() => { router.replace("/(tabs)"); }, 1000);
-          }
-          return;
-        }
-
-        // Otherwise, exchange code for session token
-        if (!code || !state) {
-          console.error("[OAuth] Missing code or state parameter", {
-            hasCode: !!code,
-            hasState: !!state,
-          });
-          setStatus("error");
-          setErrorMessage("Missing code or state parameter");
-          return;
-        }
-
-        // Exchange code for session token
-        console.log("[OAuth] Exchanging code for session token...", {
-          code: code.substring(0, 20) + "...",
-          state: state.substring(0, 20) + "...",
-        });
-        const result = await Api.exchangeOAuthCode(code, state);
-        console.log("[OAuth] Exchange result:", {
-          hasSessionToken: !!result.sessionToken,
-          hasUser: !!result.user,
-        });
-
-        if (result.sessionToken) {
-          console.log("[OAuth] Session token received, storing...");
-          // Store session token
-          await Auth.setSessionToken(result.sessionToken);
-          console.log("[OAuth] Session token stored successfully");
-
-          // Store user info if available
-          if (result.user) {
-            console.log("[OAuth] User data received:", result.user);
-            const userInfo: Auth.User = {
-              id: result.user.id,
-              openId: result.user.openId,
-              name: result.user.name,
-              email: result.user.email,
-              loginMethod: result.user.loginMethod,
-              lastSignedIn: new Date(result.user.lastSignedIn || Date.now()),
-            };
-            await Auth.setUserInfo(userInfo);
-            console.log("[OAuth] User info stored:", userInfo);
-          } else {
-            console.log("[OAuth] No user data in result");
-          }
-
-          setStatus("success");
-          console.log("[OAuth] Authentication successful, checking for guest data...");
-          const hasData3 = await hasGuestDataToMigrate();
-          if (hasData3) {
-            setShowMigration(true);
-          } else {
-            setTimeout(() => { router.replace("/(tabs)"); }, 1000);
-          }
-        } else {
-          console.error("[OAuth] No session token in result:", result);
-          setStatus("error");
-          setErrorMessage("No session token received");
-        }
-      } catch (error) {
-        console.error("[OAuth] Callback error:", error);
-        setStatus("error");
-        setErrorMessage(
-          error instanceof Error ? error.message : "Failed to complete authentication",
-        );
+        await finishSignIn({ code, state });
+        if (await hasGuestDataToMigrate()) setOfferImport(true);
+        else router.replace("/(tabs)" as never);
+      } catch {
+        setFailed(true);
       }
-    };
-
-    handleCallback();
-  }, [params.code, params.state, params.error, params.sessionToken, params.user, router]);
+    })();
+  }, [code, state, error, router]);
 
   return (
-    <SafeAreaView className="flex-1" edges={["top", "bottom", "left", "right"]}>
-      <ThemedView className="flex-1 items-center justify-center gap-4 p-5">
-        {status === "processing" && (
-          <>
-            <ActivityIndicator size="large" />
-            <Text className="mt-4 text-base leading-6 text-center text-foreground">
-              Completing authentication...
-            </Text>
-          </>
-        )}
-        {status === "success" && (
-          <>
-            <Text className="text-base leading-6 text-center text-foreground">
-              Authentication successful!
-            </Text>
-            <Text className="text-base leading-6 text-center text-foreground">
-              Redirecting...
-            </Text>
-          </>
-        )}
-        {status === "error" && (
-          <>
-            <Text className="mb-2 text-xl font-bold leading-7 text-error">
-              Authentication failed
-            </Text>
-            <Text className="text-base leading-6 text-center text-foreground">
-              {errorMessage}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back to sign in"
-              className="mt-4 min-h-12 justify-center rounded-xl border border-border px-6 py-3"
-              onPress={() => router.replace("/login")}
-            >
-              <Text className="text-center text-base text-foreground">Back to sign in</Text>
-            </Pressable>
-          </>
-        )}
-      </ThemedView>
+    <Screen
+      header={<View style={{ alignItems: "center", paddingVertical: space.md }}><Wordmark /></View>}
+      footer={failed ? <Button label="Back to the start" onPress={() => router.replace("/login" as never)} fullWidth /> : null}
+    >
+      {failed ? (
+        <Notice tone="warning" title="Sign-in did not finish" body="Nothing on this phone has changed. Check your connection and try again." />
+      ) : (
+        <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.lg, paddingVertical: space.huge }}>
+          <ActivityIndicator size="large" color={UI.selected} />
+          <Text variant="section">Signing you in</Text>
+        </View>
+      )}
       <GuestMigrationModal
-        visible={showMigration}
+        visible={offerImport}
         onClose={() => {
-          setShowMigration(false);
-          router.replace("/(tabs)");
+          setOfferImport(false);
+          goHome();
         }}
-        uploadFn={(item) => migrateMutation.mutateAsync(item)}
+        uploadFn={(item) => importItem(item)}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -7,6 +7,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface GuestProfile {
+  /** Earlier versions also had "email", which never made an account either. */
   mode: "guest" | "email";
   name: string;
   email?: string;
@@ -18,7 +19,6 @@ interface GuestAuthState {
   isGuest: boolean;
   loading: boolean;
   enterGuestMode: (name?: string) => Promise<void>;
-  enterEmailMode: (email: string, name: string) => Promise<void>;
   clearGuest: () => Promise<void>;
 }
 
@@ -27,7 +27,6 @@ const GuestAuthContext = createContext<GuestAuthState>({
   isGuest: false,
   loading: true,
   enterGuestMode: async () => {},
-  enterEmailMode: async () => {},
   clearGuest: async () => {},
 });
 
@@ -59,17 +58,6 @@ export function GuestAuthProvider({ children }: { children: React.ReactNode }) {
     setGuestProfile(profile);
   }
 
-  async function enterEmailMode(email: string, name: string) {
-    const profile: GuestProfile = {
-      mode: "email",
-      name,
-      email,
-      createdAt: new Date().toISOString(),
-    };
-    await AsyncStorage.setItem(GUEST_KEY, JSON.stringify(profile));
-    setGuestProfile(profile);
-  }
-
   async function clearGuest() {
     await AsyncStorage.removeItem(GUEST_KEY);
     setGuestProfile(null);
@@ -82,7 +70,6 @@ export function GuestAuthProvider({ children }: { children: React.ReactNode }) {
         isGuest: guestProfile !== null,
         loading,
         enterGuestMode,
-        enterEmailMode,
         clearGuest,
       }}
     >
