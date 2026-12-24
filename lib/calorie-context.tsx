@@ -1,30 +1,17 @@
 /**
- * CalorieContext — real-time calorie tracking shared across Meal Log and Dashboard.
- * Persists today's meals in AsyncStorage and resets at midnight.
+ * Today's food for every screen: meals, totals, water and targets.
+ * The diary itself lives in `lib/nutrition/diary.ts`.
  */
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { recordMealLogged } from "@/lib/feature-discovery";
-import { awardXP } from "@/lib/xp-engine";
+import { useToday } from "@/hooks/use-today";
 import { incrementCounter } from "@/lib/achievements";
+import { recordMealLogged } from "@/lib/feature-discovery";
+import { localDateOf, shiftDate } from "@/lib/local-date";
+import { diary, getHistoricalMeals, type MealEntry, type NewMeal } from "@/lib/nutrition/diary";
+import { NO_DETAILS, type BodyDetails, type FoodTarget, type Macros } from "@/lib/nutrition/food-target";
 
-export interface MealEntry {
-  id: string;
-  name: string;
-  mealType: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  photoUri?: string;
-  loggedAt: string; // ISO string
-}
-
-interface MacroTargets {
-  protein: number;
-  carbs: number;
-  fat: number;
-}
+export { getHistoricalMeals, type MealEntry } from "@/lib/nutrition/diary";
 
 interface CalorieState {
   meals: MealEntry[];
@@ -33,32 +20,29 @@ interface CalorieState {
   totalCarbs: number;
   totalFat: number;
   calorieGoal: number;
+  /** False until the person asks for a target. `calorieGoal` is then only a stand-in, so do not show it as theirs. */
+  hasTarget: boolean;
   caloriesRemaining: number;
-  macroTargets: MacroTargets;
-  addMeal: (meal: Omit<MealEntry, "id" | "loggedAt">) => Promise<void>;
-  removeMeal: (id: string) => Promise<void>;
-  setCalorieGoal: (goal: number) => Promise<void>;
+  macroTargets: Macros;
+  waterMl: number;
+  addMeal: (meal: NewMeal) => Promise<MealEntry>;
+  /** Returns the meal, so it can be put back with `restoreMeal`. */
+  removeMeal: (id: string) => Promise<MealEntry | null>;
+  restoreMeal: (meal: MealEntry) => Promise<void>;
+  addWater: (ml: number) => Promise<void>;
+  /** Null removes the target. */
+  saveTarget: (target: FoodTarget | null) => Promise<void>;
   refreshFromStorage: () => Promise<void>;
 }
 
-const CalorieContext = createContext<CalorieState>({
-  meals: [],
-  totalCalories: 0,
-  totalProtein: 0,
-  totalCarbs: 0,
-  totalFat: 0,
-  calorieGoal: 2000,
-  caloriesRemaining: 2000,
-  macroTargets: { protein: 0, carbs: 0, fat: 0 },
-  addMeal: async () => {},
-  removeMeal: async () => {},
-  setCalorieGoal: async () => {},
-  refreshFromStorage: async () => {},
-});
+const CalorieContext = createContext<CalorieState | null>(null);
 
-const MEALS_KEY = "@peakpulse_today_meals";
 const GOAL_KEY = "@peakpulse_calorie_goal";
 const MACRO_TARGETS_KEY = "@user_macro_targets";
+const TARGET_KEY = "@nutrition/v1/target";
+const NO_MACROS: Macros = { protein: 0, carbs: 0, fat: 0 };
+/** Used by meal suggestions when the person has no target of their own. */
+const TYPICAL_DAY = 2000;
 const FAVOURITES_KEY = "@peakpulse_meal_favourites";
 const ARCHIVE_DAYS = 7; // Auto-archive non-favourited photos after 7 days
 
@@ -72,6 +56,23 @@ export interface FavouriteMeal {
   mealType: string;
   photoUri?: string;
   savedAt: string; // ISO string
+}
+
+/** The saved target, or the details given to an earlier version, to start the form from. */
+export async function loadTarget(): Promise<{ target: FoodTarget | null; details: BodyDetails | null }> {
+  const read = async (key: string) => {
+    try {
+      return JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
+    } catch {
+      return null;
+    }
+  };
+  const target: FoodTarget | null = await read(TARGET_KEY);
+  if (target) return { target, details: target.details };
+  const earlier = (await read("@peakpulse_tdee_breakdown"))?.inputs;
+  if (!earlier) return { target: null, details: null };
+  const { weightKg, heightCm, age, gender, activityKey } = earlier;
+  return { target: null, details: { ...NO_DETAILS, weightKg, heightCm, age, sex: gender, activity: activityKey ?? NO_DETAILS.activity } };
 }
 
 /** Load all favourited meals from storage */
@@ -116,118 +117,96 @@ export async function searchFavouriteMeals(query: string): Promise<FavouriteMeal
   return favs.filter(f => f.name.toLowerCase().includes(q));
 }
 
-function getTodayKey() {
-  return new Date().toISOString().split("T")[0]; // YYYY-MM-DD
-}
-
 export function CalorieProvider({ children }: { children: React.ReactNode }) {
+  const today = localDateOf(useToday());
   const [meals, setMeals] = useState<MealEntry[]>([]);
-  const [calorieGoal, setCalorieGoalState] = useState(2000);
-  const [macroTargets, setMacroTargets] = useState<MacroTargets>({ protein: 0, carbs: 0, fat: 0 });
+  const [waterMl, setWaterMl] = useState(0);
+  const [goal, setGoal] = useState<number | null>(null);
+  const [macroTargets, setMacroTargets] = useState<Macros>(NO_MACROS);
+
+  const readDiary = useCallback(async () => {
+    const [saved, water] = await Promise.all([diary.meals(today), diary.water(today)]);
+    setMeals(saved);
+    setWaterMl(water);
+  }, [today]);
 
   const refreshFromStorage = useCallback(async () => {
     try {
-      const todayKey = getTodayKey();
-      const raw = await AsyncStorage.getItem(`${MEALS_KEY}_${todayKey}`);
-      if (raw) {
-        setMeals(JSON.parse(raw));
-      } else {
-        setMeals([]);
-      }
-      const goalRaw = await AsyncStorage.getItem(GOAL_KEY);
-      if (goalRaw) setCalorieGoalState(parseInt(goalRaw, 10));
-      const macroRaw = await AsyncStorage.getItem(MACRO_TARGETS_KEY);
-      if (macroRaw) {
-        try { setMacroTargets(JSON.parse(macroRaw)); } catch {}
-      }
-    } catch {}
-  }, []);
+      await readDiary();
+      const [savedGoal, macros] = await Promise.all([AsyncStorage.getItem(GOAL_KEY), AsyncStorage.getItem(MACRO_TARGETS_KEY)]);
+      setGoal(savedGoal ? parseInt(savedGoal, 10) || null : null);
+      setMacroTargets(macros ? JSON.parse(macros) : NO_MACROS);
+    } catch {} // Keep showing what was read last.
+  }, [readDiary]);
 
   useEffect(() => {
     refreshFromStorage();
-  }, [refreshFromStorage]);
+    return diary.subscribe(() => {
+      readDiary().catch(() => {});
+    });
+  }, [refreshFromStorage, readDiary]);
 
-  async function saveMeals(updated: MealEntry[]) {
-    const todayKey = getTodayKey();
-    await AsyncStorage.setItem(`${MEALS_KEY}_${todayKey}`, JSON.stringify(updated));
-    setMeals(updated);
-  }
-
-  async function addMeal(meal: Omit<MealEntry, "id" | "loggedAt">) {
-    const entry: MealEntry = {
-      ...meal,
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      loggedAt: new Date().toISOString(),
-    };
-    const updated = [...meals, entry];
-    await saveMeals(updated);
-    // Track for progressive feature disclosure
+  const addMeal = useCallback(async (meal: NewMeal) => {
+    const entry = await diary.add(meal);
     recordMealLogged().catch(() => {});
-    // Award XP for meal logging
-    awardXP("meal_logged").catch(() => {});
-    // Track achievement progress
     incrementCounter("meals_logged").catch(() => {});
-  }
+    return entry;
+  }, []);
 
-  async function removeMeal(id: string) {
-    const updated = meals.filter(m => m.id !== id);
-    await saveMeals(updated);
-  }
+  const restoreMeal = useCallback(async (meal: MealEntry) => {
+    await diary.put(meal);
+  }, []);
 
-  async function setCalorieGoal(goal: number) {
-    await AsyncStorage.setItem(GOAL_KEY, String(goal));
-    setCalorieGoalState(goal);
-  }
+  const addWater = useCallback(async (ml: number) => {
+    await diary.addWater(ml);
+  }, []);
 
-  const totalCalories = meals.reduce((s, m) => s + (m.calories || 0), 0);
-  const totalProtein = meals.reduce((s, m) => s + (m.protein || 0), 0);
-  const totalCarbs = meals.reduce((s, m) => s + (m.carbs || 0), 0);
-  const totalFat = meals.reduce((s, m) => s + (m.fat || 0), 0);
-  const caloriesRemaining = Math.max(0, calorieGoal - totalCalories);
+  const saveTarget = useCallback(async (target: FoodTarget | null) => {
+    if (target) {
+      const { calories, protein, carbs, fat } = target;
+      await AsyncStorage.multiSet([
+        [TARGET_KEY, JSON.stringify(target)],
+        [GOAL_KEY, String(calories)],
+        [MACRO_TARGETS_KEY, JSON.stringify({ protein, carbs, fat })],
+      ]);
+    } else {
+      await AsyncStorage.multiRemove([TARGET_KEY, GOAL_KEY, MACRO_TARGETS_KEY]);
+    }
+    setGoal(target?.calories ?? null);
+    setMacroTargets(target ?? NO_MACROS);
+  }, []);
 
-  return (
-    <CalorieContext.Provider value={{
+  const value = useMemo<CalorieState>(() => {
+    const total = (pick: (meal: MealEntry) => number) => meals.reduce((sum, meal) => sum + (pick(meal) || 0), 0);
+    const totalCalories = total((m) => m.calories);
+    const calorieGoal = goal ?? TYPICAL_DAY;
+    return {
       meals,
       totalCalories,
-      totalProtein,
-      totalCarbs,
-      totalFat,
+      totalProtein: total((m) => m.protein),
+      totalCarbs: total((m) => m.carbs),
+      totalFat: total((m) => m.fat),
       calorieGoal,
-      caloriesRemaining,
+      hasTarget: goal !== null,
+      caloriesRemaining: Math.max(0, calorieGoal - totalCalories),
       macroTargets,
+      waterMl,
       addMeal,
-      removeMeal,
-      setCalorieGoal,
+      removeMeal: (id) => diary.remove(id),
+      restoreMeal,
+      addWater,
+      saveTarget,
       refreshFromStorage,
-    }}>
-      {children}
-    </CalorieContext.Provider>
-  );
+    };
+  }, [meals, waterMl, goal, macroTargets, addMeal, restoreMeal, addWater, saveTarget, refreshFromStorage]);
+
+  return <CalorieContext.Provider value={value}>{children}</CalorieContext.Provider>;
 }
 
-export function useCalories() {
-  return useContext(CalorieContext);
-}
-
-/**
- * Load meal entries for a range of past days (including today).
- * Returns a map of date string (YYYY-MM-DD) to MealEntry[].
- */
-export async function getHistoricalMeals(days: number): Promise<Record<string, MealEntry[]>> {
-  const result: Record<string, MealEntry[]> = {};
-  const today = new Date();
-  for (let i = 0; i < days; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().split("T")[0];
-    try {
-      const raw = await AsyncStorage.getItem(`${MEALS_KEY}_${key}`);
-      result[key] = raw ? JSON.parse(raw) : [];
-    } catch {
-      result[key] = [];
-    }
-  }
-  return result;
+export function useCalories(): CalorieState {
+  const state = useContext(CalorieContext);
+  if (!state) throw new Error("useCalories must be used inside CalorieProvider");
+  return state;
 }
 
 /**
@@ -267,41 +246,11 @@ export async function getMealPhotos(
   return photos;
 }
 
-/**
- * Purge archived meal photos from AsyncStorage.
- * Removes non-favourited photo entries older than ARCHIVE_DAYS.
- * Call periodically (e.g. on app launch) to keep storage clean.
- */
+/** Forgets photos older than a week unless the meal is a favourite. The meals stay. */
 export async function purgeArchivedMealPhotos(): Promise<number> {
-  const favs = await getFavouriteMeals();
-  const favNameSet = new Set(favs.map(f => `${f.name.toLowerCase()}|${f.mealType}`));
-  const archiveCutoff = new Date();
-  archiveCutoff.setDate(archiveCutoff.getDate() - ARCHIVE_DAYS);
-
-  let purgedCount = 0;
-  const today = new Date();
-  // Only check days older than ARCHIVE_DAYS
-  for (let i = ARCHIVE_DAYS; i < 60; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().split("T")[0];
-    try {
-      const raw = await AsyncStorage.getItem(`${MEALS_KEY}_${key}`);
-      if (!raw) continue;
-      const meals: MealEntry[] = JSON.parse(raw);
-      const before = meals.length;
-      // Remove photo URIs from non-favourited entries (keep the meal log, just clear the photo)
-      const updated = meals.map(m => {
-        if (m.photoUri && !favNameSet.has(`${m.name.toLowerCase()}|${m.mealType}`)) {
-          purgedCount++;
-          return { ...m, photoUri: undefined };
-        }
-        return m;
-      });
-      if (purgedCount > 0) {
-        await AsyncStorage.setItem(`${MEALS_KEY}_${key}`, JSON.stringify(updated));
-      }
-    } catch {}
-  }
-  return purgedCount;
+  const favourites = new Set((await getFavouriteMeals()).map((f) => `${f.name.toLowerCase()}|${f.mealType}`));
+  const today = localDateOf(new Date());
+  return diary.forgetPhotos(shiftDate(today, -60), shiftDate(today, -ARCHIVE_DAYS), (meal) =>
+    favourites.has(`${meal.name.toLowerCase()}|${meal.mealType}`),
+  );
 }

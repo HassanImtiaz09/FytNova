@@ -8,7 +8,6 @@ import {
   buildDaySummaries,
   analyseMealPatterns,
   getSimpleMealSuggestions,
-  calculateRemainingDayTargets,
   getWeekId,
   ANALYSIS_WINDOW_DAYS,
   UNDER_EATING_THRESHOLD,
@@ -140,7 +139,7 @@ describe("analyseMealPatterns", () => {
     const result = analyseMealPatterns(summaries, CALORIE_GOAL, PROTEIN_TARGET);
     const underEating = result.insights.find((i) => i.type === "under_eating");
     expect(underEating).toBeDefined();
-    expect(underEating!.severity).toBe("warning");
+    expect(underEating!.severity).toBe("info");
     expect(underEating!.triggerDays).toBeGreaterThanOrEqual(MIN_TRIGGER_DAYS);
   });
 
@@ -173,18 +172,22 @@ describe("analyseMealPatterns", () => {
     const result = analyseMealPatterns(summaries, CALORIE_GOAL, PROTEIN_TARGET);
     const overEating = result.insights.find((i) => i.type === "over_eating");
     expect(overEating).toBeDefined();
-    expect(overEating!.severity).toBe("warning");
+    expect(overEating!.severity).toBe("info");
   });
 
-  it("detects missed meals when 3+ days have 0 logged meals", () => {
-    const summaries = makePastDaySummaries(5, {
-      totalCalories: 0,
-      mealCount: 0,
-    });
-    const result = analyseMealPatterns(summaries, CALORIE_GOAL, PROTEIN_TARGET);
-    const missed = result.insights.find((i) => i.type === "missed_meals");
-    expect(missed).toBeDefined();
-    expect(missed!.severity).toBe("warning");
+  it("says nothing about days without logs", () => {
+    const summaries = makePastDaySummaries(5, { totalCalories: 0, mealCount: 0 });
+    expect(analyseMealPatterns(summaries, CALORIE_GOAL, PROTEIN_TARGET).insights).toEqual([]);
+  });
+
+  it("never warns, blames, or suggests eating less", () => {
+    for (const totalCalories of [1200, 1950, 2800]) {
+      const { insights } = analyseMealPatterns(makePastDaySummaries(5, { totalCalories, totalProtein: 60, mealCount: 3 }), CALORIE_GOAL, PROTEIN_TARGET);
+      for (const insight of insights) {
+        expect(insight.severity).not.toBe("warning");
+        expect(`${insight.title} ${insight.message} ${insight.suggestion}`).not.toMatch(/under-eating|surplus|exceeded|reduce|lighter alternative|deficit|fail/i);
+      }
+    }
   });
 
   it("detects low protein when 3+ days below 70% of target", () => {
@@ -207,9 +210,7 @@ describe("analyseMealPatterns", () => {
       mealCount: 3,
     });
     const result = analyseMealPatterns(summaries, CALORIE_GOAL, PROTEIN_TARGET);
-    const positive = result.insights.find(
-      (i) => i.type === "great_streak" || i.type === "on_track",
-    );
+    const positive = result.insights.find((i) => i.type === "on_track");
     expect(positive).toBeDefined();
     expect(positive!.severity).toBe("success");
   });
@@ -287,16 +288,6 @@ describe("analyseMealPatterns", () => {
       }
     }
   });
-
-  it("suggests calorie adjustment when under-eating", () => {
-    const summaries = makePastDaySummaries(5, {
-      totalCalories: 1200,
-      mealCount: 2,
-    });
-    const result = analyseMealPatterns(summaries, CALORIE_GOAL, PROTEIN_TARGET);
-    // Should suggest reducing goal (negative adjustment)
-    expect(result.suggestedCalorieAdjustment).toBeLessThan(0);
-  });
 });
 
 describe("getSimpleMealSuggestions", () => {
@@ -340,59 +331,6 @@ describe("getSimpleMealSuggestions", () => {
       const diff1 = Math.abs(result[1].calories - 300);
       expect(diff0).toBeLessThanOrEqual(diff1);
     }
-  });
-});
-
-describe("calculateRemainingDayTargets", () => {
-  it("returns correct daily targets for remaining days", () => {
-    const result = calculateRemainingDayTargets(
-      14000, // weekly calorie target (2000/day)
-      1050,  // weekly protein target (150/day)
-      { calories: 6000, protein: 450 }, // consumed Mon-Wed
-      4, // Thu-Sun remaining
-    );
-    expect(result.dailyCalories).toBe(2000); // (14000-6000)/4 = 2000
-    expect(result.dailyProtein).toBe(150);   // (1050-450)/4 = 150
-    expect(result.isAdjusted).toBe(false);   // same as normal
-  });
-
-  it("adjusts targets when under-consumed", () => {
-    const result = calculateRemainingDayTargets(
-      14000,
-      1050,
-      { calories: 2000, protein: 150 }, // only consumed 2000 in 3 days
-      4,
-    );
-    // (14000-2000)/4 = 3000 per day — adjusted up
-    expect(result.dailyCalories).toBe(3000);
-    expect(result.isAdjusted).toBe(true);
-  });
-
-  it("enforces minimum calorie floor of 1200", () => {
-    const result = calculateRemainingDayTargets(
-      14000,
-      1050,
-      { calories: 13000, protein: 900 }, // already consumed most
-      1,
-    );
-    expect(result.dailyCalories).toBeGreaterThanOrEqual(1200);
-  });
-
-  it("enforces minimum protein floor of 50g", () => {
-    const result = calculateRemainingDayTargets(
-      14000,
-      1050,
-      { calories: 10000, protein: 1000 }, // almost all protein consumed
-      1,
-    );
-    expect(result.dailyProtein).toBeGreaterThanOrEqual(50);
-  });
-
-  it("returns zero targets when no days remaining", () => {
-    const result = calculateRemainingDayTargets(14000, 1050, { calories: 14000, protein: 1050 }, 0);
-    expect(result.dailyCalories).toBe(0);
-    expect(result.dailyProtein).toBe(0);
-    expect(result.isAdjusted).toBe(false);
   });
 });
 

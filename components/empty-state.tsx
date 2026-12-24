@@ -117,9 +117,8 @@ export const EMPTY_STATES = {
   },
   mealLog: {
     icon: "restaurant-menu" as const,
-    title: "No Meals Logged Today",
-    description: "Log your first meal to track calories and macros. Use the camera for instant AI calorie estimation.",
-    ctaLabel: "Log a Meal",
+    title: "Nothing logged today",
+    description: "Add a meal by hand, from a photo or from a label.",
     iconColor: UI.emerald,
   },
   socialFeed: {

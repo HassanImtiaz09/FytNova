@@ -21,17 +21,8 @@ const XP_HISTORY_KEY = "@peakpulse_xp_history";
 
 // ── Types ────────────────────────────────────────────────────────────────
 
-export type XPAction =
-  | "meal_logged"
-  | "workout_completed"
-  | "progress_photo"
-  | "body_scan"
-  | "daily_checkin"
-  | "streak_day"
-  | "streak_milestone"
-  | "first_meal_of_day"
-  | "all_macros_hit"
-  | "weekly_goal_met";
+/** What earns points. Food, weight and body photos never do. */
+export type XPAction = "workout_completed" | "daily_checkin" | "streak_day" | "streak_milestone";
 
 export interface XPHistoryEntry {
   action: XPAction;
@@ -70,16 +61,10 @@ export interface StreakBadge {
 // ── XP Rewards ───────────────────────────────────────────────────────────
 
 export const XP_REWARDS: Record<XPAction, { xp: number; label: string }> = {
-  meal_logged:        { xp: 10,  label: "Meal Logged" },
   workout_completed:  { xp: 50,  label: "Workout Completed" },
-  progress_photo:     { xp: 25,  label: "Progress Photo" },
-  body_scan:          { xp: 30,  label: "Body Scan" },
   daily_checkin:       { xp: 20,  label: "Daily Check-In" },
   streak_day:         { xp: 5,   label: "Daily Streak Bonus" },
   streak_milestone:   { xp: 100, label: "Streak Milestone" },
-  first_meal_of_day:  { xp: 15,  label: "First Meal of the Day" },
-  all_macros_hit:     { xp: 25,  label: "All Macros Hit" },
-  weekly_goal_met:    { xp: 75,  label: "Weekly Goal Met" },
 };
 
 // ── Level Thresholds ─────────────────────────────────────────────────────

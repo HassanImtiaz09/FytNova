@@ -3,7 +3,7 @@
  *
  * Collects data from all app sources to build a comprehensive weekly summary:
  *   - Workout volume, frequency, and duration (from workout-analytics)
- *   - Calorie and macro intake (from calorie-context / getHistoricalMeals)
+ *   - Calorie and macro intake (from the food diary)
  *   - Body measurements / weight (from daily check-ins)
  *   - Body scan changes (from body_scan_history)
  *   - Streak and XP stats (from streak-tracking and xp-engine)
@@ -382,7 +382,7 @@ export function generateHighlights(report: Omit<WeeklyProgressReport, "highlight
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadWorkoutLogs } from "./workout-analytics";
-import { getHistoricalMeals } from "./calorie-context";
+import { getHistoricalMeals } from "./nutrition/diary";
 import { getStreakData } from "./streak-tracking";
 import { loadXPData, loadXPHistory, getLevelTitle } from "./xp-engine";
 
@@ -402,7 +402,7 @@ export async function buildWeeklyReport(date: Date = new Date()): Promise<Weekly
 
   // 2. Nutrition data (14 days to cover this + previous week)
   const mealHistory = await getHistoricalMeals(14);
-  const calorieGoalRaw = await AsyncStorage.getItem("@calorie_goal");
+  const calorieGoalRaw = await AsyncStorage.getItem("@peakpulse_calorie_goal");
   const calorieGoal = calorieGoalRaw ? parseInt(calorieGoalRaw) || null : null;
   const { current: nutritionStats } = aggregateNutritionStats(mealHistory, weekStart, calorieGoal);
 

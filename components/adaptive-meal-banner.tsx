@@ -1,10 +1,4 @@
-/**
- * AdaptiveMealBanner — Contextual banner shown on the Meals tab when the
- * adaptive analysis detects under-eating, over-eating, missed meals, or
- * low protein. Also shows positive reinforcement when the user is on track.
- *
- * Design follows the same amber/teal pattern as MissedWorkoutBanner.
- */
+/** One gentle observation about the last week of logged meals, with ideas behind it. */
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -37,10 +31,10 @@ import { UI } from "@/constants/ui-colors";
 // ── Design Tokens (Meals tab palette) ────────────────────────────────────
 
 const MBG = UI.bg;
-const MSURFACE = "#111827";
+const MSURFACE = UI.canvas;
 const MSURFACE2 = UI.inactive;
 const MFG = UI.fg;
-const MMUTED = "#64748B";
+const MMUTED = UI.textSecondary;
 const MINT = UI.teal;
 const AMBER = UI.gold;
 const RED = UI.red;
@@ -54,14 +48,14 @@ const SEVERITY_COLORS: Record<string, { bg: string; border: string; icon: string
     iconColor: AMBER,
   },
   info: {
-    bg: "rgba(59,130,246,0.08)",
-    border: "rgba(59,130,246,0.20)",
+    bg: "rgba(124,176,255,0.08)",
+    border: "rgba(124,176,255,0.20)",
     icon: "info-outline",
-    iconColor: "#3B82F6",
+    iconColor: UI.sky,
   },
   success: {
-    bg: "rgba(34,197,94,0.08)",
-    border: "rgba(34,197,94,0.20)",
+    bg: "rgba(85,214,176,0.08)",
+    border: "rgba(85,214,176,0.20)",
     icon: "check-circle-outline",
     iconColor: GREEN,
   },
@@ -73,10 +67,6 @@ interface AdaptiveMealBannerProps {
   calorieGoal: number;
   proteinTarget: number;
   dietaryPref?: string;
-  /** Callback to regenerate the meal plan with adjusted calorie targets */
-  onRegeneratePlan?: (adjustedCalories: number) => void;
-  /** Whether a regeneration is currently in progress */
-  isRegenerating?: boolean;
   /** The user's current weekly meal plan for smart suggestions */
   mealPlanDays?: Array<{ day: string; meals: any[] }>;
   /** Names of meals already logged today */
@@ -91,8 +81,6 @@ export function AdaptiveMealBanner({
   calorieGoal,
   proteinTarget,
   dietaryPref,
-  onRegeneratePlan,
-  isRegenerating,
   mealPlanDays,
   todayLoggedMealNames,
   onAddMealToday,
@@ -222,36 +210,6 @@ export function AdaptiveMealBanner({
           )}
         </View>
 
-        {/* Adjust My Plan button — shown for under/over eating */}
-        {onRegeneratePlan && analysis && (
-          topInsight.type === "under_eating" || topInsight.type === "over_eating"
-        ) && (
-          <TouchableOpacity
-            onPress={() => {
-              if (Platform.OS !== "web")
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              // Suggest adjusted calories based on actual average
-              const adjusted = Math.round(
-                (analysis.averageDailyCalories + calorieGoal) / 2
-              );
-              onRegeneratePlan(adjusted);
-            }}
-            style={[
-              styles.regenerateButton,
-              isRegenerating && { opacity: 0.5 },
-            ]}
-            disabled={isRegenerating}
-          >
-            <MaterialIcons
-              name={isRegenerating ? "hourglass-top" : "auto-fix-high"}
-              size={16}
-              color="#000"
-            />
-            <Text style={styles.regenerateText}>
-              {isRegenerating ? "Adjusting Plan..." : "Adjust My Plan"}
-            </Text>
-          </TouchableOpacity>
-        )}
       </View>
 
       {/* Detail Modal */}
@@ -313,7 +271,7 @@ export function AdaptiveMealBanner({
                 <View style={styles.suggestionsSection}>
                   <Text style={styles.sectionTitle}>Quick Meal Ideas</Text>
                   <Text style={styles.sectionSubtitle}>
-                    Easy options to help close the calorie gap
+                    Easy options when time is short
                   </Text>
                   {suggestions.map((s, i) => (
                     <View key={i} style={styles.suggestionCard}>
@@ -340,7 +298,7 @@ export function AdaptiveMealBanner({
                 <View style={styles.suggestionsSection}>
                   <Text style={styles.sectionTitle}>From Your Meal Plan</Text>
                   <Text style={styles.sectionSubtitle}>
-                    These meals from your plan would close today's calorie gap
+                    Meals from your plan you haven't had today
                   </Text>
                   {smartSuggestions.map((s, i) => (
                     <View key={`smart-${i}`} style={styles.smartSuggestionCard}>
@@ -395,7 +353,7 @@ export function AdaptiveMealBanner({
                       <Text style={styles.statValue}>
                         {Math.round(analysis.loggingConsistency * 100)}%
                       </Text>
-                      <Text style={styles.statLabel}>Logging rate</Text>
+                      <Text style={styles.statLabel}>Days logged</Text>
                     </View>
                   </View>
                 </View>
@@ -624,33 +582,16 @@ const styles = StyleSheet.create({
     color: MMUTED,
     fontSize: 10,
   },
-  // Regenerate button
-  regenerateButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: AMBER,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    marginTop: 2,
-  },
-  regenerateText: {
-    color: "#000",
-    fontFamily: "DMSans_700Bold",
-    fontSize: 13,
-  },
   smartSuggestionCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "rgba(20,184,166,0.06)",
+    backgroundColor: "rgba(85,214,176,0.06)",
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "rgba(20,184,166,0.15)",
+    borderColor: "rgba(85,214,176,0.15)",
   },
   addTodayButton: {
     flexDirection: "row",
@@ -659,7 +600,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: "rgba(20,184,166,0.12)",
+    backgroundColor: "rgba(85,214,176,0.12)",
   },
   addTodayText: {
     color: UI.teal,

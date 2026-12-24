@@ -33,7 +33,8 @@ interface DayMeals {
 
 interface MealLogExportData {
   days: DayMeals[];
-  calorieGoal: number;
+  /** Left out when the person has no target. */
+  calorieGoal?: number;
   macroTargets?: { protein: number; carbs: number; fat: number };
   userName?: string;
 }
@@ -92,7 +93,7 @@ function buildMealPdfHtml(data: MealLogExportData): string {
       `;
     }
 
-    const calPct = pct(day.totalCalories, data.calorieGoal);
+    const calPct = data.calorieGoal ? pct(day.totalCalories, data.calorieGoal) : 0;
     const protPct = data.macroTargets ? pct(day.totalProtein, data.macroTargets.protein) : 0;
     const carbPct = data.macroTargets ? pct(day.totalCarbs, data.macroTargets.carbs) : 0;
     const fatPct = data.macroTargets ? pct(day.totalFat, data.macroTargets.fat) : 0;
@@ -125,8 +126,8 @@ function buildMealPdfHtml(data: MealLogExportData): string {
         <!-- Daily progress bars -->
         <div class="progress-row">
           <div class="progress-item">
-            <div class="progress-label">Calories <span class="progress-val">${day.totalCalories}/${data.calorieGoal}</span></div>
-            <div class="progress-bar"><div class="progress-fill cal-fill" style="width:${calPct}%"></div></div>
+            <div class="progress-label">Calories <span class="progress-val">${day.totalCalories}${data.calorieGoal ? `/${data.calorieGoal}` : " kcal"}</span></div>
+            ${data.calorieGoal ? `<div class="progress-bar"><div class="progress-fill cal-fill" style="width:${calPct}%"></div></div>` : ""}
           </div>
           ${data.macroTargets ? `
           <div class="progress-item">

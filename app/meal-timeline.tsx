@@ -6,6 +6,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Svg, { Rect, Line, Text as SvgText, Path } from "react-native-svg";
 import { ScreenContainer } from "@/components/screen-container";
 import { getHistoricalMeals, type MealEntry } from "@/lib/calorie-context";
+import { localDateOf } from "@/lib/local-date";
 
 import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
@@ -108,10 +109,10 @@ export default function MealTimelineScreen() {
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr + "T12:00:00");
     const today = new Date();
-    const todayStr = today.toISOString().split("T")[0];
+    const todayStr = localDateOf(today);
     const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
     if (dateStr === todayStr) return "Today";
-    if (dateStr === yesterday.toISOString().split("T")[0]) return "Yesterday";
+    if (dateStr === localDateOf(yesterday)) return "Yesterday";
     return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   };
 

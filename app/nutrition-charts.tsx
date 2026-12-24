@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Svg, { Rect, Circle, Text as SvgText, Line, G, Path } from "react-native-svg";
 import { getHistoricalMeals, type MealEntry } from "@/lib/calorie-context";
+import { localDateOf } from "@/lib/local-date";
 import { useCalories } from "@/lib/calorie-context";
 
 import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
@@ -50,7 +51,7 @@ function formatShortLabel(dateStr: string): string {
 export default function NutritionChartsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { calorieGoal } = useCalories();
+  const { calorieGoal, hasTarget } = useCalories();
 
   const [viewMode, setViewMode] = useState<ViewMode>("daily");
   const [loading, setLoading] = useState(true);
@@ -67,7 +68,7 @@ export default function NutritionChartsScreen() {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);
-        const key = d.toISOString().split("T")[0];
+        const key = localDateOf(d);
         const meals = history7[key] || [];
         daily.push({
           date: key,
@@ -94,7 +95,7 @@ export default function NutritionChartsScreen() {
         for (let i = 0; i < 7; i++) {
           const d = new Date(weekStart);
           d.setDate(d.getDate() + i);
-          const key = d.toISOString().split("T")[0];
+          const key = localDateOf(d);
           const meals = history28[key] || [];
           cal += meals.reduce((s: number, m: MealEntry) => s + (m.calories || 0), 0);
           prot += meals.reduce((s: number, m: MealEntry) => s + (m.protein || 0), 0);
@@ -102,10 +103,10 @@ export default function NutritionChartsScreen() {
           f += meals.reduce((s: number, m: MealEntry) => s + (m.fat || 0), 0);
           count += meals.length;
         }
-        const startLabel = formatDateLabel(weekStart.toISOString().split("T")[0]);
-        const endLabel = formatDateLabel(weekEnd.toISOString().split("T")[0]);
+        const startLabel = formatDateLabel(localDateOf(weekStart));
+        const endLabel = formatDateLabel(localDateOf(weekEnd));
         weekly.push({
-          date: weekStart.toISOString().split("T")[0],
+          date: localDateOf(weekStart),
           label: `${startLabel} – ${endLabel}`,
           shortLabel: `W${4 - w}`,
           calories: Math.round(cal / 7),
@@ -125,7 +126,7 @@ export default function NutritionChartsScreen() {
   }, [loadData]);
 
   const data = viewMode === "daily" ? dailyData : weeklyData;
-  const maxCal = Math.max(...data.map(d => d.calories), calorieGoal, 1);
+  const maxCal = Math.max(...data.map(d => d.calories), hasTarget ? calorieGoal : 1, 1);
 
   // Today's macro breakdown (from daily data, last item)
   const todayData = dailyData[dailyData.length - 1];
@@ -167,13 +168,11 @@ export default function NutritionChartsScreen() {
               <Text style={styles.chartTitle}>
                 {viewMode === "daily" ? "Daily Calories" : "Avg Daily Calories (per week)"}
               </Text>
-              <Text style={styles.chartSubtitle}>
-                Goal: {calorieGoal} kcal/day
-              </Text>
+              {hasTarget && <Text style={styles.chartSubtitle}>Your target: {calorieGoal} kcal a day</Text>}
               <View style={{ marginTop: 12 }}>
                 <Svg width="100%" height={200} viewBox={`0 0 ${data.length * 52 + 20} 200`}>
                   {/* Goal line */}
-                  <Line
+                  {hasTarget && <Line
                     x1={0}
                     y1={180 - (calorieGoal / maxCal) * 160}
                     x2={data.length * 52 + 20}
@@ -182,11 +181,10 @@ export default function NutritionChartsScreen() {
                     strokeWidth={1}
                     strokeDasharray="4,4"
                     opacity={0.5}
-                  />
+                  />}
                   {data.map((d, i) => {
                     const barH = Math.max(2, (d.calories / maxCal) * 160);
                     const x = i * 52 + 16;
-                    const overGoal = d.calories > calorieGoal;
                     return (
                       <G key={d.date}>
                         {/* Bar */}
@@ -196,7 +194,7 @@ export default function NutritionChartsScreen() {
                           width={32}
                           height={barH}
                           rx={6}
-                          fill={overGoal ? UI.red : UI.gold}
+                          fill={UI.gold}
                           opacity={0.85}
                         />
                         {/* Calorie value */}
@@ -235,7 +233,7 @@ export default function NutritionChartsScreen() {
               </Text>
               <View style={styles.macroLegend}>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: "#3B82F6" }]} />
+                  <View style={[styles.legendDot, { backgroundColor: UI.sky }]} />
                   <Text style={styles.legendText}>Protein</Text>
                 </View>
                 <View style={styles.legendItem}>
@@ -263,7 +261,7 @@ export default function NutritionChartsScreen() {
                       <View style={{ flex: 1, flexDirection: "row", height: 16, borderRadius: 8, overflow: "hidden", backgroundColor: UI.goldAlpha6 }}>
                         {totalG > 0 && (
                           <>
-                            <View style={{ width: `${protPct * barW / 100}%`, backgroundColor: "#3B82F6", borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }} />
+                            <View style={{ width: `${protPct * barW / 100}%`, backgroundColor: UI.sky, borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }} />
                             <View style={{ width: `${carbPct * barW / 100}%`, backgroundColor: UI.gold3 }} />
                             <View style={{ width: `${fatPct * barW / 100}%`, backgroundColor: UI.gold2, borderTopRightRadius: 8, borderBottomRightRadius: 8 }} />
                           </>
@@ -304,7 +302,7 @@ export default function NutritionChartsScreen() {
 
                         let start = 0;
                         const slices = [
-                          { angle: protAngle, color: "#3B82F6" },
+                          { angle: protAngle, color: UI.sky },
                           { angle: carbAngle, color: UI.gold3 },
                           { angle: fatAngle, color: UI.gold2 },
                         ];
@@ -345,7 +343,7 @@ export default function NutritionChartsScreen() {
                 {/* Macro stats row */}
                 <View style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 12 }}>
                   {[
-                    { label: "Protein", value: todayData.protein, color: "#3B82F6", pct: totalMacroG > 0 ? Math.round((todayData.protein / totalMacroG) * 100) : 0 },
+                    { label: "Protein", value: todayData.protein, color: UI.sky, pct: totalMacroG > 0 ? Math.round((todayData.protein / totalMacroG) * 100) : 0 },
                     { label: "Carbs", value: todayData.carbs, color: UI.gold3, pct: totalMacroG > 0 ? Math.round((todayData.carbs / totalMacroG) * 100) : 0 },
                     { label: "Fat", value: todayData.fat, color: UI.gold2, pct: totalMacroG > 0 ? Math.round((todayData.fat / totalMacroG) * 100) : 0 },
                   ].map(m => (
@@ -392,7 +390,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: UI.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" },
-  headerTitle: { color: UI.fg, fontSize: 18, fontFamily: "BebasNeue_400Regular" },
+  headerTitle: { color: UI.fg, fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold_Italic" },
   toggleRow: { flexDirection: "row", gap: 8, marginBottom: 16, marginTop: 8 },
   toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: "center", backgroundColor: UI.goldAlpha6, borderWidth: 1, borderColor: UI.dim },
   toggleBtnActive: { backgroundColor: UI.gold, borderColor: UI.gold },

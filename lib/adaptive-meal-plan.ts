@@ -1,18 +1,13 @@
 /**
- * Adaptive Meal Plan Adjustment
+ * Notices patterns in the last week of logged meals and offers ideas.
  *
- * Analyses recent meal logging patterns (from CalorieContext / getHistoricalMeals)
- * and detects:
- *   1. Consistent under-eating (3+ days below 80% of calorie target)
- *   2. Consistent over-eating (3+ days above 120% of calorie target)
- *   3. Missed meals (days with 0 logged meals when a meal plan exists)
- *   4. Skewed macros (protein consistently below 70% of target)
- *
- * Produces actionable insights and suggested adjustments that the UI
- * can present as a contextual banner on the Meals tab.
+ * It never changes a calorie target, never suggests eating less to make up for
+ * a bigger day, and says nothing about days without logs. Logged food is only
+ * ever an estimate, and not logging is fine.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { MealEntry } from "@/lib/calorie-context";
+import { localDateOf } from "@/lib/local-date";
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -23,10 +18,8 @@ export interface MealInsight {
   type:
     | "under_eating"
     | "over_eating"
-    | "missed_meals"
     | "low_protein"
-    | "on_track"
-    | "great_streak";
+    | "on_track";
   severity: InsightSeverity;
   title: string;
   message: string;
@@ -49,14 +42,6 @@ export interface AdaptiveAnalysis {
   insights: MealInsight[];
   /** Per-day summaries for the analysis window */
   daySummaries: DaySummary[];
-  /** Suggested calorie adjustment (positive = eat more, negative = eat less) */
-  suggestedCalorieAdjustment: number;
-  /** Suggested macro adjustments */
-  suggestedMacroAdjustment: {
-    protein: number; // grams delta
-    carbs: number;
-    fat: number;
-  };
   /** Average daily intake over the window */
   averageDailyCalories: number;
   /** Average daily protein over the window */
@@ -122,8 +107,6 @@ export function analyseMealPatterns(
     return {
       insights: [],
       daySummaries,
-      suggestedCalorieAdjustment: 0,
-      suggestedMacroAdjustment: { protein: 0, carbs: 0, fat: 0 },
       averageDailyCalories: 0,
       averageDailyProtein: 0,
       loggingConsistency: 0,
@@ -131,15 +114,13 @@ export function analyseMealPatterns(
   }
 
   // Only consider days that are not today (today is still in progress)
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDateOf(new Date());
   const pastDays = daySummaries.filter((d) => d.date < today);
 
   if (pastDays.length === 0) {
     return {
       insights: [],
       daySummaries,
-      suggestedCalorieAdjustment: 0,
-      suggestedMacroAdjustment: { protein: 0, carbs: 0, fat: 0 },
       averageDailyCalories: 0,
       averageDailyProtein: 0,
       loggingConsistency: 0,
@@ -159,16 +140,13 @@ export function analyseMealPatterns(
     (d) => d.totalCalories < calorieGoal * UNDER_EATING_THRESHOLD,
   );
   if (underEatingDays.length >= MIN_TRIGGER_DAYS) {
-    const deficit = calorieGoal - avgCalories;
     insights.push({
       id: "under_eating",
       type: "under_eating",
-      severity: "warning",
-      title: "You're under-eating",
-      message: `You've been below 80% of your ${calorieGoal} kcal target for ${underEatingDays.length} of the last ${pastDays.length} days (averaging ${avgCalories} kcal).`,
-      suggestion: underEatingDays.length >= 5
-        ? "Consider simpler, calorie-dense meals like smoothies, nut butter toast, or meal prep batches to hit your targets more easily."
-        : "Try adding a high-protein snack between meals — a handful of nuts, Greek yogurt, or a protein shake can close the gap.",
+      severity: "info",
+      title: "Lighter days than planned",
+      message: `On ${underEatingDays.length} of the last ${daysWithMeals.length} logged days, the meals logged came to less than your plan.`,
+      suggestion: "Not everything gets logged, and that's fine. If you're often short on time, these quick ideas may help.",
       triggerDays: underEatingDays.length,
     });
   }
@@ -178,33 +156,18 @@ export function analyseMealPatterns(
     (d) => d.totalCalories > calorieGoal * OVER_EATING_THRESHOLD,
   );
   if (overEatingDays.length >= MIN_TRIGGER_DAYS) {
-    const surplus = avgCalories - calorieGoal;
     insights.push({
       id: "over_eating",
       type: "over_eating",
-      severity: "warning",
-      title: "Calorie surplus detected",
-      message: `You've exceeded 120% of your ${calorieGoal} kcal target for ${overEatingDays.length} of the last ${pastDays.length} days (averaging ${avgCalories} kcal).`,
-      suggestion: "Try swapping one high-calorie meal for a lighter alternative, or reduce portion sizes slightly. Your meal plan can be adjusted to better match your actual appetite.",
+      severity: "info",
+      title: "Bigger days than planned",
+      message: `On ${overEatingDays.length} of the last ${daysWithMeals.length} logged days, the meals logged came to more than your plan.`,
+      suggestion: "Nothing to make up for. Your target is an estimate, and you can change it in Settings if it doesn't fit.",
       triggerDays: overEatingDays.length,
     });
   }
 
-  // 3. Missed meals detection
-  const missedDays = pastDays.filter((d) => d.mealCount === 0);
-  if (missedDays.length >= MIN_TRIGGER_DAYS) {
-    insights.push({
-      id: "missed_meals",
-      type: "missed_meals",
-      severity: "warning",
-      title: "Meals not logged",
-      message: `No meals were logged on ${missedDays.length} of the last ${pastDays.length} days. Consistent tracking helps the AI personalize your plan.`,
-      suggestion: "Even a quick photo log counts! Try the camera estimator for fast logging, or use favourite meals for one-tap re-logging.",
-      triggerDays: missedDays.length,
-    });
-  }
-
-  // 4. Low protein detection
+  // 3. Low protein detection
   if (proteinTarget > 0) {
     const lowProteinDays = daysWithMeals.filter(
       (d) => d.totalProtein < proteinTarget * LOW_PROTEIN_THRESHOLD,
@@ -214,40 +177,29 @@ export function analyseMealPatterns(
         id: "low_protein",
         type: "low_protein",
         severity: "info",
-        title: "Protein intake is low",
-        message: `Your protein has been below 70% of your ${proteinTarget}g target on ${lowProteinDays.length} days (averaging ${avgProtein}g).`,
-        suggestion: "Add a protein source to each meal — eggs at breakfast, chicken or tofu at lunch, and Greek yogurt as a snack can make a big difference.",
+        title: "Less protein than planned",
+        message: `On ${lowProteinDays.length} of the last ${daysWithMeals.length} logged days, protein came to less than your plan.`,
+        suggestion: "If you want more, try adding eggs, beans, tofu, fish, chicken or yogurt to a meal you already have.",
         triggerDays: lowProteinDays.length,
       });
     }
   }
 
-  // 5. On-track / great streak (positive reinforcement)
-  if (insights.length === 0 && daysWithMeals.length >= 3) {
+  // 4. Close to plan
+  if (insights.length === 0) {
     const onTrackDays = daysWithMeals.filter(
       (d) =>
         d.totalCalories >= calorieGoal * UNDER_EATING_THRESHOLD &&
         d.totalCalories <= calorieGoal * OVER_EATING_THRESHOLD,
     );
-
-    if (onTrackDays.length >= 5) {
-      insights.push({
-        id: "great_streak",
-        type: "great_streak",
-        severity: "success",
-        title: "Amazing consistency!",
-        message: `You've hit your calorie target ${onTrackDays.length} out of ${daysWithMeals.length} days. Keep it up!`,
-        suggestion: "Your nutrition is dialled in. Consider focusing on meal variety to keep things interesting.",
-        triggerDays: onTrackDays.length,
-      });
-    } else if (onTrackDays.length >= 3) {
+    if (onTrackDays.length >= MIN_TRIGGER_DAYS) {
       insights.push({
         id: "on_track",
         type: "on_track",
         severity: "success",
-        title: "You're on track",
-        message: `${onTrackDays.length} of your last ${daysWithMeals.length} logged days were within your calorie target range.`,
-        suggestion: "Solid progress! Keep logging consistently to help the AI fine-tune your plan.",
+        title: "Close to your plan",
+        message: `${onTrackDays.length} of the last ${daysWithMeals.length} logged days were near your target.`,
+        suggestion: "Your plan seems to fit. No changes needed.",
         triggerDays: onTrackDays.length,
       });
     }
@@ -256,28 +208,9 @@ export function analyseMealPatterns(
   // Sort by severity
   insights.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 
-  // Calculate suggested adjustments
-  let suggestedCalorieAdjustment = 0;
-  if (underEatingDays.length >= MIN_TRIGGER_DAYS) {
-    // Suggest reducing the goal slightly to be more achievable
-    suggestedCalorieAdjustment = -Math.round((calorieGoal - avgCalories) * 0.5);
-  } else if (overEatingDays.length >= MIN_TRIGGER_DAYS) {
-    // Suggest increasing the goal slightly to match reality
-    suggestedCalorieAdjustment = Math.round((avgCalories - calorieGoal) * 0.5);
-  }
-
-  // Macro adjustments
-  const proteinDelta = proteinTarget > 0 ? Math.round(avgProtein - proteinTarget) : 0;
-
   return {
     insights,
     daySummaries,
-    suggestedCalorieAdjustment,
-    suggestedMacroAdjustment: {
-      protein: proteinDelta,
-      carbs: 0,
-      fat: 0,
-    },
     averageDailyCalories: avgCalories,
     averageDailyProtein: avgProtein,
     loggingConsistency,
@@ -294,10 +227,7 @@ export interface SimpleMealSuggestion {
   icon: string;
 }
 
-/**
- * Returns quick, simple meal suggestions for users who are consistently
- * under-eating. These are calorie-dense, low-effort options.
- */
+/** Quick things to eat for someone who is short on time. */
 export function getSimpleMealSuggestions(
   calorieGap: number,
   dietaryPref?: string,
@@ -336,34 +266,6 @@ export function getSimpleMealSuggestions(
   });
 
   return suggestions.slice(0, 4);
-}
-
-// ── Remaining day adjustment ─────────────────────────────────────────────
-
-/**
- * Calculate adjusted calorie/macro targets for the remaining days of the week
- * based on what has already been consumed.
- */
-export function calculateRemainingDayTargets(
-  weeklyCalorieTarget: number,
-  weeklyProteinTarget: number,
-  consumedSoFar: { calories: number; protein: number },
-  daysRemaining: number,
-): { dailyCalories: number; dailyProtein: number; isAdjusted: boolean } {
-  if (daysRemaining <= 0) {
-    return { dailyCalories: 0, dailyProtein: 0, isAdjusted: false };
-  }
-
-  const remainingCalories = weeklyCalorieTarget - consumedSoFar.calories;
-  const remainingProtein = weeklyProteinTarget - consumedSoFar.protein;
-
-  const dailyCalories = Math.round(Math.max(remainingCalories / daysRemaining, 1200));
-  const dailyProtein = Math.round(Math.max(remainingProtein / daysRemaining, 50));
-
-  const normalDailyCalories = Math.round(weeklyCalorieTarget / 7);
-  const isAdjusted = Math.abs(dailyCalories - normalDailyCalories) > 100;
-
-  return { dailyCalories, dailyProtein, isAdjusted };
 }
 
 // ── Dismiss persistence ──────────────────────────────────────────────────

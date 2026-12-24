@@ -1,19 +1,7 @@
 /**
- * Barcode Scanner Screen — FIXED
- *
- * Changes from original:
- * 1. When a barcode is NOT found in the Open Food Facts database, a manual
- *    entry form now appears directly in the result card. Previously the
- *    "Product not found" card only showed a text message — the user had no
- *    way to log the product without leaving the scanner entirely.
- *    The form is pre-populated with the barcode so it can be saved for future
- *    look-up, and supports entering: name, calories, protein, carbs, fat.
- * 2. Added `manualEntry` state (partial NutritionResult) and a
- *    `ManualEntryForm` sub-component that calls `handleAddToLog` via the
- *    shared result object.
- * 3. No other logic, styling, or functionality changed.
+ * Scans a food barcode, looks it up and logs it. Food that is not found can be
+ * typed in here instead.
  */
-
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -34,11 +22,16 @@ import {
   useCameraPermissions,
   type BarcodeScanningResult,
 } from "expo-camera";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { FlatList } from "react-native";
+import { Button, Header, Notice, Screen } from "@/components/ds";
+import { useCalories } from "@/lib/calorie-context";
+import { mealWindow } from "@/lib/nutrition/meal-window";
 import { usePantry, type PantryCategory } from "@/lib/pantry-context";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/hooks/use-auth";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 
@@ -237,7 +230,7 @@ function ManualEntryForm({ barcode, onSubmit }: ManualEntryFormProps) {
             value={name}
             onChangeText={setName}
             placeholder="e.g. Protein Bar"
-            placeholderTextColor="rgba(180,83,9,0.5)"
+            placeholderTextColor="rgba(169,184,206,0.5)"
             returnKeyType="next"
           />
         </View>
@@ -250,7 +243,7 @@ function ManualEntryForm({ barcode, onSubmit }: ManualEntryFormProps) {
               value={calories}
               onChangeText={setCalories}
               placeholder="200"
-              placeholderTextColor="rgba(180,83,9,0.5)"
+              placeholderTextColor="rgba(169,184,206,0.5)"
               keyboardType="numeric"
               returnKeyType="next"
             />
@@ -277,7 +270,7 @@ function ManualEntryForm({ barcode, onSubmit }: ManualEntryFormProps) {
               value={carbs}
               onChangeText={setCarbs}
               placeholder="25"
-              placeholderTextColor="rgba(180,83,9,0.5)"
+              placeholderTextColor="rgba(169,184,206,0.5)"
               keyboardType="numeric"
               returnKeyType="next"
             />
@@ -289,7 +282,7 @@ function ManualEntryForm({ barcode, onSubmit }: ManualEntryFormProps) {
               value={fat}
               onChangeText={setFat}
               placeholder="8"
-              placeholderTextColor="rgba(180,83,9,0.5)"
+              placeholderTextColor="rgba(169,184,206,0.5)"
               keyboardType="numeric"
               returnKeyType="done"
             />
@@ -327,12 +320,12 @@ function ManualEntryForm({ barcode, onSubmit }: ManualEntryFormProps) {
 
 const manualStyles = StyleSheet.create({
   container: {
-    backgroundColor: "rgba(220,38,38,0.06)",
+    backgroundColor: "rgba(255,141,152,0.06)",
     borderRadius: 14,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "rgba(220,38,38,0.15)",
+    borderColor: "rgba(255,141,152,0.15)",
     gap: 10,
   },
   title: {
@@ -390,6 +383,12 @@ const manualStyles = StyleSheet.create({
 // ── Main Screen ───────────────────────────────────────────────────────────────
 export default function BarcodeScannerScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ mealType?: string }>();
+  const { addMeal } = useCalories();
+  const { isAuthenticated } = useAuth();
+  const backUpMeal = trpc.mealLog.log.useMutation();
+  /** The food just added to the diary. */
+  const [logged, setLogged] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -425,61 +424,35 @@ export default function BarcodeScannerScreen() {
     [scanned, loading]
   );
 
-  const handleAddToLog = async (overrideResult?: NutritionResult) => {
-    const r = overrideResult ?? result;
-    if (!r) return;
-    await AsyncStorage.setItem(
-      "@barcode_scan_result",
-      JSON.stringify({
-        name: r.brand ? `${r.name} (${r.brand})` : r.name,
-        calories: r.calories,
-        protein: r.protein,
-        carbs: r.carbs,
-        fat: r.fat,
-        servingSize: r.servingSize,
-        barcode: r.barcode,
-        imageUrl: r.imageUrl,
-        timestamp: Date.now(),
-      })
-    );
-    if (Platform.OS !== "web") {
-      try {
-        const Haptics = await import("expo-haptics");
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } catch {}
+  const logFood = async (food: Pick<NutritionResult, "name" | "brand" | "calories" | "protein" | "carbs" | "fat">) => {
+    const meal = {
+      name: food.brand ? `${food.name} (${food.brand})` : food.name,
+      mealType: params.mealType ?? mealWindow(new Date()) ?? "snack",
+      calories: food.calories || 0,
+      protein: food.protein || 0,
+      carbs: food.carbs || 0,
+      fat: food.fat || 0,
+    };
+    try {
+      await addMeal(meal);
+    } catch {
+      Alert.alert("Not saved", "Your phone could not save this. Please try again.");
+      return;
     }
-    router.back();
+    if (isAuthenticated) backUpMeal.mutate(meal);
+    setLogged(meal.name);
+    if (Platform.OS !== "web") {
+      const Haptics = await import("expo-haptics");
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
   };
 
   const handleScanAgain = () => {
+    setLogged(null);
     setScanned(false);
     setResult(null);
     setLoading(false);
     setShowHistory(false);
-  };
-
-  const handleRelogFromHistory = async (item: HistoryItem) => {
-    await AsyncStorage.setItem(
-      "@barcode_scan_result",
-      JSON.stringify({
-        name: item.brand ? `${item.name} (${item.brand})` : item.name,
-        calories: item.calories,
-        protein: item.protein,
-        carbs: item.carbs,
-        fat: item.fat,
-        servingSize: item.servingSize,
-        barcode: item.barcode,
-        imageUrl: item.imageUrl,
-        timestamp: Date.now(),
-      })
-    );
-    if (Platform.OS !== "web") {
-      try {
-        const Haptics = await import("expo-haptics");
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      } catch {}
-    }
-    router.back();
   };
 
   const handleDeleteHistoryItem = async (barcode: string) => {
@@ -505,6 +478,16 @@ export default function BarcodeScannerScreen() {
       ]
     );
   };
+
+  if (logged) {
+    return (
+      <Screen header={<Header title="Scan barcode" back />}>
+        <Notice tone="success" title="Added to today" body={logged} />
+        <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/meals"))} fullWidth />
+        <Button label="Scan another" variant="secondary" icon="qr-code-scanner" onPress={handleScanAgain} fullWidth />
+      </Screen>
+    );
+  }
 
   if (!permission) {
     return (
@@ -706,7 +689,7 @@ export default function BarcodeScannerScreen() {
                         {item.calories} kcal
                       </Text>
                       <Text
-                        style={[styles.historyMacroText, { color: "#3B82F6" }]}
+                        style={[styles.historyMacroText, { color: UI.sky }]}
                       >
                         P: {item.protein}g
                       </Text>
@@ -723,7 +706,7 @@ export default function BarcodeScannerScreen() {
                     </View>
                     <Text
                       style={{
-                        color: "rgba(146,64,14,0.5)",
+                        color: "rgba(169,184,206,0.5)",
                         fontSize: 10,
                         marginTop: 4,
                       }}
@@ -735,7 +718,7 @@ export default function BarcodeScannerScreen() {
                   <View style={{ gap: 6 }}>
                     <TouchableOpacity
                       style={styles.historyLogBtn}
-                      onPress={() => handleRelogFromHistory(item)}
+                      onPress={() => logFood(item)}
                     >
                       <MaterialIcons name="add-circle" size={16} color={SF.fg} />
                       <Text
@@ -822,7 +805,7 @@ export default function BarcodeScannerScreen() {
                     <Text
                       style={[
                         styles.nutritionValue,
-                        { color: "#3B82F6" },
+                        { color: UI.sky },
                       ]}
                     >
                       {result.protein}g
@@ -871,7 +854,7 @@ export default function BarcodeScannerScreen() {
 
                 <TouchableOpacity
                   style={styles.addBtn}
-                  onPress={() => handleAddToLog()}
+                  onPress={() => logFood(result)}
                 >
                   <MaterialIcons name="add-circle" size={20} color={SF.fg} />
                   <Text style={styles.addBtnText}>Add to Meal Log</Text>
@@ -882,7 +865,7 @@ export default function BarcodeScannerScreen() {
                   style={[
                     styles.addBtn,
                     {
-                      backgroundColor: "rgba(59,130,246,0.15)",
+                      backgroundColor: "rgba(124,176,255,0.15)",
                       marginTop: -8,
                       shadowOpacity: 0,
                     },
@@ -972,9 +955,9 @@ export default function BarcodeScannerScreen() {
                         })();
                   }}
                 >
-                  <MaterialIcons name="kitchen" size={18} color="#3B82F6" />
+                  <MaterialIcons name="kitchen" size={18} color={UI.sky} />
                   <Text
-                    style={[styles.addBtnText, { color: "#3B82F6" }]}
+                    style={[styles.addBtnText, { color: UI.sky }]}
                   >
                     Add to Pantry (with Expiry)
                   </Text>
@@ -1052,7 +1035,7 @@ export default function BarcodeScannerScreen() {
                 onSubmit={(manualResult) => {
                   // Save manual entry to history for future quick-logging
                   saveToHistory(manualResult).catch(() => {});
-                  handleAddToLog(manualResult);
+                  logFood(manualResult);
                 }}
               />
             )}
@@ -1094,7 +1077,7 @@ const styles = StyleSheet.create({
   permTitle: {
     color: SF.fg,
     fontSize: 22,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     textAlign: "center",
     marginBottom: 12,
   },
@@ -1209,7 +1192,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    backgroundColor: "rgba(10,5,0,0.85)",
+    backgroundColor: "rgba(11,20,38,0.85)",
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
@@ -1247,7 +1230,7 @@ const styles = StyleSheet.create({
   resultName: {
     color: SF.fg,
     fontSize: 20,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
     lineHeight: 26,
   },
   resultBrand: {
@@ -1296,7 +1279,7 @@ const styles = StyleSheet.create({
   nutritionValue: {
     color: SF.gold,
     fontSize: 20,
-    fontFamily: "BebasNeue_400Regular",
+    fontFamily: "BarlowCondensed_800ExtraBold_Italic",
   },
   nutritionLabel: {
     color: SF.muted,
@@ -1397,11 +1380,11 @@ const styles = StyleSheet.create({
   historyDeleteBtn: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(220,38,38,0.10)",
+    backgroundColor: "rgba(255,141,152,0.10)",
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: "rgba(220,38,38,0.20)",
+    borderColor: "rgba(255,141,152,0.20)",
   },
 });

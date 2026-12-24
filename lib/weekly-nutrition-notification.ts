@@ -10,7 +10,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getHistoricalMeals, type MealEntry } from "@/lib/calorie-context";
+import { getHistoricalMeals, type MealEntry } from "@/lib/nutrition/diary";
 
 // ── Storage Keys ────────────────────────────────────────────────────────
 const NUTRITION_NOTIF_ID_KEY = "@weekly_nutrition_notif_id";
