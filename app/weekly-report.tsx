@@ -247,6 +247,7 @@ export default function WeeklyReportScreen() {
               <MaterialIcons name="restaurant" size={18} color={EMERALD} />
               <Text style={s.sectionTitle}>Nutrition</Text>
             </View>
+            {report.nutrition.daysLogged === 0 ? <Text style={s.statSub}>No meals logged this week.</Text> : (
             <View style={s.statGrid}>
               <StatCard
                 icon="local-fire-department"
@@ -275,6 +276,7 @@ export default function WeeklyReportScreen() {
                 value={`${report.nutrition.avgFat}g`}
               />
             </View>
+            )}
             {/* Adherence bar */}
             {report.nutrition.adherencePercent !== null && (
               <View style={s.adherenceWrap}>
@@ -293,6 +295,7 @@ export default function WeeklyReportScreen() {
           </View>
 
           {/* Body Section */}
+          {report.body.currentWeightKg !== null || report.body.latestBodyFat !== null ? (
           <View style={s.section}>
             <View style={s.sectionHeader}>
               <MaterialIcons name="monitor-weight" size={18} color={ICE} />
@@ -328,6 +331,7 @@ export default function WeeklyReportScreen() {
               )}
             </View>
           </View>
+          ) : null}
 
           {/* Streak & XP Section */}
           <View style={s.section}>

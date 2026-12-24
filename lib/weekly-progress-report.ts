@@ -112,11 +112,9 @@ export function getPreviousWeekStart(weekStart: string): string {
   return d.toISOString().split("T")[0];
 }
 
-/**
- * Calculate percentage change between two values.
- */
+/** Null when there is nothing to compare with: going from nothing to something is not "up 100%". */
 export function percentChange(current: number, previous: number): number | null {
-  if (previous === 0) return current > 0 ? 100 : null;
+  if (previous === 0) return null;
   return Math.round(((current - previous) / previous) * 100);
 }
 

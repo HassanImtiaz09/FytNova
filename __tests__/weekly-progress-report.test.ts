@@ -105,12 +105,9 @@ describe("percentChange", () => {
     expect(percentChange(80, 100)).toBe(-20);
   });
 
-  it("returns null when previous is 0 and current is 0", () => {
+  it("compares with nothing when there was nothing the week before", () => {
     expect(percentChange(0, 0)).toBeNull();
-  });
-
-  it("returns 100 when previous is 0 and current is positive", () => {
-    expect(percentChange(50, 0)).toBe(100);
+    expect(percentChange(50, 0)).toBeNull();
   });
 
   it("handles equal values", () => {
