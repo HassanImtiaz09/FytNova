@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useRef } from "react";
 import { ScrollView, useWindowDimensions, View, type ScrollViewProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
@@ -48,14 +48,17 @@ export interface ScreenProps {
   children: React.ReactNode;
   /** Stays in view under the content, for the screen's main button. */
   footer?: React.ReactNode;
+  /** Scrolls down as content is added, as in a chat. */
+  followEnd?: boolean;
   refreshControl?: ScrollViewProps["refreshControl"];
 }
 
 /** Standard scrolling screen: header, title, content, and an optional fixed footer. */
-export function Screen({ header, eyebrow, title, subtitle, children, footer, refreshControl }: ScreenProps) {
+export function Screen({ header, eyebrow, title, subtitle, children, footer, followEnd, refreshControl }: ScreenProps) {
   "use no memo"; // colours come from a mutable palette, so skip compiler caching
   useThemeScheme(); // re-render with the new palette when the theme changes
   const { width } = useWindowDimensions();
+  const scroller = useRef<ScrollView>(null);
   const gutter = gutterFor(width);
   const aboveTabs = useContext(BottomTabBarHeightContext) !== undefined; // The tab bar already keeps clear of the bottom edge.
   const column = { width: "100%", maxWidth: size.readableWidth, alignSelf: "center", paddingHorizontal: gutter } as const;
@@ -63,6 +66,8 @@ export function Screen({ header, eyebrow, title, subtitle, children, footer, ref
     <SafeAreaView edges={footer && !aboveTabs ? ["top", "left", "right", "bottom"] : ["top", "left", "right"]} style={{ flex: 1, backgroundColor: UI.canvas }}>
       {header ? <View style={column}>{header}</View> : null}
       <ScrollView
+        ref={scroller}
+        onContentSizeChange={followEnd ? () => scroller.current?.scrollToEnd({ animated: true }) : undefined}
         contentContainerStyle={{ ...column, paddingTop: space.sm, paddingBottom: footer ? space.lg : space.xxxl, gap: space.lg }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

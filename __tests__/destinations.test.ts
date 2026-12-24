@@ -27,7 +27,6 @@ const NOT_LISTED: Record<string, string> = {
   "/subscription-plans": "from membership",
   "/subscription-manage": "from membership",
   "/subscription-success": "after paying",
-  "/(tabs)/ai-coach": "same place as /ai-coach",
   "/(tabs)/companion": "old address of You",
   "/transformation-reminder": "from a reminder",
   "/notification-preferences": "replaced by /reminders",

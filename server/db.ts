@@ -197,21 +197,12 @@ function currentMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-export async function incrementAiUsage(userId: number, endpoint: string): Promise<number> {
+/** One row per call: the table has no unique key to add up on. */
+export async function incrementAiUsage(userId: number, endpoint: string): Promise<void> {
   const db = await getDb();
-  if (!db) return 0;
+  if (!db) return;
   const month = currentMonth();
-  await (db as any).execute(
-    `INSERT INTO ai_usage (userId, endpoint, month, callCount) VALUES (?, ?, ?, 1)
-     ON DUPLICATE KEY UPDATE callCount = callCount + 1`,
-    [userId, endpoint, month]
-  );
-  const rows = await db
-    .select({ callCount: aiUsage.callCount })
-    .from(aiUsage)
-    .where(and(eq(aiUsage.userId, userId), eq(aiUsage.endpoint, endpoint), eq(aiUsage.month, month)))
-    .limit(1);
-  return rows[0]?.callCount ?? 1;
+  await db.insert(aiUsage).values({ userId, endpoint, month, callCount: 1 });
 }
 
 export async function getMonthlyAiCallCount(userId: number): Promise<number> {

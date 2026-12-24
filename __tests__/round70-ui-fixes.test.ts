@@ -60,7 +60,6 @@ describe("Round 70 — File Integrity", () => {
     "app/active-workout.tsx",
     "app/(tabs)/index.tsx",
     "app/(tabs)/_layout.tsx",
-    "app/(tabs)/ai-coach.tsx",
 
   ];
 

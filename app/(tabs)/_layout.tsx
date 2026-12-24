@@ -32,7 +32,6 @@ export default function TabLayout() {
       <Tabs.Screen name="companion" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="scan" options={{ href: null }} />
-      <Tabs.Screen name="ai-coach" options={{ href: null }} />
     </Tabs>
   );
 }

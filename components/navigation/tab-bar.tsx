@@ -18,7 +18,7 @@ export const TABS: { name: string; label: string; icon: keyof typeof MaterialIco
 ];
 
 /** Screens that belong to a tab without being one, so the bar still shows where you are. */
-const PARENT: Record<string, string> = { profile: "you", scan: "progress", "ai-coach": "plans" };
+const PARENT: Record<string, string> = { profile: "you", scan: "progress" };
 
 /** The five main destinations, with the open workout above them. */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
