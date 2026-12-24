@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { trainingStorage, trainingStore } from "@/lib/training/runtime";
 import type { Owner } from "@/lib/training/store";
 import { useTraining } from "@/lib/training/training-provider";
-import { trpc } from "@/lib/trpc";
+import { isServerCurrent, trpc } from "@/lib/trpc";
 import { ACCOUNT_LIMIT, backUpBodyLog, changeBodyLog, loadBodyLog, onBodyLogChange, waitsForBackup, type BodyAccount, type BodyEntry } from "./body-log";
 import { forgetPhoto } from "./photo-files";
 
@@ -19,6 +19,7 @@ export function useBodyLog() {
 
   const account = useMemo<BodyAccount>(
     () => ({
+      isReady: () => isServerCurrent(client),
       entries: () => client.progressEntry.list.query({ limit: ACCOUNT_LIMIT }),
       checkIns: () => client.progressCheckin.list.query({ limit: ACCOUNT_LIMIT }),
       save: async ({ at, weightKg, bodyFatPercent, note }) =>

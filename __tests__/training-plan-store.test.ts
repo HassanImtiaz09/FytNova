@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: {} }));
 
@@ -44,15 +44,94 @@ describe("reading a plan", () => {
     expect(custom).toEqual([own]);
   });
 
-  it("carries over what an earlier version saved, for its owner only", async () => {
-    const storage = memory({
-      "@cached_workout_plan": JSON.stringify({ schedule: week }),
-      "@guest_workout_plan": JSON.stringify({ schedule: [...week, own] }),
-    });
+  it("reads the day from a label with the focus in it, and keeps a day it already has as an own workout", () => {
+    const labels = ["Monday - Push", "Tue: Pull", "Day 3 – Legs", "Thursday (light)", "Monday: Arms", "Leg day - heavy"];
+    const { days, custom } = splitSchedule(labels.map((day) => ({ day, exercises: [press] })));
+    expect(days.map((d) => d.day)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday"]);
+    expect(custom.map((d) => d.day)).toEqual(["Monday: Arms", "Leg day - heavy"]);
+  });
+});
+
+describe("a plan from an earlier version", () => {
+  const swapped = week.map((day) => (day.day === "Monday" ? { ...day, focus: "Swapped" } : day));
+  // Changes and own workouts only ever reached the second of these.
+  const before = { "@cached_workout_plan": JSON.stringify({ schedule: week }), "@guest_workout_plan": JSON.stringify({ schedule: [...swapped, own] }) };
+  const names = (list: { day: { day?: string } }[]) => list.map((workout) => workout.day.day);
+
+  it("is carried over with its changes, for its owner only", async () => {
+    const storage = memory(before);
     const mine = await readPlan(storage, "guest");
-    expect(mine.plan?.schedule).toHaveLength(4);
-    expect(mine.custom.map((w) => w.day.day)).toEqual(["Hotel room"]);
+    expect(mine.plan?.schedule.map((day) => day.focus)).toEqual(["Swapped", "Rest", "Run", "Pull"]);
+    expect(names(mine.custom)).toEqual(["Hotel room"]);
     expect(await readPlan(storage, "user:7")).toEqual({ plan: null, custom: [] });
+  });
+
+  it("is still there at the next launch after an own workout was added", async () => {
+    const storage = memory(before);
+    const store = new PlanStore(storage);
+    await store.open("guest");
+    await store.addCustom({ day: "Garden", exercises: [press] });
+    const next = await readPlan(storage, "guest");
+    expect(next.plan?.schedule).toHaveLength(4);
+    expect(names(next.custom)).toEqual(["Hotel room", "Garden"]);
+  });
+
+  it("leaves its own workouts in place when the plan is replaced", async () => {
+    const storage = memory(before);
+    const store = new PlanStore(storage);
+    await store.open("guest");
+    await store.savePlan({ schedule: week.slice(0, 1) });
+    const next = await readPlan(storage, "guest");
+    expect(next.plan?.schedule).toHaveLength(1);
+    expect(names(next.custom)).toEqual(["Hotel room"]);
+  });
+
+  it("does not bring back an own workout that was removed", async () => {
+    const storage = memory(before);
+    const store = new PlanStore(storage);
+    await store.open("guest");
+    await store.removeCustom(store.getState().custom[0].id);
+    expect((await readPlan(storage, "guest")).custom).toEqual([]);
+  });
+});
+
+describe("when the phone's storage does not answer", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  /** Fails this many reads first. */
+  function failing(times: number) {
+    const storage = memory({ "@training/v1/guest/plan": JSON.stringify({ id: null, schedule: week, insight: null, savedAt: "" }) });
+    const read = storage.getItem;
+    storage.getItem = async (key) => {
+      if (times-- > 0) throw new Error("database is locked");
+      return read(key);
+    };
+    return storage;
+  }
+
+  it("tries again before giving up", async () => {
+    const store = new PlanStore(failing(2));
+    const opened = store.open("guest");
+    await vi.runAllTimersAsync();
+    await opened;
+    expect(store.getState().plan?.schedule).toHaveLength(4);
+  });
+
+  it("never takes that for having no plan, and reads it when asked again", async () => {
+    const store = new PlanStore(failing(8));
+    const opened = store.open("guest").catch((error: Error) => error.message);
+    const added = store.addCustom(own).catch(() => "not added");
+    await vi.runAllTimersAsync();
+    expect(await opened).toBe("database is locked");
+    expect(await added).toBe("not added");
+    expect(store.getState().ready).toBe(false);
+    await vi.runAllTimersAsync();
+    const again = store.open("guest");
+    await vi.runAllTimersAsync();
+    await again;
+    expect(store.getState()).toMatchObject({ ready: true, custom: [] });
+    expect(store.getState().plan?.schedule).toHaveLength(4);
   });
 });
 

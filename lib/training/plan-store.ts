@@ -10,14 +10,14 @@ import { fixedTarget, repsAfterSwap } from "./exercise-targets";
 import { isRestDay, normalizeExercise, normalizeSession, type PlannedSession } from "./plan-parser";
 import type { PastWorkout } from "./history";
 import { localDateOf } from "@/lib/local-date";
-import { ownsEarlierData, type KeyValueStorage, type Owner } from "./store";
+import { insist, ownsEarlierData, type KeyValueStorage, type Owner } from "./store";
 
-/** Where earlier versions kept the plan. Read once, then left alone. */
-const EARLIER_PLAN_KEYS = ["@cached_workout_plan", "@guest_workout_plan"];
+/** Where earlier versions kept the plan. Every change went to the first, and only some to the second. */
+const EARLIER_PLAN_KEYS = ["@guest_workout_plan", "@cached_workout_plan"];
 
-const planKey = (owner: Owner) => `@training/v1/${owner}/plan`;
-const customKey = (owner: Owner) => `@training/v1/${owner}/custom`;
-const weekKey = (owner: Owner) => `@training/v1/${owner}/week`;
+export const planKey = (owner: Owner) => `@training/v1/${owner}/plan`;
+export const customKey = (owner: Owner) => `@training/v1/${owner}/custom`;
+export const weekKey = (owner: Owner) => `@training/v1/${owner}/week`;
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -78,14 +78,18 @@ export function weekdayOf(label: unknown): number | null {
   return numbered ? Number(numbered[1]) - 1 : null;
 }
 
+/** Some plans have the focus in the label: "Monday - Push", "Day 1: Legs". */
+const withoutFocus = (label: unknown) => String(label ?? "").split(/\s*[-–—:,(|/]/)[0];
+
 /** Splits what a plan writer returned into weekdays and workouts of the person's own. */
 export function splitSchedule(schedule: unknown): { days: RawDay[]; custom: RawDay[] } {
   const days: RawDay[] = [];
   const custom: RawDay[] = [];
   for (const entry of Array.isArray(schedule) ? schedule : []) {
     if (!entry || typeof entry !== "object") continue;
-    const weekday = weekdayOf(entry.day);
-    if (weekday === null) custom.push(entry);
+    const weekday = weekdayOf(withoutFocus(entry.day));
+    // A second Monday would never be shown, so it is kept as a workout of their own.
+    if (weekday === null || days.some((other) => other.day === WEEKDAYS[weekday])) custom.push(entry);
     else days.push({ ...entry, day: WEEKDAYS[weekday] });
   }
   return { days, custom };
@@ -101,18 +105,23 @@ function parse(raw: string | null): any {
 
 const emptyWeek = (now: Date): WeekNotes => ({ start: weekStartOf(now), marked: {}, energy: {} });
 
-export async function readPlan(
-  storage: KeyValueStorage,
-  owner: Owner,
-): Promise<{ plan: SavedPlan | null; custom: CustomWorkout[] }> {
-  const [plan, custom] = await Promise.all([storage.getItem(planKey(owner)), storage.getItem(customKey(owner))]);
-  if (plan !== null || custom !== null) {
-    const own = parse(custom);
-    const saved = parse(plan);
-    return { plan: Array.isArray(saved?.schedule) ? saved : null, custom: Array.isArray(own) ? own : [] };
-  }
-  if (!(await ownsEarlierData(storage, owner))) return { plan: null, custom: [] };
+type PlanAndOwn = Pick<PlanState, "plan" | "custom">;
 
+/** Rejects when it cannot be read, which is not the same as having no plan. */
+export async function readPlan(storage: KeyValueStorage, owner: Owner): Promise<PlanAndOwn> {
+  const [plan, custom] = await Promise.all([storage.getItem(planKey(owner)), storage.getItem(customKey(owner))]);
+  // Each is looked up by itself: saving one must not hide what an earlier version kept of the other.
+  const earlier = plan === null || custom === null ? await readEarlierPlan(storage, owner) : null;
+  const saved = parse(plan);
+  const own = parse(custom);
+  return {
+    plan: plan === null ? (earlier?.plan ?? null) : Array.isArray(saved?.schedule) ? saved : null,
+    custom: custom === null ? (earlier?.custom ?? []) : Array.isArray(own) ? own : [],
+  };
+}
+
+async function readEarlierPlan(storage: KeyValueStorage, owner: Owner): Promise<PlanAndOwn | null> {
+  if (!(await ownsEarlierData(storage, owner))) return null;
   let days: RawDay[] = [];
   let insight: string | null = null;
   const found = new Map<string, CustomWorkout>();
@@ -152,6 +161,7 @@ export class PlanStore {
     this.listeners.forEach((listener) => listener());
   }
 
+  /** Safe to call again with the same owner. Rejects when the plan can't be read. */
   open(owner: Owner | null): Promise<void> {
     if (owner === this.state.owner) return this.opening;
     this.set({ owner, ready: false, plan: null, custom: [], week: emptyWeek(new Date()) });
@@ -160,11 +170,18 @@ export class PlanStore {
   }
 
   private async read(owner: Owner): Promise<void> {
-    const saved = await readPlan(this.storage, owner).catch(() => ({ plan: null, custom: [] }));
+    const saved = await insist(() => readPlan(this.storage, owner)).catch((error) => {
+      if (this.state.owner === owner) this.set({ owner: null }); // The next call reads it again.
+      throw error;
+    });
+    const week = await this.readWeek(owner);
+    if (this.state.owner === owner) this.set({ ready: true, ...saved, week });
+  }
+
+  private async readWeek(owner: Owner): Promise<WeekNotes> {
     const notes = parse(await this.storage.getItem(weekKey(owner)).catch(() => null)) as WeekNotes | null;
     const thisWeek = emptyWeek(new Date());
-    if (this.state.owner !== owner) return;
-    this.set({ ready: true, ...saved, week: notes?.start === thisWeek.start ? { ...thisWeek, ...notes } : thisWeek });
+    return notes?.start === thisWeek.start ? { ...thisWeek, ...notes } : thisWeek;
   }
 
   /** Runs `write` with `building` on, and saves the plan it returns. Never stored, so it cannot get stuck. */
@@ -209,6 +226,19 @@ export class PlanStore {
     const { plan } = this.state;
     if (plan && (plan.id === server.id || new Date(server.createdAt).getTime() <= new Date(plan.savedAt).getTime())) return;
     if (splitSchedule(server.schedule).days.length > 0) await this.savePlan(server);
+  }
+
+  /** Takes in a guest's own workouts and, when there is no plan here, the guest's plan and week. Says whether the plan was taken. */
+  async takeOver(guest: PlanAndOwn): Promise<boolean> {
+    await this.opening;
+    const known = new Set(this.state.custom.map((workout) => JSON.stringify(workout.day)));
+    // Written even when nothing is new, so that earlier data can't bring back what the guest had removed.
+    await this.writeCustom([...this.state.custom, ...guest.custom.filter(({ day }) => !known.has(JSON.stringify(day)))]);
+    if (!guest.plan || this.state.plan) return false;
+    const [theirs, week] = [await this.readWeek("guest"), this.weekNotes(new Date())];
+    await this.writeWeek({ ...week, marked: { ...theirs.marked, ...week.marked }, energy: { ...theirs.energy, ...week.energy } });
+    await this.savePlan({ ...guest.plan, id: null });
+    return true;
   }
 
   async updateDay(dayName: string, change: (day: RawDay) => RawDay): Promise<void> {

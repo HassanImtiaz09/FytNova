@@ -14,6 +14,7 @@ const pastWorkout = (names: string[], daysAgo: number): PastWorkout => ({
   unit: "kg",
   exercises: names.map((name) => ({ exerciseId: name, name, sets: null })),
   activity: null,
+  inAccount: false,
 });
 
 describe("one exercise", () => {

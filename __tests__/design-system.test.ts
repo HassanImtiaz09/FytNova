@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cutBoxPath } from "../components/ds/cut-box-path";
-import { clockText, parseEntry, spokenTime } from "../components/ds/format";
+import { clockText, counted, listed, parseEntry, spokenTime } from "../components/ds/format";
 import { PALETTES, setUIColorScheme, UI } from "../constants/ui-colors";
 import { contrast } from "../design/contrast";
 import { themeColors } from "../theme.config";
@@ -59,6 +59,11 @@ describe("times and typed numbers", () => {
   it("writes times the way a clock shows them and the way they are said", () => {
     expect([0, 5_000, 65_999, 3_729_000, -10].map(clockText)).toEqual(["0:00", "0:05", "1:05", "1:02:09", "0:00"]);
     expect([0, 1_000, 60_000, 125_000].map(spokenTime)).toEqual(["0 seconds", "1 second", "1 minute", "2 minutes 5 seconds"]);
+  });
+
+  it("counts and lists things in words", () => {
+    expect([counted(0, "workout"), counted(1, "workout"), counted(2, "entry", "entries")]).toEqual(["0 workouts", "1 workout", "2 entries"]);
+    expect([listed([]), listed(["a plan"]), listed([false, "a", "b"]), listed(["a", "b", "c"])]).toEqual(["", "a plan", "a and b", "a, b and c"]);
   });
 
   it("reads commas and points, and refuses what is not a number", () => {

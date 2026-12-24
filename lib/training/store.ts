@@ -37,8 +37,6 @@ export const outboxPrefix = (owner: Owner) => `${ROOT}/${owner}/outbox/`;
 
 export interface OutboxEntry {
   attempts: number;
-  /** When it was first sent, in case the reply was lost and the server already has it. */
-  firstSentAt: number | null;
   /** Set when the server refused it. It stays on the phone and is not sent again on its own. */
   refused: string | null;
 }
@@ -68,6 +66,23 @@ export async function moveEarlierData(storage: KeyValueStorage, from: Owner, to:
   if (await ownsEarlierData(storage, from)) await storage.setItem(EARLIER_OWNER_KEY, to);
 }
 
+const READ_AGAIN_AFTER_MS = [200, 1000];
+
+/**
+ * Tries a failed read again. What can't be read must never count as "nothing
+ * saved", because the next change would then be written over it.
+ */
+export async function insist<T>(read: () => Promise<T>): Promise<T> {
+  for (const wait of READ_AGAIN_AFTER_MS) {
+    try {
+      return await read();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return read();
+}
+
 function parse<T>(raw: string | null): T | null {
   if (!raw) return null;
   try {
@@ -80,6 +95,12 @@ function parse<T>(raw: string | null): T | null {
 function isSession(value: unknown): value is WorkoutSession {
   const s = value as WorkoutSession | null;
   return s?.schemaVersion === 1 && typeof s.id === "string" && Array.isArray(s.exercises) && typeof s.startedAt === "number";
+}
+
+/** The workout someone left open, if there is one. */
+export async function readOpenWorkout(storage: KeyValueStorage, owner: Owner): Promise<WorkoutSession | null> {
+  const saved = parse<unknown>(await storage.getItem(activeKey(owner)));
+  return isSession(saved) && !(await storage.getItem(donePrefix(owner) + saved.id)) ? saved : null;
 }
 
 export class TrainingStore {
@@ -105,11 +126,14 @@ export class TrainingStore {
     this.listeners.forEach((listener) => listener());
   }
 
-  /** Switches to a person's own workout. Safe to call again with the same owner. */
+  /** Switches to a person's own workout. Safe to call again with the same owner. Rejects when it can't be read. */
   open(owner: Owner): Promise<void> {
     if (this.state.owner === owner) return this.opening;
     this.set({ owner, ready: false, session: null, saveFailed: false });
-    this.opening = this.read(owner);
+    this.opening = this.read(owner).catch((error) => {
+      if (this.state.owner === owner) this.set({ owner: null }); // The next call reads it again.
+      throw error;
+    });
     return this.opening;
   }
 
@@ -122,7 +146,7 @@ export class TrainingStore {
 
   private async read(owner: Owner): Promise<void> {
     await this.flush();
-    const raw = await this.storage.getItem(activeKey(owner)).catch(() => null);
+    const raw = await insist(() => this.storage.getItem(activeKey(owner)));
     let session: WorkoutSession | null = null;
     if (raw) {
       const saved = parse<unknown>(raw);
@@ -197,6 +221,22 @@ export class TrainingStore {
     return true;
   }
 
+  /** Goes on with the workout a guest has open. It stays the guest's when this account has one open itself. */
+  async takeOver(): Promise<void> {
+    await this.opening;
+    const { owner } = this.state;
+    const open = await readOpenWorkout(this.storage, "guest");
+    if (!owner || !open) return;
+    const finished = await this.storage.getItem(donePrefix(owner) + open.id);
+    if (!finished && this.state.session?.id !== open.id) {
+      if (this.state.session || this.state.owner !== owner) return;
+      this.start(open);
+      await this.flush();
+      if (this.state.saveFailed) throw new Error("The open workout could not be saved.");
+    }
+    await this.storage.removeItem(activeKey("guest"));
+  }
+
   // ── Saving ────────────────────────────────────────────────────────────────
 
   private save(key: string, value: string | null): void {
@@ -239,7 +279,7 @@ export class TrainingStore {
 export async function writeCompleted(storage: KeyValueStorage, owner: Owner, records: CompletedWorkout[]): Promise<void> {
   const pairs: [string, string][] = records.map((r) => [donePrefix(owner) + r.id, JSON.stringify(r)]);
   if (owner !== "guest") {
-    const entry: OutboxEntry = { attempts: 0, firstSentAt: null, refused: null };
+    const entry: OutboxEntry = { attempts: 0, refused: null };
     for (const r of records) pairs.push([outboxPrefix(owner) + r.id, JSON.stringify(entry)]);
   }
   await storage.multiSet(pairs);

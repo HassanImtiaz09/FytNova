@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   ScrollView, Text, View, TouchableOpacity, ActivityIndicator,
   Platform, Modal, FlatList, Alert, ImageBackground, Dimensions,
@@ -6,10 +6,8 @@ import {
 import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
-import { useAuth } from "@/hooks/use-auth";
-import { trpc } from "@/lib/trpc";
-import { loadSessions, onlyOnServer, type SessionShape } from "@/lib/training/history";
-import { useFocusEffect } from "expo-router";
+import { loadSessions } from "@/lib/training/history";
+import { useTraining } from "@/lib/training/training-provider";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { captureRef } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
@@ -115,12 +113,12 @@ function heatmapColor(count: number): string {
 // ══════════════════════════════════════════════════════════════════
 export default function WorkoutCalendarScreen() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { past } = useTraining();
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   });
-  const [localSessions, setLocalSessions] = useState<SessionShape[]>([]);
+  const [sessions, setSessions] = useState<WorkoutSession[] | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"calendar" | "heatmap">("calendar");
@@ -130,23 +128,11 @@ export default function WorkoutCalendarScreen() {
   const [compareDays, setCompareDays] = useState<[string | null, string | null]>([null, null]);
   const [compareModalVisible, setCompareModalVisible] = useState(false);
 
-  // Fetch from server for authenticated users
-  const sessionsQuery = trpc.workoutPlan.getAllSessions.useQuery(undefined, {
-    enabled: isAuthenticated,
-  });
-
-  // Everything saved on this phone: guided, typed in, and from earlier versions
-  useFocusEffect(
-    useCallback(() => {
-      loadSessions().then(setLocalSessions).catch(() => setLocalSessions([]));
-    }, [])
-  );
-
-  // Merge all workout data into a unified date map
-  const allSessions: WorkoutSession[] = useMemo(() => {
-    const server = onlyOnServer(sessionsQuery.data ?? [], localSessions);
-    return [...(server as WorkoutSession[]), ...localSessions];
-  }, [sessionsQuery.data, localSessions]);
+  // Read again whenever a workout is added, removed or arrives from the account.
+  useEffect(() => {
+    loadSessions().then(setSessions, () => setSessions([]));
+  }, [past]);
+  const allSessions = useMemo(() => sessions ?? [], [sessions]);
 
   const sessionsByDate = useMemo(() => {
     const map: Record<string, WorkoutSession[]> = {};
@@ -158,43 +144,9 @@ export default function WorkoutCalendarScreen() {
     return map;
   }, [allSessions]);
 
-  // ── Streak Calculation ──────────────────────────────────────────
-  const { currentStreak, longestStreak, totalWorkouts, thisMonthCount, activeDays } = useMemo(() => {
-    const workoutDates = new Set(Object.keys(sessionsByDate));
+  // ── Totals ──────────────────────────────────────────────────────
+  const { totalWorkouts, thisMonthCount, activeDays } = useMemo(() => {
     const total = Object.values(sessionsByDate).reduce((sum, arr) => sum + arr.length, 0);
-
-    // Current streak: consecutive days ending today (or yesterday)
-    let current = 0;
-    const today = new Date();
-    let checkDate = new Date(today);
-    if (!workoutDates.has(dateKey(checkDate))) {
-      checkDate.setDate(checkDate.getDate() - 1);
-    }
-    while (workoutDates.has(dateKey(checkDate))) {
-      current++;
-      checkDate.setDate(checkDate.getDate() - 1);
-    }
-
-    // Longest streak
-    const sortedDates = Array.from(workoutDates).sort();
-    let longest = 0;
-    let streak = 0;
-    let prevDate: Date | null = null;
-    for (const ds of sortedDates) {
-      const d = new Date(ds + "T00:00:00");
-      if (prevDate) {
-        const diff = (d.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24);
-        if (Math.abs(diff - 1) < 0.1) {
-          streak++;
-        } else {
-          streak = 1;
-        }
-      } else {
-        streak = 1;
-      }
-      if (streak > longest) longest = streak;
-      prevDate = d;
-    }
 
     // This month count
     const monthKey = `${currentMonth.year}-${String(currentMonth.month + 1).padStart(2, "0")}`;
@@ -204,11 +156,9 @@ export default function WorkoutCalendarScreen() {
     }
 
     return {
-      currentStreak: current,
-      longestStreak: longest,
       totalWorkouts: total,
       thisMonthCount: monthCount,
-      activeDays: workoutDates.size,
+      activeDays: Object.keys(sessionsByDate).length,
     };
   }, [sessionsByDate, currentMonth]);
 
@@ -327,7 +277,7 @@ export default function WorkoutCalendarScreen() {
       totalVolume: Math.round(totalVolume),
       totalExercises,
       exerciseNames,
-      dayName: sessions[0]?.dayName ?? sessions[0]?.focus ?? "Workout",
+      title: [...new Set(sessions.map((s) => s.focus ?? s.dayName).filter(Boolean))].join(" + ") || "Workout",
     };
   }
 
@@ -344,22 +294,12 @@ export default function WorkoutCalendarScreen() {
       setIsSharing(true);
       const uri = await captureRef(shareCardRef, { format: "png", quality: 1, result: "tmpfile" });
       await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share Workout Summary" });
-    } catch (e: any) {
-      Alert.alert("Share Failed", e?.message ?? "Could not generate the share image.");
+    } catch {
+      Alert.alert("The picture could not be shared", "Please try again.");
     } finally {
       setIsSharing(false);
     }
   }
-
-  // ── Streak Motivation ───────────────────────────────────────────
-  const streakMessage = useMemo(() => {
-    if (currentStreak === 0) return "Start your streak today!";
-    if (currentStreak === 1) return "Great start! Keep it going tomorrow.";
-    if (currentStreak < 7) return `${currentStreak} days strong! Push for a full week.`;
-    if (currentStreak < 14) return `Over a week! You're building a habit.`;
-    if (currentStreak < 30) return `${currentStreak} days! You're unstoppable.`;
-    return `${currentStreak} days! Legendary consistency.`;
-  }, [currentStreak]);
 
   return (
     <ImageBackground source={{ uri: GOLDEN_WORKOUT }} style={{ flex: 1 }} imageStyle={{ opacity: 0.08 }}>
@@ -376,7 +316,7 @@ export default function WorkoutCalendarScreen() {
                 Workout Calendar
               </Text>
               <Text style={{ color: SF.muted, fontSize: 12, fontFamily: "DMSans_400Regular", marginTop: 2 }}>
-                {streakMessage}
+                Every workout you finish shows up here.
               </Text>
             </View>
             <TouchableOpacity
@@ -407,12 +347,11 @@ export default function WorkoutCalendarScreen() {
           <WeeklyGoalRings onPress={() => router.push("/weekly-goals" as any)} />
         </Animated.View>
 
-        {/* ── Streak Stats Row ── */}
+        {/* ── Totals ── */}
         <Animated.View entering={FadeInDown.delay(100).duration(300)} style={{ flexDirection: "row", paddingHorizontal: 20, gap: 8, marginBottom: 8, marginTop: 8 }}>
-          <StatCard icon="local-fire-department" iconColor={UI.red} label="Current" value={`${currentStreak}d`} highlight={currentStreak > 0} />
-          <StatCard icon="emoji-events" iconColor={UI.gold} label="Best" value={`${longestStreak}d`} />
-          <StatCard icon="fitness-center" iconColor={UI.sky} label="Total" value={String(totalWorkouts)} />
-          <StatCard icon="calendar-today" iconColor={UI.green} label="This Mo." value={String(thisMonthCount)} />
+          <StatCard icon="calendar-today" iconColor={UI.green} label={MONTHS[currentMonth.month]} value={String(thisMonthCount)} />
+          <StatCard icon="fitness-center" iconColor={UI.sky} label="All workouts" value={String(totalWorkouts)} />
+          <StatCard icon="event-available" iconColor={UI.gold} label="Days trained" value={String(activeDays)} />
         </Animated.View>
 
         {/* ── Tab Switcher ── */}
@@ -516,7 +455,7 @@ export default function WorkoutCalendarScreen() {
                         width: 38, height: 38, borderRadius: 19,
                         alignItems: "center", justifyContent: "center",
                         backgroundColor: isCompareSelected
-                          ? "rgba(124,176,255,0.7)"
+                          ? UI.sky
                           : cell.hasWorkout
                             ? (cell.workoutCount >= 2 ? SF.gold : "rgba(255,108,50,0.65)")
                             : "transparent",
@@ -525,21 +464,21 @@ export default function WorkoutCalendarScreen() {
                         opacity: cell.isFuture ? 0.3 : 1,
                       }}>
                         <Text style={{
-                          color: isCompareSelected ? "#fff" : cell.hasWorkout ? UI.bg : cell.isToday ? SF.gold : SF.fg,
+                          color: isCompareSelected ? UI.canvas : cell.workoutCount >= 2 ? UI.onAction : cell.isToday && !cell.hasWorkout ? SF.gold : SF.fg,
                           fontFamily: cell.hasWorkout || cell.isToday || isCompareSelected ? "DMSans_700Bold" : "DMSans_400Regular",
                           fontSize: 14,
                         }}>
                           {cell.day}
                         </Text>
                         {isCompareSelected && (
-                          <View style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: UI.sky, alignItems: "center", justifyContent: "center" }}>
-                            <Text style={{ color: "#fff", fontSize: 9, fontWeight: "700" }}>{compareIndex}</Text>
+                          <View style={{ position: "absolute", top: -4, right: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: UI.text, alignItems: "center", justifyContent: "center" }}>
+                            <Text style={{ color: UI.canvas, fontSize: 9, fontWeight: "700" }}>{compareIndex}</Text>
                           </View>
                         )}
                         {!isCompareSelected && cell.workoutCount > 1 && (
                           <View style={{ position: "absolute", bottom: 2, flexDirection: "row", gap: 2 }}>
                             {Array.from({ length: Math.min(cell.workoutCount, 3) }).map((_, i) => (
-                              <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: UI.bg }} />
+                              <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: UI.onAction }} />
                             ))}
                           </View>
                         )}
@@ -648,9 +587,9 @@ export default function WorkoutCalendarScreen() {
                 </View>
                 <View style={{ alignItems: "center" }}>
                   <Text style={{ color: SF.gold3, fontFamily: "DMSans_700Bold", fontSize: 24 }}>
-                    {Math.round((heatmapData.days.filter(d => d.count > 0).length / 91) * 100)}%
+                    {(heatmapData.days.filter(d => d.count > 0).length / 13).toFixed(1)}
                   </Text>
-                  <Text style={{ color: SF.muted, fontSize: 10 }}>Consistency</Text>
+                  <Text style={{ color: SF.muted, fontSize: 10 }}>Days a Week</Text>
                 </View>
               </View>
             </View>
@@ -694,14 +633,6 @@ export default function WorkoutCalendarScreen() {
               <View style={{ alignItems: "center" }}>
                 <Text style={{ color: SF.gold, fontFamily: "DMSans_700Bold", fontSize: 28 }}>{thisMonthCount}</Text>
                 <Text style={{ color: SF.muted, fontSize: 10 }}>Workouts</Text>
-              </View>
-              <View style={{ alignItems: "center" }}>
-                <Text style={{ color: SF.gold2, fontFamily: "DMSans_700Bold", fontSize: 28 }}>{currentStreak}</Text>
-                <Text style={{ color: SF.muted, fontSize: 10 }}>Day Streak</Text>
-              </View>
-              <View style={{ alignItems: "center" }}>
-                <Text style={{ color: SF.gold3, fontFamily: "DMSans_700Bold", fontSize: 28 }}>{longestStreak}</Text>
-                <Text style={{ color: SF.muted, fontSize: 10 }}>Best Streak</Text>
               </View>
               <View style={{ alignItems: "center" }}>
                 <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 28 }}>{totalWorkouts}</Text>
@@ -754,7 +685,7 @@ export default function WorkoutCalendarScreen() {
               <MaterialIcons name="fitness-center" size={32} color={SF.muted} style={{ marginBottom: 8 }} />
               <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 14, marginBottom: 4 }}>No Workouts Yet</Text>
               <Text style={{ color: SF.muted, fontSize: 12, textAlign: "center" }}>
-                Complete your first workout to start building your streak!
+                The first one you finish shows up here.
               </Text>
               <TouchableOpacity
                 onPress={() => router.push("/log-workout" as any)}
@@ -773,7 +704,7 @@ export default function WorkoutCalendarScreen() {
           ))}
         </View>
 
-        {sessionsQuery.isLoading && (
+        {sessions === null && (
           <View style={{ padding: 20, alignItems: "center" }}>
             <ActivityIndicator color={SF.gold} />
           </View>
@@ -812,7 +743,7 @@ export default function WorkoutCalendarScreen() {
                   { label: "Volume", key: "vol", v1: day1.totalVolume, v2: day2.totalVolume, unit: "kg", icon: "monitor-weight", iconColor: UI.green },
                   { label: "Calories", key: "cal", v1: day1.totalCalories, v2: day2.totalCalories, unit: "kcal", icon: "local-fire-department", iconColor: UI.red },
                   { label: "Sessions", key: "sess", v1: day1.sessionCount, v2: day2.sessionCount, unit: "", icon: "repeat", iconColor: UI.recovery },
-                ];
+                ].filter((m) => m.v1 > 0 || m.v2 > 0); // Nobody measured the others.
 
                 return (
                   <View style={{ gap: 16 }}>
@@ -821,18 +752,18 @@ export default function WorkoutCalendarScreen() {
                       <View style={{ flex: 1, backgroundColor: "rgba(124,176,255,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(124,176,255,0.2)" }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
                           <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: UI.sky, alignItems: "center", justifyContent: "center" }}>
-                            <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>1</Text>
+                            <Text style={{ color: UI.canvas, fontSize: 10, fontWeight: "700" }}>1</Text>
                           </View>
-                          <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{day1.dayName}</Text>
+                          <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{day1.title}</Text>
                         </View>
                         <Text style={{ color: SF.muted, fontSize: 11 }}>{day1.displayDate}</Text>
                       </View>
                       <View style={{ flex: 1, backgroundColor: "rgba(185,165,255,0.08)", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "rgba(185,165,255,0.2)" }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
                           <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: UI.recovery, alignItems: "center", justifyContent: "center" }}>
-                            <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>2</Text>
+                            <Text style={{ color: UI.canvas, fontSize: 10, fontWeight: "700" }}>2</Text>
                           </View>
-                          <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{day2.dayName}</Text>
+                          <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }}>{day2.title}</Text>
                         </View>
                         <Text style={{ color: SF.muted, fontSize: 11 }}>{day2.displayDate}</Text>
                       </View>
@@ -853,11 +784,11 @@ export default function WorkoutCalendarScreen() {
                             {diff !== 0 && (m.v1 > 0 || m.v2 > 0) && (
                               <View style={{
                                 flexDirection: "row", alignItems: "center", gap: 2,
-                                backgroundColor: diff > 0 ? "rgba(85,214,176,0.1)" : "rgba(255,141,152,0.1)",
+                                backgroundColor: UI.goldAlpha6,
                                 borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
                               }}>
-                                <MaterialIcons name={diff > 0 ? "trending-up" : "trending-down"} size={12} color={diff > 0 ? UI.green : UI.red} />
-                                <Text style={{ color: diff > 0 ? UI.green : UI.red, fontSize: 11, fontWeight: "600" }}>
+                                <MaterialIcons name={diff > 0 ? "trending-up" : "trending-down"} size={12} color={diff > 0 ? UI.green : SF.muted} />
+                                <Text style={{ color: diff > 0 ? UI.green : SF.muted, fontSize: 11, fontWeight: "600" }}>
                                   {Math.abs(diff)}%
                                 </Text>
                               </View>
@@ -867,7 +798,7 @@ export default function WorkoutCalendarScreen() {
                           <View style={{ gap: 6 }}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                               <View style={{ width: 20, height: 14, borderRadius: 4, backgroundColor: UI.sky, alignItems: "center", justifyContent: "center" }}>
-                                <Text style={{ color: "#fff", fontSize: 8, fontWeight: "700" }}>1</Text>
+                                <Text style={{ color: UI.canvas, fontSize: 8, fontWeight: "700" }}>1</Text>
                               </View>
                               <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(124,176,255,0.1)" }}>
                                 <View style={{ height: 8, borderRadius: 4, backgroundColor: UI.sky, width: `${Math.max((m.v1 / maxVal) * 100, 2)}%` }} />
@@ -878,7 +809,7 @@ export default function WorkoutCalendarScreen() {
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                               <View style={{ width: 20, height: 14, borderRadius: 4, backgroundColor: UI.recovery, alignItems: "center", justifyContent: "center" }}>
-                                <Text style={{ color: "#fff", fontSize: 8, fontWeight: "700" }}>2</Text>
+                                <Text style={{ color: UI.canvas, fontSize: 8, fontWeight: "700" }}>2</Text>
                               </View>
                               <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(185,165,255,0.1)" }}>
                                 <View style={{ height: 8, borderRadius: 4, backgroundColor: UI.recovery, width: `${Math.max((m.v2 / maxVal) * 100, 2)}%` }} />
@@ -1006,14 +937,12 @@ export default function WorkoutCalendarScreen() {
 // SUB-COMPONENTS
 // ══════════════════════════════════════════════════════════════════
 
-function StatCard({ icon, iconColor, label, value, highlight = false }: {
-  icon: string; iconColor: string; label: string; value: string; highlight?: boolean;
-}) {
+function StatCard({ icon, iconColor, label, value }: { icon: string; iconColor: string; label: string; value: string }) {
   return (
     <View style={{
-      flex: 1, backgroundColor: highlight ? UI.goldAlpha10 : SF.surface,
+      flex: 1, backgroundColor: SF.surface,
       borderRadius: 12, padding: 10, alignItems: "center",
-      borderWidth: 1, borderColor: highlight ? SF.borderGold : SF.border,
+      borderWidth: 1, borderColor: SF.border,
     }}>
       <MaterialIcons name={icon as any} size={18} color={iconColor} />
       <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 2 }}>{value}</Text>

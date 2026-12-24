@@ -10,7 +10,7 @@ import { localDateOf } from "@/lib/local-date";
 import { exerciseIdFor } from "./exercise-identity";
 import { convertWeight, type PreviousSets, type WeightUnit } from "./session";
 import { currentOwner, trainingStorage } from "./runtime";
-import { listCompleted, ownsEarlierData, type KeyValueStorage, type Owner } from "./store";
+import { listCompleted, listOutbox, ownsEarlierData, type KeyValueStorage, type Owner } from "./store";
 
 export { moveEarlierData } from "./store";
 export { localDateOf } from "@/lib/local-date";
@@ -23,6 +23,8 @@ const EARLIER_LOGS_KEY = "@workout_log_history";
 const EARLIER_PROGRESSION_KEY = "@workout_progression_history";
 
 const typedPrefix = (owner: Owner) => `@training/v1/${owner}/typed/`;
+/** What the account last said it has. */
+const accountKey = (owner: Owner) => `@training/v1/${owner}/account`;
 
 export interface PastSet {
   weight: number | null;
@@ -32,7 +34,10 @@ export interface PastSet {
 
 export interface PastWorkout {
   id: string;
-  source: "player" | "typed" | "earlier";
+  /** "earlier" and "account" kept the exercise names, not the sets. */
+  source: "player" | "typed" | "earlier" | "account";
+  /** False while this phone has the only copy, so always for a guest. */
+  inAccount: boolean;
   title: string;
   dayName: string;
   completedAt: string;
@@ -69,8 +74,12 @@ function validDate(value: unknown): Date | null {
   return value && !Number.isNaN(date.getTime()) ? date : null;
 }
 
-function fromTyped(entry: TypedWorkout): PastWorkout | null {
-  const start = validDate(entry?.workout?.startDate) ?? validDate(entry?.loggedAt);
+/** A workout as this phone has it, before it is compared with the account. */
+type Found = Omit<PastWorkout, "inAccount">;
+
+function fromTyped(entry: TypedWorkout): Found | null {
+  if (!entry?.workout) return null;
+  const start = validDate(entry.workout.startDate) ?? validDate(entry.loggedAt);
   if (!start) return null;
   const title = entry.workout.title || entry.workout.type || "Workout";
   return {
@@ -87,7 +96,7 @@ function fromTyped(entry: TypedWorkout): PastWorkout | null {
   };
 }
 
-function fromEarlierSession(entry: any): PastWorkout | null {
+function fromEarlierSession(entry: any): Found | null {
   // Typed-in workouts also left a copy here without a finish time. They are already in the other store.
   const ended = validDate(entry?.completedAt);
   if (!ended) return null;
@@ -112,6 +121,37 @@ function fromEarlierSession(entry: any): PastWorkout | null {
   };
 }
 
+/** A workout as the account lists it. */
+export interface AccountWorkout {
+  /** The phone's own id for it. Older apps and servers have none. */
+  operationId?: string | null;
+  dayName?: string | null;
+  focus?: string | null;
+  completedExercisesJson?: string | null;
+  durationMinutes?: number | null;
+  completedAt: string | Date;
+}
+
+/** Remembers what the account has, so workouts from another phone also show without a connection. */
+export async function keepAccountWorkouts(storage: KeyValueStorage, owner: Owner, workouts: AccountWorkout[]): Promise<void> {
+  const list = JSON.stringify(
+    workouts.map(({ operationId, dayName, focus, completedExercisesJson, durationMinutes, completedAt }) => ({
+      operationId, dayName, focus, completedExercisesJson, durationMinutes, completedAt,
+    })),
+  );
+  if ((await storage.getItem(accountKey(owner))) === list) return;
+  await storage.setItem(accountKey(owner), list);
+  historyChanged();
+}
+
+function fromAccount(entry: any): Found | null {
+  const found = fromEarlierSession(entry);
+  return found && { ...found, id: entry.operationId ?? found.id, source: "account" };
+}
+
+/** Without a shared id, the same day, length, name and exercises mean the same workout. */
+const look = ({ localDate, durationMinutes, title, exercises }: Found) => [localDate, durationMinutes, title, ...exercises.map((ex) => ex.name)].join("|");
+
 /** Everything this person has done, newest first. */
 export async function loadPastWorkouts(
   owner?: Owner | null,
@@ -121,7 +161,7 @@ export async function loadPastWorkouts(
   if (!who) return [];
 
   const done = (await listCompleted(storage, who)).map(
-    (r): PastWorkout => ({
+    (r): Found => ({
       id: r.id,
       source: "player",
       title: r.title,
@@ -145,9 +185,19 @@ export async function loadPastWorkouts(
     earlier = parseList(sessions);
   }
 
-  return [...done, ...typed.map(fromTyped), ...earlier.map(fromEarlierSession)]
-    .filter((w): w is PastWorkout => w !== null)
-    .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+  const here = [...done, ...typed.map(fromTyped), ...earlier.map(fromEarlierSession)].filter((w) => w !== null);
+
+  const account = who === "guest" ? [] : parseList(await storage.getItem(accountKey(who))).map(fromAccount).filter((w) => w !== null);
+  const marks = (w: Found) => [w.id, look(w)];
+  const known = new Set(here.flatMap(marks));
+  const saved = new Set(account.flatMap(marks));
+  const waiting = new Set((await listOutbox(storage, who)).map((row) => row.id));
+  const isSaved = (w: Found) => marks(w).some((mark) => saved.has(mark)) || (w.source === "player" && who !== "guest" && !waiting.has(w.id));
+
+  return [
+    ...here.map((w) => ({ ...w, inAccount: isSaved(w) })),
+    ...account.filter((w) => !marks(w).some((mark) => known.has(mark))).map((w) => ({ ...w, inAccount: true })),
+  ].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
 }
 
 // ── Workouts typed in by hand ────────────────────────────────────────────────
@@ -204,12 +254,12 @@ export async function loadPreviousSets(
     }
   }
   if (await ownsEarlierData(storage, who)) {
-    let history: Record<string, { sessions?: any[] }> = {};
+    let history: Record<string, { sessions?: any[] } | null> = {};
     try {
       history = JSON.parse((await storage.getItem(EARLIER_PROGRESSION_KEY)) ?? "{}") ?? {};
     } catch {}
-    for (const [name, { sessions }] of Object.entries(history)) {
-      const last = sessions?.[sessions.length - 1];
+    for (const [name, saved] of Object.entries(history)) {
+      const last = saved?.sessions?.at(-1);
       if (!last || !(last.reps > 0)) continue;
       const count = Math.min(20, Math.max(1, Number(last.completedSets) || 1));
       const set = { weight: last.weight > 0 ? last.weight : null, reps: last.reps, seconds: null };
@@ -222,8 +272,6 @@ export async function loadPreviousSets(
 // ── Shapes that older screens were built on ──────────────────────────────────
 
 export interface SessionShape {
-  /** The phone's id, which the server also stores as operationId. */
-  operationId?: string;
   dayName: string;
   focus: string;
   completedExercisesJson: string;
@@ -244,7 +292,6 @@ export function volumeKg(workout: PastWorkout): number {
 
 export async function loadSessions(): Promise<SessionShape[]> {
   return (await loadPastWorkouts()).map((w) => ({
-    operationId: w.id,
     dayName: w.dayName,
     focus: w.title,
     completedExercisesJson: JSON.stringify(w.exercises.map((ex) => ex.name)),
@@ -294,24 +341,4 @@ export async function loadLogEntries(): Promise<LogEntryShape[]> {
     platform: "",
     loggedAt: w.completedAt,
   }));
-}
-
-interface ServerSession {
-  operationId?: string | null;
-  completedExercisesJson?: string | null;
-  durationMinutes?: number | null;
-  completedAt: string | Date;
-}
-
-/** Workouts that are only on the server, such as those from an earlier phone. */
-export function onlyOnServer<T extends ServerSession>(server: T[], local: SessionShape[]): T[] {
-  const ids = new Set(local.map((s) => s.operationId));
-  const looks = new Set(
-    local.map((s) => `${localDateOf(new Date(s.completedAt))}|${s.durationMinutes}|${s.completedExercisesJson}`),
-  );
-  return server.filter((s) =>
-    s.operationId
-      ? !ids.has(s.operationId)
-      : !looks.has(`${localDateOf(new Date(s.completedAt))}|${s.durationMinutes ?? 0}|${s.completedExercisesJson ?? "[]"}`),
-  );
 }

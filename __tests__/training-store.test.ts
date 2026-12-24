@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeSession } from "@/lib/training/plan-parser";
 import { countLoggedSets, createSession, type SessionEvent, type WorkoutSession } from "@/lib/training/session";
 import {
@@ -118,6 +118,24 @@ describe("an open workout", () => {
     expect(await listCompleted(storage, ALICE)).toHaveLength(0);
     expect(await store.restoreDiscarded()).toBe(true);
     expect(countLoggedSets(store.getState().session!)).toBe(1);
+  });
+
+  it("is not taken for gone when the phone's storage does not answer", async () => {
+    const store = await launch(ALICE);
+    store.start(workout());
+    await store.flush();
+    const read = storage.getItem;
+    storage.getItem = () => Promise.reject(new Error("database is locked"));
+    const next = new TrainingStore(storage);
+    vi.useFakeTimers();
+    const opened = next.open(ALICE).catch((error: Error) => error.message);
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    expect(await opened).toBe("database is locked");
+    expect(() => next.start(workout("w2"))).toThrow();
+    storage.getItem = read;
+    await next.open(ALICE);
+    expect(next.getState().session?.id).toBe("w1");
   });
 
   it("sets unreadable data aside instead of deleting it", async () => {

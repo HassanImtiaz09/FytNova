@@ -44,28 +44,30 @@ function record(id: string): CompletedWorkout {
   };
 }
 
-/** A server that can lose the request, or save it and lose the reply. */
+/** Like the real server it knows a workout by its id. It can also be out of date, unreachable, or lose its reply. */
 class FakeServer implements WorkoutBackend {
-  saved: { user: number; id: string }[] = [];
-  mode: "ok" | "offline" | "replyLost" | "refuse" = "ok";
-  save = async (r: CompletedWorkout, user: number) => {
+  saved = new Map<string, number>();
+  asked = 0;
+  mode: "ok" | "old" | "offline" | "replyLost" | "refuse" = "ok";
+  chokesOn = "";
+  isReady = async () => {
+    this.asked++;
     if (this.mode === "offline") throw new Error("offline");
+    return this.mode !== "old";
+  };
+  save = async (r: CompletedWorkout, user: number) => {
     if (this.mode === "refuse") throw new Error("refuse");
-    this.saved.push({ user, id: r.id });
+    if (this.chokesOn === r.id) throw new Error("server error");
+    this.saved.set(r.id, user);
     if (this.mode === "replyLost") throw new Error("reply lost");
   };
-  has = async (r: CompletedWorkout) => {
-    if (this.mode === "offline") throw new Error("offline");
-    return this.saved.some((s) => s.id === r.id);
-  };
-  explain = (e: unknown) =>
-    (e as Error).message === "refuse" ? ({ kind: "refused", reason: "Not valid" } as const) : ({ kind: "retry" } as const);
+  refusal = (e: unknown) => ((e as Error).message === "refuse" ? "Not valid" : null);
 }
 
 let storage: ReturnType<typeof memory>;
 let server: FakeServer;
 let owner = "user:1";
-const sync = () => backUpWorkouts(storage, "user:1", server, { now: () => T0, isCurrentOwner: () => owner === "user:1" });
+const sync = () => backUpWorkouts(storage, "user:1", server, () => owner === "user:1");
 
 beforeEach(() => {
   storage = memory();
@@ -78,32 +80,33 @@ describe("workout backup", () => {
     await writeCompleted(storage, "user:1", [record("a"), record("b")]);
     expect(await sync()).toEqual({ backedUp: 2, waiting: 0, refused: 0 });
     expect(await sync()).toEqual({ backedUp: 0, waiting: 0, refused: 0 });
-    expect(server.saved.map((s) => s.id).sort()).toEqual(["workout-a", "workout-b"]);
+    expect([...server.saved.keys()].sort()).toEqual(["workout-a", "workout-b"]);
+    expect(server.asked).toBe(1); // Not when nothing is waiting.
     expect(await listCompleted(storage, "user:1")).toHaveLength(2);
   });
 
-  it("waits while offline and sends later", async () => {
+  it.each(["offline", "old"] as const)("waits while the server is %s and sends later", async (mode) => {
     await writeCompleted(storage, "user:1", [record("a"), record("b")]);
-    server.mode = "offline";
+    server.mode = mode;
     expect(await sync()).toEqual({ backedUp: 0, waiting: 2, refused: 0 });
+    expect(server.saved.size).toBe(0);
     server.mode = "ok";
-    expect(await sync()).toMatchObject({ backedUp: 2 });
-    expect(server.saved).toHaveLength(2);
+    expect(await sync()).toEqual({ backedUp: 2, waiting: 0, refused: 0 });
   });
 
-  it("does not add a second workout when only the reply was lost", async () => {
+  it("sends again when only the reply was lost", async () => {
     await writeCompleted(storage, "user:1", [record("a")]);
     server.mode = "replyLost";
-    expect(await sync()).toMatchObject({ waiting: 1 });
+    expect(await sync()).toMatchObject({ backedUp: 0, waiting: 1 });
     server.mode = "ok";
-    expect(await sync()).toMatchObject({ backedUp: 1 });
-    expect(server.saved).toHaveLength(1);
+    expect(await sync()).toMatchObject({ backedUp: 1, waiting: 0 });
+    expect(server.saved.size).toBe(1);
   });
 
   it("shares one run between overlapping calls", async () => {
     await writeCompleted(storage, "user:1", [record("a")]);
     await Promise.all([sync(), sync(), sync()]);
-    expect(server.saved).toHaveLength(1);
+    expect(server.asked).toBe(1);
   });
 
   it("stops the moment someone else is signed in", async () => {
@@ -114,7 +117,25 @@ describe("workout backup", () => {
       owner = "user:2";
     };
     expect(await sync()).toEqual({ backedUp: 1, waiting: 1, refused: 0 });
-    expect(server.saved).toHaveLength(1);
+    expect(server.saved.size).toBe(1);
+  });
+
+  it("sends nothing when they sign in while a workout is being read", async () => {
+    await writeCompleted(storage, "user:1", [record("a")]);
+    const read = storage.getItem;
+    storage.getItem = async (key) => {
+      owner = "user:2";
+      return read(key);
+    };
+    expect(await sync()).toEqual({ backedUp: 0, waiting: 1, refused: 0 });
+    expect(server.saved.size).toBe(0);
+  });
+
+  it("does not let one workout that always fails hold up the others", async () => {
+    await writeCompleted(storage, "user:1", [record("a"), record("b"), record("c")]);
+    server.chokesOn = "workout-a";
+    await sync();
+    expect(await sync()).toEqual({ backedUp: 2, waiting: 1, refused: 0 });
   });
 
   it("keeps a refused workout on the phone and carries on with the rest", async () => {
@@ -122,8 +143,7 @@ describe("workout backup", () => {
     server.mode = "refuse";
     expect(await sync()).toMatchObject({ refused: 1 });
     server.mode = "ok";
-    await storage.setItem("@training/v1/user:1/outbox/workout-b", JSON.stringify({ attempts: 0, firstSentAt: null, refused: null }));
-    await storage.setItem("@training/v1/user:1/done/workout-b", JSON.stringify(record("b")));
+    await writeCompleted(storage, "user:1", [record("b")]);
     expect(await sync()).toEqual({ backedUp: 1, waiting: 0, refused: 1 });
     expect((await listOutbox(storage, "user:1"))[0].value.refused).toBe("Not valid");
     expect(await listCompleted(storage, "user:1")).toHaveLength(2);

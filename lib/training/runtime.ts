@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { PlanStore } from "./plan-store";
-import { TrainingStore, type KeyValueStorage, type Owner } from "./store";
+import { ownsEarlierData, TrainingStore, type KeyValueStorage, type Owner } from "./store";
 
 export const trainingStorage: KeyValueStorage = AsyncStorage;
 
@@ -26,6 +26,8 @@ export async function closeTraining(): Promise<void> {
   trainingStore.close();
   planStore.open(null);
   await trainingStorage.removeItem(LAST_OWNER_KEY).catch(() => {});
+  // Whoever signs in next is asked whether data from before V5 is theirs, instead of simply getting it.
+  await ownsEarlierData(trainingStorage, "guest").catch(() => {});
 }
 
 /** Whose workouts to read. Reminders can run before the sign-in state has loaded. */

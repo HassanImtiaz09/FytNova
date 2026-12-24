@@ -91,11 +91,6 @@ describe("Workout Comparison Mode", () => {
     expect(src).toContain("Now tap a second day to compare");
   });
 
-  it("should highlight selected compare days with blue", () => {
-    expect(src).toContain("isCompareSelected");
-    expect(src).toContain("rgba(124,176,255,0.7)");
-  });
-
   it("should show numbered badges on selected days", () => {
     expect(src).toContain("compareIndex");
   });
@@ -159,17 +154,6 @@ describe("Integration", () => {
     expect(src).toContain("import");
     expect(src).toContain("WeeklyGoalRings");
     expect(src).toContain("MaterialIcons");
-  });
-
-  it("should have all three features in the same calendar screen", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    // Goal rings
-    expect(src).toContain("WeeklyGoalRings");
-    // Compare mode
-    expect(src).toContain("compareMode");
-    // Streak tracking (existing)
-    expect(src).toContain("currentStreak");
-    expect(src).toContain("longestStreak");
   });
 
 });

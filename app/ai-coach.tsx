@@ -12,7 +12,7 @@ const LONGEST_QUESTION = 2000;
 
 const TROUBLE: Record<Trouble, { title: string; body: string }> = {
   limit: { title: "This month's answers are used up", body: "You get new ones on the first of next month." },
-  failed: { title: "The coach did not answer", body: "Your question is still here. Check your connection and try again." },
+  failed: { title: "The coach did not answer", body: "Your question is still here. Check your connection, or try again in a few minutes." },
 };
 
 function Bubble({ role, content }: ChatMessage) {
@@ -60,7 +60,7 @@ export default function CoachScreen() {
   const started = !!messages?.length;
 
   const ask = () => {
-    if (!question || waiting) return;
+    if (!question || waiting || !messages) return;
     send(question);
     setDraft("");
   };

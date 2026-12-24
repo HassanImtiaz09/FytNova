@@ -15,13 +15,15 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 
 import {
   deleteTypedWorkout,
+  keepAccountWorkouts,
   loadLogEntries,
   loadPastWorkouts,
   loadPreviousSets,
   loadSessions,
   moveEarlierData,
-  onlyOnServer,
+  onHistoryChange,
   saveTypedWorkout,
+  type AccountWorkout,
 } from "@/lib/training/history";
 import { openTrainingFor, trainingStorage } from "@/lib/training/runtime";
 import type { CompletedWorkout } from "@/lib/training/session";
@@ -105,7 +107,10 @@ describe("past workouts", () => {
   it("ignores damaged entries instead of failing", async () => {
     phone.set("@workout_sessions_local", '[null, {"completedAt":"nonsense"}, {"completedAt":"2026-12-18T18:00:00Z","completedExercisesJson":"{"}]');
     phone.set("@workout_log_history", "not json");
+    phone.set("@training/v1/guest/typed/broken", '{"loggedAt":"2026-12-18T18:00:00Z"}');
+    phone.set("@workout_progression_history", '{"squat":null}');
     expect(await loadPastWorkouts()).toHaveLength(1);
+    expect(await loadPreviousSets()).toEqual({});
   });
 
   it("deletes a typed-in workout from whichever store holds it", async () => {
@@ -158,16 +163,55 @@ describe("last time's sets", () => {
   });
 });
 
-describe("workouts on the server", () => {
-  it("are added only when this phone does not have them", async () => {
-    await writeCompleted(trainingStorage, "guest", [done("a", "2026-12-21", 60)]);
-    const local = await loadSessions();
-    const server = [
-      { operationId: "a", completedAt: "2026-12-21T18:40:00.000Z", durationMinutes: 40, completedExercisesJson: "[]" },
-      { operationId: null, completedAt: "2026-12-21T18:41:00.000Z", durationMinutes: 40, completedExercisesJson: '["Bench Press"]' },
-      { operationId: "other-phone", completedAt: "2026-12-20T18:40:00.000Z", durationMinutes: 40, completedExercisesJson: "[]" },
-      { operationId: null, completedAt: "2026-12-01T18:40:00.000Z", durationMinutes: 25, completedExercisesJson: "[]" },
-    ];
-    expect(onlyOnServer(server, local).map((s) => s.completedAt)).toEqual(["2026-12-20T18:40:00.000Z", "2026-12-01T18:40:00.000Z"]);
+describe("workouts in the account", () => {
+  const inAccount = (day: string, over: Partial<AccountWorkout> = {}): AccountWorkout => ({
+    operationId: null, dayName: "Monday", focus: "Push Day", completedExercisesJson: '["Bench Press"]', durationMinutes: 40, completedAt: `${day}T19:05:00.000Z`, ...over,
+  });
+  const ME = "user:1" as const;
+  const mine = async () => (await loadPastWorkouts(ME)).map((w) => [w.localDate, w.source, w.inAccount]);
+
+  it("are shown next to this phone's own, each once, also without a connection", async () => {
+    await writeCompleted(trainingStorage, ME, [done("a", "2026-12-21", 60), done("b", "2026-12-14", 60)]);
+    await keepAccountWorkouts(trainingStorage, ME, [
+      inAccount("2026-12-21", { operationId: "a", focus: "Renamed" }),
+      inAccount("2026-12-14"), // Sent by an older version, which had no ids.
+      inAccount("2026-12-07"),
+      inAccount("2026-11-30", { operationId: "other-phone" }),
+    ]);
+    expect(await mine()).toEqual([
+      ["2026-12-21", "player", true],
+      ["2026-12-14", "player", true],
+      ["2026-12-07", "account", true],
+      ["2026-11-30", "account", true],
+    ]);
+    expect((await loadPastWorkouts(ME))[2].exercises).toEqual([{ exerciseId: "ex:bench-press", name: "Bench Press", sets: null }]);
+  });
+
+  it("does not claim that a workout is there before it is", async () => {
+    await writeCompleted(trainingStorage, ME, [done("sent", "2026-12-21", 60), done("waiting", "2026-12-22", 60)]);
+    await trainingStorage.removeItem("@training/v1/user:1/outbox/sent");
+    await openTrainingFor(ME);
+    await saveTypedWorkout(typed("run", "2026-12-23"));
+    expect(await mine()).toEqual([
+      ["2026-12-23", "typed", false],
+      ["2026-12-22", "player", false],
+      ["2026-12-21", "player", true],
+    ]);
+  });
+
+  it("are not a guest's, or anyone else's", async () => {
+    await keepAccountWorkouts(trainingStorage, ME, [inAccount("2026-12-21")]);
+    await writeCompleted(trainingStorage, "guest", [done("g", "2026-12-20", 60)]);
+    expect((await loadPastWorkouts("guest")).map((w) => [w.id, w.inAccount])).toEqual([["g", false]]);
+    expect(await loadPastWorkouts("user:2")).toEqual([]);
+  });
+
+  it("tells the screens only when something changed", async () => {
+    const heard = vi.fn();
+    const stop = onHistoryChange(heard);
+    await keepAccountWorkouts(trainingStorage, ME, [inAccount("2026-12-21")]);
+    await keepAccountWorkouts(trainingStorage, ME, [inAccount("2026-12-21")]);
+    stop();
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

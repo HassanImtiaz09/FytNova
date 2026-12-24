@@ -8,12 +8,13 @@ import { Button, ChoiceRow, Header, Heading, Notice, Screen, SegmentBar, Text, t
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 import { BodyDetailsForm, TargetSummary } from "@/components/nutrition/food-target-form";
 import { DayPicker } from "@/components/training/day-picker";
+import { GuestWorkoutsNotice } from "@/components/training/guest-workouts-notice";
 import { space } from "@/design/tokens";
 import { useAuth } from "@/hooks/use-auth";
 import { useCalories } from "@/lib/calorie-context";
 import { useGuestAuth } from "@/lib/guest-auth";
 import { NO_DETAILS, estimateTarget, withCalories, type BodyDetails } from "@/lib/nutrition/food-target";
-import { useSaveProfile } from "@/lib/profile/use-save-profile";
+import { earlierAnswers, useSaveProfile } from "@/lib/profile/use-save-profile";
 import { planStore } from "@/lib/training/runtime";
 import { DEFAULT_DAYS, GOALS, PLACES, STYLE_FOR, buildStarterPlan, type Goal, type Place } from "@/lib/training/starter-plans";
 import { usePlan } from "@/lib/training/training-provider";
@@ -77,7 +78,8 @@ export default function FirstRunScreen() {
         daysPerWeek: weekdays.length,
         ...(target ? { body: target.details, calorieTarget: target.calories } : null),
       });
-      await planStore.savePlan({ schedule: buildStarterPlan({ goal, place, weekdays }) });
+      // Never in place of a plan that is there, such as one from another phone.
+      if (!planStore.getState().plan) await planStore.savePlan({ schedule: buildStarterPlan({ goal, place, weekdays }) });
       if (target) await saveTarget(target);
       await AsyncStorage.setItem("@onboarding_complete", "true");
       router.replace("/(tabs)" as never);
@@ -85,6 +87,14 @@ export default function FirstRunScreen() {
       setProblem(true);
       setSaving(false);
     }
+  };
+
+  /** A guest who brought a plan along has answered these questions before. */
+  const skipIfAnswered = async () => {
+    const answers = await earlierAnswers();
+    if (!answers.goal || !planStore.getState().plan) return;
+    await saveProfile(answers);
+    router.replace("/(tabs)" as never);
   };
 
   const { title, detail } = STEPS[step];
@@ -118,6 +128,7 @@ export default function FirstRunScreen() {
         </View>
         {problem ? <Notice tone="warning" title="Your answers were not saved" body="Check your connection and try again." /> : null}
 
+        {step === 0 ? <GuestWorkoutsNotice onAdded={() => skipIfAnswered().catch(() => {})} /> : null}
         {step === 0 ? (
           <Answers>
             {GOALS.map(({ key, label }) => (

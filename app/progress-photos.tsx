@@ -167,7 +167,7 @@ function DeleteSheet({ entry, onClose, onDelete }: { entry: BodyEntry | null; on
           ? "It disappears from the app. An older version also stored it online, and we can't delete that copy yet."
           : "It is deleted from this phone. There is no other copy in FytNova."}
       </Text>
-      {failed ? <Notice tone="warning" title="It was not deleted" body="Check your connection and try again." /> : null}
+      {failed ? <Notice tone="warning" title="It was not deleted" body="It is still here. Please try again later." /> : null}
       <Button label="Delete" variant="secondary" destructive loading={busy} onPress={confirm} fullWidth />
       <Button label="Keep it" variant="ghost" disabled={busy} onPress={close} fullWidth />
     </Sheet>

@@ -1,26 +1,24 @@
 /**
  * WeeklyGoalRings — Circular progress indicators for weekly fitness goals.
  *
- * Displays three concentric rings (Steps, Calories, Workouts) that fill
- * based on progress toward the user's weekly targets. Ties into the
- * existing goal-tracking system via AsyncStorage.
+ * Concentric rings that fill with progress toward the weekly targets. Steps
+ * and calories only appear when a health app has measured them this week.
  */
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { View, Text, TouchableOpacity, Platform } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import Animated, { FadeIn, useSharedValue, useAnimatedProps, withTiming, Easing } from "react-native-reanimated";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
 
 import { UI, SF } from "@/constants/ui-colors";
 import {
-  getWeeklyGoals, calculateWeeklyProgress, getWorkoutsThisWeek,
-  isGoalTrackingEnabled, type WeeklyProgress, type WeeklyGoals,
+  getWeeklyGoals, calculateWeeklyProgress, workoutsThisWeek,
+  isGoalTrackingEnabled, measuredThisWeek, type WeeklyGoals,
 } from "@/lib/goal-tracking";
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+import { useTraining } from "@/lib/training/training-provider";
+import { useWearable } from "@/lib/wearable-context";
 
 // ── Ring Config ─────────────────────────────────────────────────
 interface RingDef {
@@ -46,45 +44,27 @@ interface WeeklyGoalRingsProps {
 }
 
 export function WeeklyGoalRings({ compact = false, onPress }: WeeklyGoalRingsProps) {
-  const [progress, setProgress] = useState<WeeklyProgress | null>(null);
-  const [enabled, setEnabled] = useState(true);
+  const { past } = useTraining();
+  const { history } = useWearable();
+  const measured = useMemo(() => measuredThisWeek(history), [history]);
+  /** Null while loading, and when goals are switched off. */
+  const [goals, setGoals] = useState<WeeklyGoals | null>(null);
   const [expanded, setExpanded] = useState(false);
-
-  const loadProgress = useCallback(async () => {
-    try {
-      const [goalEnabled, goals, workouts] = await Promise.all([
-        isGoalTrackingEnabled(),
-        getWeeklyGoals(),
-        getWorkoutsThisWeek(),
-      ]);
-      setEnabled(goalEnabled);
-      if (!goalEnabled) return;
-
-      // For steps/calories, use stored wearable data or defaults
-      const stepsRaw = await AsyncStorage.getItem("@wearable_steps_avg");
-      const calsRaw = await AsyncStorage.getItem("@wearable_calories_avg");
-      const avgSteps = stepsRaw ? parseInt(stepsRaw) : 0;
-      const avgCalories = calsRaw ? parseInt(calsRaw) : 0;
-
-      const prog = calculateWeeklyProgress(goals, {
-        avgDailySteps: avgSteps,
-        avgDailyCalories: avgCalories,
-        workoutsThisWeek: workouts,
-      });
-      setProgress(prog);
-    } catch (e) {
-      console.warn("[WeeklyGoalRings] Failed to load:", e);
-    }
-  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadProgress();
-    }, [loadProgress])
+      Promise.all([isGoalTrackingEnabled(), getWeeklyGoals()]).then(([enabled, saved]) => setGoals(enabled ? saved : null), () => {});
+    }, []),
   );
 
-  if (!enabled || !progress) return null;
+  if (!goals || !past) return null;
 
+  const progress = calculateWeeklyProgress(goals, {
+    avgDailySteps: measured?.steps ?? 0,
+    avgDailyCalories: measured?.calories ?? 0,
+    workoutsThisWeek: workoutsThisWeek(past),
+  });
+  const rings = measured ? RINGS : RINGS.filter((ring) => ring.key === "workouts");
   const size = compact ? 80 : 110;
   const strokeWidth = compact ? 6 : 8;
   const gap = compact ? 7 : 9;
@@ -113,7 +93,7 @@ export function WeeklyGoalRings({ compact = false, onPress }: WeeklyGoalRingsPro
           {/* Rings SVG */}
           <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
             <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-              {RINGS.map((ring, i) => {
+              {rings.map((ring, i) => {
                 const radius = (size / 2) - strokeWidth / 2 - (i * gap);
                 const circumference = 2 * Math.PI * radius;
                 const pct = Math.min(100, progress[ring.key].percentage);
@@ -155,7 +135,7 @@ export function WeeklyGoalRings({ compact = false, onPress }: WeeklyGoalRingsPro
                 fontFamily: "DMSans_700Bold",
                 fontSize: compact ? 14 : 18,
               }}>
-                {Math.round((progress.steps.percentage + progress.calories.percentage + progress.workouts.percentage) / 3)}%
+                {Math.round(rings.reduce((sum, ring) => sum + progress[ring.key].percentage, 0) / rings.length)}%
               </Text>
               {!compact && (
                 <Text style={{ color: SF.muted, fontSize: 9, fontFamily: "DMSans_400Regular" }}>
@@ -179,7 +159,7 @@ export function WeeklyGoalRings({ compact = false, onPress }: WeeklyGoalRingsPro
               </View>
             </View>
 
-            {RINGS.map(ring => {
+            {rings.map(ring => {
               const data = progress[ring.key];
               return (
                 <View key={ring.key} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

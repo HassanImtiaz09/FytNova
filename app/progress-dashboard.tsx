@@ -47,7 +47,7 @@ export default function BodyTrendsScreen() {
         <>
           <Trends log={log} />
           <CheckIns log={log} onRemove={remove} />
-          {waiting ? <Text variant="caption" tone="muted">Some of these are not in your account yet. They are backed up when you are online.</Text> : null}
+          {waiting ? <Text variant="caption" tone="muted">Some of these are only on this phone so far. The app keeps trying to back them up.</Text> : null}
         </>
       ) : null}
     </Screen>

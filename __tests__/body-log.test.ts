@@ -29,6 +29,8 @@ function fakeAccount(entries: AccountEntry[] = [], checkIns: AccountCheckIn[] = 
   const account = {
     kept: entries,
     lose: false,
+    current: true,
+    isReady: async () => account.current,
     entries: async () => account.kept,
     checkIns: async () => checkIns,
     save: vi.fn(async (entry: BodyEntry) => {
@@ -72,6 +74,18 @@ describe("keeping the log", () => {
   it("keeps both of two entries added at once", async () => {
     await Promise.all([add(weighed("a", "2026-12-01T08:00:00.000Z", 80)), add(weighed("b", "2026-12-02T08:00:00.000Z", 79))]);
     expect((await loadBodyLog(storage, ME)).map((entry) => entry.id)).toEqual(["b", "a"]);
+  });
+
+  it("never saves a log without the older entries because those could not be read", async () => {
+    data.set("@progress_photos", JSON.stringify([{ uri: "file:///cache/b.jpg", date: "2026-10-01T08:00:00.000Z" }]));
+    const read = storage.getItem;
+    storage.getItem = async (key) => {
+      if (key === "@progress_photos") throw new Error("database is locked");
+      return read(key);
+    };
+    await expect(add(weighed("a", "2026-12-01T08:00:00.000Z", 80))).rejects.toThrow("locked");
+    storage.getItem = read;
+    expect(await loadBodyLog(storage, ME)).toHaveLength(1);
   });
 
   it("never writes over a log it cannot read", async () => {
@@ -133,6 +147,30 @@ describe("backing up to the account", () => {
   it("deletes nothing when the account may have more than it sent", () => {
     const many = Array.from({ length: ACCOUNT_LIMIT }, (_, i) => ({ id: i + 100, weightKg: 70 + i / 100, bodyFatPercent: null, note: null, recordedAt: "2026-12-03T08:00:00.000Z" }));
     expect(mergeAccount([{ ...weighed("old", "2024-01-01T08:00:00.000Z", 85), accountId: 5 }], many, []).some((entry) => entry.id === "old")).toBe(true);
+  });
+
+  it("waits while the server is too old to delete them with the account", async () => {
+    await add(weighed("a", "2026-12-01T08:00:00.000Z", 80));
+    const account = fakeAccount();
+    account.current = false;
+    await backUp(account);
+    expect(account.save).not.toHaveBeenCalled();
+    account.current = true;
+    await backUp(account);
+    expect(account.kept).toHaveLength(1);
+  });
+
+  it("does not let one entry the server won't take hold up the others", async () => {
+    await add(weighed("a", "2026-12-01T08:00:00.000Z", 80));
+    await add(weighed("b", "2026-12-02T08:00:00.000Z", 79));
+    await add(weighed("c", "2026-12-03T08:00:00.000Z", 78));
+    const account = fakeAccount();
+    const { save } = account;
+    await backUp({ ...account, save: async (entry) => {
+      if (entry.id === "b") throw Object.assign(new Error("too long"), { data: { httpStatus: 400 } });
+      return save(entry);
+    } });
+    expect((await loadBodyLog(storage, ME)).map((entry) => [entry.id, entry.accountId !== undefined])).toEqual([["c", true], ["b", false], ["a", true]]);
   });
 
   it("stops when someone else signs in", async () => {

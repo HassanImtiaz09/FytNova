@@ -15,6 +15,12 @@ export interface ProfileAnswers {
 
 const PROFILE_KEY = "@guest_profile";
 
+/** What was answered on this phone before, also as a guest. Without the body details. */
+export async function earlierAnswers(): Promise<ProfileAnswers> {
+  const { goal, workoutStyle, daysPerWeek, dietaryPreference } = JSON.parse((await AsyncStorage.getItem(PROFILE_KEY)) ?? "{}");
+  return { goal, workoutStyle, daysPerWeek, dietaryPreference };
+}
+
 /** Keeps what the person told us: on the phone, and in their account when they have one. */
 export function useSaveProfile() {
   const { isAuthenticated } = useAuth();

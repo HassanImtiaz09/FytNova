@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { createWorkoutBackend, type ServerWorkout } from "../lib/training/backend";
+
+vi.mock("@/constants/oauth", () => ({}));
+vi.mock("@/lib/_core/auth", () => ({}));
+
+import { createWorkoutBackend } from "../lib/training/backend";
 import type { CompletedWorkout } from "../lib/training/session";
+import { isServerCurrent } from "../lib/trpc";
+import { appRouter } from "../server/routers";
 
 const record: CompletedWorkout = {
   schemaVersion: 1,
@@ -17,18 +23,10 @@ const record: CompletedWorkout = {
   exercises: [{ exerciseId: "ex:bench-press", name: "Bench Press", plannedSets: 1, sets: [{ weight: 60, reps: 8, seconds: null, effort: null, loggedAt: null }] }],
 };
 
-const backend = (rows: ServerWorkout[] = []) => {
+const backend = () => {
   const logSession = vi.fn(async () => ({ success: true }));
-  return { logSession, ...createWorkoutBackend({ logSession, getAllSessions: async () => rows }) };
+  return { logSession, ...createWorkoutBackend({ logSession, isCurrent: async () => true }) };
 };
-const row = (patch: Partial<ServerWorkout> = {}): ServerWorkout => ({
-  dayName: "Monday",
-  durationMinutes: 40,
-  completedExercisesJson: '["Bench Press"]',
-  completedAt: "2026-12-21T09:41:00.000Z",
-  ...patch,
-});
-const sentAt = Date.parse("2026-12-21T09:40:30.000Z");
 
 describe("sending workouts to the server", () => {
   it("says which account it expects, so a workout cannot land in someone else's", async () => {
@@ -37,23 +35,25 @@ describe("sending workouts to the server", () => {
     expect(api.logSession).toHaveBeenCalledWith(expect.objectContaining({ expectedUserId: 7, record, planId: 4, focus: "Push" }));
   });
 
-  it("recognises a workout that already arrived", async () => {
-    expect(await backend([row({ operationId: record.id })]).has(record, sentAt)).toBe(true);
-    expect(await backend([row({ operationId: "another" })]).has(record, sentAt)).toBe(false);
-  });
-
-  it("matches on content when the server has no ids yet, but not to last week's", async () => {
-    expect(await backend([row()]).has(record, sentAt)).toBe(true);
-    expect(await backend([row({ completedAt: "2026-12-14T09:41:00.000Z" })]).has(record, sentAt)).toBe(false);
-    expect(await backend([row({ durationMinutes: 41 })]).has(record, sentAt)).toBe(false);
-  });
-
-  it("retries trouble, stops when signed out, and does not resend what was refused", () => {
-    const { explain } = backend();
+  it("tries again after trouble or a changed sign-in, but not what the server will never take", () => {
+    const { refusal } = backend();
     const status = (httpStatus: number) => Object.assign(new Error("no"), { data: { httpStatus } });
-    expect(explain(new TypeError("Network request failed")).kind).toBe("retry");
-    expect([408, 429, 500, 503].map((s) => explain(status(s)).kind)).toEqual(["retry", "retry", "retry", "retry"]);
-    expect(explain(status(401)).kind).toBe("signedOut");
-    expect(explain(status(400))).toEqual({ kind: "refused", reason: "no" });
+    expect(refusal(new TypeError("Network request failed"))).toBeNull();
+    expect([401, 403, 408, 429, 500, 503].map((code) => refusal(status(code)))).toEqual(Array(6).fill(null));
+    expect(refusal(status(400))).toBe("no");
+  });
+});
+
+describe("whether the server can keep a whole workout", () => {
+  const answering = (answer: () => Promise<unknown>) => ({ system: { health: { query: answer } } }) as never;
+
+  it("is what today's server says", async () => {
+    const server = appRouter.createCaller({ user: null, req: {}, res: {} } as never);
+    expect(await isServerCurrent(answering(() => server.system.health({ timestamp: 1 })))).toBe(true);
+  });
+
+  it("is no for a server from before, and unknown when it cannot be reached", async () => {
+    expect(await isServerCurrent(answering(async () => ({ ok: true })))).toBe(false);
+    await expect(isServerCurrent(answering(() => Promise.reject(new Error("offline"))))).rejects.toThrow("offline");
   });
 });

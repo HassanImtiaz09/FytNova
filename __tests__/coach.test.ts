@@ -85,6 +85,16 @@ describe("the chat endpoint", () => {
     expect(mocks.claude.mock.calls[0][0].system).not.toMatch(/9000|61/);
   });
 
+  it("cuts what the app adds by itself when it is too long, rather than give no answer", async () => {
+    mocks.claude.mockResolvedValue(claudeSays("Yes."));
+    const history: ChatMessage[] = [{ role: "user", content: "Hi" }, { role: "assistant", content: "b".repeat(9000) }];
+    expect((await guest.aiCoach.chat({ message: "Hi", history, profile: { training: "a".repeat(9000) } })).reply).toBe("Yes.");
+    const { system, messages } = mocks.claude.mock.calls[0][0];
+    expect(system).toContain("a".repeat(4000));
+    expect(system).not.toContain("a".repeat(4001));
+    expect(messages[1].content).toHaveLength(8000);
+  });
+
   it("refuses an empty question", async () => {
     await expect(guest.aiCoach.chat({ message: "   " })).rejects.toThrow();
   });
@@ -94,6 +104,7 @@ describe("what the coach is told", () => {
   const workout = (over: Partial<PastWorkout> = {}): PastWorkout => ({
     id: "1",
     source: "player",
+    inAccount: true,
     title: "Upper body",
     dayName: "Monday",
     completedAt: "2026-12-21T18:00:00.000Z",

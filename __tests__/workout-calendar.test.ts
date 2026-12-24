@@ -35,12 +35,6 @@ describe("Workout Calendar Screen Structure", () => {
     expect(src).toContain("@/components/screen-container");
   });
 
-  it("imports trpc for server data fetching", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("trpc");
-    expect(src).toContain("@/lib/trpc");
-  });
-
   it("imports Haptics for press feedback", () => {
     const src = readFile("app/workout-calendar.tsx");
     expect(src).toContain("expo-haptics");
@@ -116,44 +110,6 @@ describe("Monthly Calendar View", () => {
 });
 
 // ── Streak Tracking ─────────────────────────────────────────────
-describe("Streak Tracking", () => {
-  it("calculates currentStreak, longestStreak, totalWorkouts, thisMonthCount", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("currentStreak");
-    expect(src).toContain("longestStreak");
-    expect(src).toContain("totalWorkouts");
-    expect(src).toContain("thisMonthCount");
-  });
-
-  it("current streak checks consecutive days ending today or yesterday", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    // Streak starts from today, falls back to yesterday if no workout today
-    expect(src).toContain("checkDate.getDate() - 1");
-    expect(src).toContain("workoutDates.has(dateKey(checkDate))");
-  });
-
-  it("longest streak iterates sorted dates and tracks consecutive runs", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("sortedDates");
-    expect(src).toContain("Math.abs(diff - 1) < 0.1");
-  });
-
-  it("displays streak stats in stat cards", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("StatCard");
-    expect(src).toContain("local-fire-department");
-    expect(src).toContain("emoji-events");
-    expect(src).toContain("fitness-center");
-    expect(src).toContain("calendar-today");
-  });
-
-  it("shows motivational streak message", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("streakMessage");
-    expect(src).toContain("Start your streak today!");
-    expect(src).toContain("building a habit");
-  });
-});
 
 // ── Activity Heatmap ────────────────────────────────────────────
 describe("Activity Heatmap", () => {
@@ -185,13 +141,6 @@ describe("Activity Heatmap", () => {
     const src = readFile("app/workout-calendar.tsx");
     expect(src).toContain("Less");
     expect(src).toContain("More");
-  });
-
-  it("shows activity summary with active days, workouts, and consistency percentage", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("LAST 13 WEEKS");
-    expect(src).toContain("Active Days");
-    expect(src).toContain("Consistency");
   });
 
   it("heatmap cells are tappable to show day details", () => {
@@ -236,18 +185,6 @@ describe("Day Detail Modal", () => {
 
 // ── Data Sources ────────────────────────────────────────────────
 describe("Data Sources", () => {
-  it("reads every workout on the phone from the shared history", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("loadSessions()");
-    expect(src).toContain("onlyOnServer(");
-  });
-
-  it("fetches server sessions via trpc for authenticated users", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("trpc.workoutPlan.getAllSessions.useQuery");
-    expect(src).toContain("enabled: isAuthenticated");
-  });
-
   it("merges all data sources into a unified sessionsByDate map", () => {
     const src = readFile("app/workout-calendar.tsx");
     expect(src).toContain("sessionsByDate");

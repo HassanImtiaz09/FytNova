@@ -2,24 +2,21 @@
  * Backs finished workouts up to the person's account.
  *
  * The phone's copy is the original. An upload leaves the queue only when the
- * server has answered that it is saved, so "backed up" is never a guess.
+ * server has answered that it is saved, so "backed up" is never a guess. The
+ * server knows a workout by its id, so sending one twice does no harm.
  */
 import type { CompletedWorkout } from "./session";
 import { donePrefix, listOutbox, outboxPrefix, type KeyValueStorage, type OutboxEntry, type Owner } from "./store";
 
 export type AccountOwner = Exclude<Owner, "guest">;
 
-export type SaveFailure =
-  | { kind: "retry" } // No connection, or the server is having trouble.
-  | { kind: "signedOut" }
-  | { kind: "refused"; reason: string }; // Sending the same thing again cannot work.
-
 export interface WorkoutBackend {
+  /** False while the server would lose part of a workout. */
+  isReady(): Promise<boolean>;
   /** Resolves only when the server confirms the workout is saved. */
   save(record: CompletedWorkout, userId: number): Promise<void>;
-  /** True when the server already has this workout, sent at or after `since`. */
-  has(record: CompletedWorkout, since: number): Promise<boolean>;
-  explain(error: unknown): SaveFailure;
+  /** Why the server will never take this workout. Null when it can work later. */
+  refusal(error: unknown): string | null;
 }
 
 export interface SyncResult {
@@ -39,61 +36,45 @@ export function backUpWorkouts(
   storage: KeyValueStorage,
   owner: AccountOwner,
   backend: WorkoutBackend,
-  options: { now: () => number; isCurrentOwner: () => boolean },
+  isCurrentOwner: () => boolean,
 ): Promise<SyncResult> {
   const current = running.get(owner);
   if (current) return current;
-  const job = send(storage, owner, backend, options).finally(() => running.delete(owner));
+  const job = send(storage, owner, backend, isCurrentOwner).finally(() => running.delete(owner));
   running.set(owner, job);
   return job;
 }
 
-async function send(
-  storage: KeyValueStorage,
-  owner: AccountOwner,
-  backend: WorkoutBackend,
-  { now, isCurrentOwner }: { now: () => number; isCurrentOwner: () => boolean },
-): Promise<SyncResult> {
+async function send(storage: KeyValueStorage, owner: AccountOwner, backend: WorkoutBackend, isCurrentOwner: () => boolean): Promise<SyncResult> {
   const queue = await listOutbox(storage, owner);
-  const result: SyncResult = { backedUp: 0, waiting: 0, refused: 0 };
-  let stopped = false;
+  const toSend = queue.filter((row) => !row.value.refused);
+  const result: SyncResult = { backedUp: 0, waiting: 0, refused: queue.length - toSend.length };
+  if (toSend.length === 0) return result;
 
-  for (const { id, value: entry } of queue) {
-    if (entry.refused) {
-      result.refused++;
-      continue;
-    }
+  let canSend = await backend.isReady().catch(() => false);
+  // What failed before goes last, so one workout can never hold up all the others.
+  for (const { id, value: entry } of toSend.sort((a, b) => a.value.attempts - b.value.attempts)) {
+    const key = outboxPrefix(owner) + id;
+    const raw = canSend ? await storage.getItem(donePrefix(owner) + id) : null;
     // The sign-in on this phone is shared, so check whose it is right before every upload.
-    if (stopped || !isCurrentOwner()) {
+    if (!canSend || !isCurrentOwner()) {
       result.waiting++;
       continue;
     }
-    const key = outboxPrefix(owner) + id;
-    const raw = await storage.getItem(donePrefix(owner) + id);
     if (!raw) {
       await storage.removeItem(key);
       continue;
     }
-    const record = JSON.parse(raw) as CompletedWorkout;
-    const firstSentAt = entry.firstSentAt ?? now();
-    const attempt: OutboxEntry = { attempts: entry.attempts + 1, firstSentAt, refused: null };
     try {
-      // An earlier try may have arrived even though its reply did not.
-      const alreadyThere = entry.firstSentAt !== null && (await backend.has(record, entry.firstSentAt));
-      if (!alreadyThere) {
-        // Written before sending: if the app dies now, the next try knows to look first.
-        await storage.setItem(key, JSON.stringify(attempt));
-        await backend.save(record, userIdOf(owner));
-      }
+      await backend.save(JSON.parse(raw) as CompletedWorkout, userIdOf(owner));
       await storage.removeItem(key);
       result.backedUp++;
     } catch (error) {
-      const failure = backend.explain(error);
-      if (failure.kind === "refused") {
-        await storage.setItem(key, JSON.stringify({ ...attempt, refused: failure.reason }));
-        result.refused++;
-      } else {
-        stopped = true;
+      const refused = backend.refusal(error);
+      await storage.setItem(key, JSON.stringify({ attempts: entry.attempts + 1, refused } satisfies OutboxEntry));
+      if (refused) result.refused++;
+      else {
+        canSend = false;
         result.waiting++;
       }
     }

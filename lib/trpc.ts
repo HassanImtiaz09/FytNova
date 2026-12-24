@@ -2,6 +2,7 @@ import { createTRPCReact } from "@trpc/react-query";
 import { httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import type { AppRouter } from "@/server/routers";
+import { API_VERSION } from "@/shared/api-version";
 import { getApiBaseUrl } from "@/constants/oauth";
 import * as Auth from "@/lib/_core/auth";
 
@@ -13,6 +14,12 @@ import * as Auth from "@/lib/_core/auth";
  * use the same serialization format (superjson).
  */
 export const trpc = createTRPCReact<AppRouter>();
+
+/** False while the server is older than this app needs. Rejects when it can't be reached. */
+export async function isServerCurrent(client: ReturnType<typeof trpc.useUtils>["client"]): Promise<boolean> {
+  const { api } = (await client.system.health.query({ timestamp: Date.now() })) as { api?: number };
+  return (api ?? 1) >= API_VERSION;
+}
 
 /**
  * Creates the tRPC client with proper configuration.

@@ -5,7 +5,7 @@ export { Chip, type ChipProps } from "./chip";
 export { ChoiceRow, type ChoiceRowProps } from "./choice-row";
 export { CutBox, type CutBoxProps } from "./cut-box";
 export { DotTimer, type DotTimerProps } from "./dot-timer";
-export { clockText, spokenTime } from "./format";
+export { clockText, counted, listed, spokenTime } from "./format";
 export { Heading, Slash, type HeadingProps } from "./heading";
 export { Divider, IconTile, ListRow, type ListRowProps } from "./list-row";
 export { Empty, Notice, type EmptyProps, type NoticeProps } from "./notice";

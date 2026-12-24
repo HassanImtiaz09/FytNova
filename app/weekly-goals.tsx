@@ -104,7 +104,7 @@ export default function WeeklyGoalsScreen() {
                 <MaterialIcons name="flag" size={20} color={SF.gold} />
                 <View>
                   <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 15 }}>Goal Tracking</Text>
-                  <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 11 }}>Show progress rings on dashboard</Text>
+                  <Text style={{ color: SF.muted, fontFamily: "DMSans_400Regular", fontSize: 11 }}>Show the rings on your calendar. Steps and calories need a connected health app.</Text>
                 </View>
               </View>
               <TouchableOpacity

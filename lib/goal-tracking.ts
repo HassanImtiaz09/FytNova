@@ -7,7 +7,9 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { loadPastWorkouts } from "@/lib/training/history";
+import { localDateOf } from "@/lib/local-date";
+import type { PastWorkout } from "@/lib/training/history";
+import type { DailyWearableEntry, WearableStats } from "@/lib/wearable-context";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -106,7 +108,7 @@ function getWeekBounds(): { weekStart: Date; weekEnd: Date; daysElapsed: number;
 }
 
 export function getCurrentWeekStart(): string {
-  return getWeekBounds().weekStart.toISOString().split("T")[0];
+  return localDateOf(getWeekBounds().weekStart);
 }
 
 // ── CRUD Operations ───────────────────────────────────────────────
@@ -175,25 +177,26 @@ export function calculateWeeklyProgress(
     steps: { current: Math.round(input.avgDailySteps), target: goals.stepsTarget, percentage: stepsProgress },
     calories: { current: Math.round(input.avgDailyCalories), target: goals.caloriesTarget, percentage: caloriesProgress },
     workouts: { current: input.workoutsThisWeek, target: goals.workoutsTarget, percentage: workoutsProgress },
-    weekStart: weekStart.toISOString().split("T")[0],
-    weekEnd: weekEnd.toISOString().split("T")[0],
+    weekStart: localDateOf(weekStart),
+    weekEnd: localDateOf(weekEnd),
     daysElapsed,
     daysRemaining,
   };
 }
 
-// ── Workout Count Helper ──────────────────────────────────────────
+/** Daily averages of what a health app measured this week. Null when it measured nothing. */
+export function measuredThisWeek(days: DailyWearableEntry[]): { steps: number; calories: number } | null {
+  const week = days.filter((day) => day.date >= getCurrentWeekStart());
+  if (week.length === 0) return null;
+  const average = (pick: (stats: WearableStats) => number) => week.reduce((sum, day) => sum + pick(day.stats), 0) / week.length;
+  return { steps: average((stats) => stats.steps), calories: average((stats) => stats.activeCalories) };
+}
 
-export async function getWorkoutsThisWeek(): Promise<number> {
-  try {
-    const { weekStart, weekEnd } = getWeekBounds();
-    return (await loadPastWorkouts()).filter((w) => {
-      const d = new Date(w.completedAt);
-      return d >= weekStart && d <= weekEnd;
-    }).length;
-  } catch {
-    return 0;
-  }
+/** How many workouts belong to this week. */
+export function workoutsThisWeek(past: PastWorkout[]): number {
+  const { weekStart, weekEnd } = getWeekBounds();
+  const [first, last] = [localDateOf(weekStart), localDateOf(weekEnd)];
+  return past.filter(({ localDate }) => localDate >= first && localDate <= last).length;
 }
 
 // ── Goal History ──────────────────────────────────────────────────

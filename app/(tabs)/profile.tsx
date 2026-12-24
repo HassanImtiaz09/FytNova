@@ -1,10 +1,10 @@
 /** Your account: name and photo, what the app knows about you, signing in and out, and erasing. */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Image, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { Button, Chip, CutBox, Header, Notice, Screen, SectionHeader, Sheet, Text, TextField } from "@/components/ds";
+import { Button, Chip, CutBox, Header, Notice, Screen, SectionHeader, Sheet, Text, TextField, counted, listed } from "@/components/ds";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { LinkList } from "@/components/navigation/link-list";
 import { UI } from "@/constants/ui-colors";
@@ -14,6 +14,9 @@ import { erasePhone } from "@/lib/account/erase-phone";
 import { useGuestAuth } from "@/lib/guest-auth";
 import { useSaveProfile } from "@/lib/profile/use-save-profile";
 import { useThemeScheme } from "@/lib/theme-provider";
+import { waitsForBackup } from "@/lib/progress/body-log";
+import { useBodyLog } from "@/lib/progress/use-body-log";
+import { useTraining } from "@/lib/training/training-provider";
 import { usePreferences } from "@/lib/training/use-preferences";
 import { trpc } from "@/lib/trpc";
 import { useUserProfile } from "@/lib/user-profile-context";
@@ -157,10 +160,18 @@ function PhotoSheet({ visible, onClose }: QuestionProps) {
 
 function SignOutSheet({ visible, onClose }: QuestionProps) {
   const { logout } = useAuth();
+  const { onlyHere, session, backUpNow } = useTraining();
+  const { log } = useBodyLog();
   const { busy, failed, run } = useErase();
+  useEffect(() => {
+    if (visible) backUpNow();
+  }, [visible, backUpNow]);
+  const checkIns = log?.filter(waitsForBackup).length ?? 0;
+  const missing = listed([session !== null && "a workout in progress", onlyHere > 0 && counted(onlyHere, "workout"), checkIns > 0 && counted(checkIns, "check-in")]);
   return (
     <Sheet visible={visible} onClose={onClose} title="Sign out?">
-      <Text>Your backed-up workouts stay in your account. Meals, photos, check-ins and settings are only on this phone.</Text>
+      <Text>What is backed up stays in your account. Your plan, meals, photos and settings are only on this phone.</Text>
+      {missing ? <Notice tone="warning" title={`Not in your account: ${missing}`} body="Erasing this phone deletes this for good." /> : null}
       {failed ? <EraseFailed /> : null}
       <Button label="Sign out, keep my data here" onPress={() => { onClose(); logout(); }} disabled={busy} fullWidth />
       <Button label="Sign out and erase this phone" variant="secondary" destructive onPress={() => run(logout)} loading={busy} fullWidth />
@@ -182,14 +193,31 @@ function EraseSheet({ visible, onClose }: QuestionProps) {
 
 function DeleteSheet({ visible, onClose }: QuestionProps) {
   const { logout } = useAuth();
-  const { mutateAsync: deleteAccount } = trpc.auth.deleteAccount.useMutation();
+  const { mutateAsync } = trpc.auth.deleteAccount.useMutation();
   const { busy, failed, run } = useErase();
+  // Without an answer nobody can tell whether the account still exists.
+  const [maybeGone, setMaybeGone] = useState(false);
+  const deleteAccount = async () => {
+    try {
+      await mutateAsync();
+      setMaybeGone(true);
+    } catch (error) {
+      const status = (error as { data?: { httpStatus?: number } } | null)?.data?.httpStatus;
+      if (status === 401 && maybeGone) return; // It is gone: nobody is signed in any more.
+      if (status === undefined) setMaybeGone(true);
+      throw error;
+    }
+  };
   return (
     <Sheet visible={visible} onClose={onClose} title="Delete your account?">
       <Text>This deletes your account with its workouts, meals, scans and check-ins, and erases this phone. It cannot be undone.</Text>
       <Notice title="Uploaded photos" body="Photos you sent for scans, check-ins and meals stay in our storage. We cannot delete them from here yet." />
       <Notice title="Paying for a membership?" body="Cancel it first, under You, then Membership. Deleting your account does not stop the payments." />
-      {failed ? <Notice tone="warning" title="Your account was not deleted" body="Check your connection and try again. Nothing on this phone has changed." /> : null}
+      {failed && maybeGone ? (
+        <Notice tone="warning" title="Not finished yet" body="Your account may already be gone, but this phone was not erased. Check your connection and try again." />
+      ) : failed ? (
+        <Notice tone="warning" title="Your account was not deleted" body="Please try again in a few minutes. Nothing on this phone has changed." />
+      ) : null}
       <Button label="Delete for good" variant="secondary" destructive onPress={() => run(async () => { await deleteAccount(); await logout(); })} loading={busy} fullWidth />
       <Button label="Keep my account" variant="ghost" onPress={onClose} disabled={busy} fullWidth />
     </Sheet>

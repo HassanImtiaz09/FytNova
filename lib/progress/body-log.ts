@@ -40,6 +40,8 @@ export interface AccountCheckIn {
   createdAt: Date | string;
 }
 export interface BodyAccount {
+  /** False while the server is too old to delete check-ins together with the account. */
+  isReady(): Promise<boolean>;
   entries(): Promise<AccountEntry[]>;
   checkIns(): Promise<AccountCheckIn[]>;
   /** Resolves with the entry's number once the server has it. */
@@ -81,8 +83,9 @@ function entryFrom(
 const isEntry = (entry: BodyEntry | null): entry is BodyEntry => entry !== null;
 
 async function readOldList(storage: KeyValueStorage, key: string): Promise<any[]> {
+  const saved = await storage.getItem(key);
   try {
-    const list = JSON.parse((await storage.getItem(key)) ?? "[]");
+    const list = JSON.parse(saved ?? "[]");
     return Array.isArray(list) ? list.filter(Boolean) : [];
   } catch {
     return [];
@@ -158,6 +161,8 @@ export function mergeAccount(log: BodyEntry[], entries: AccountEntry[], checkIns
   return merged;
 }
 
+const wasAnswered = (error: unknown) => (error as { data?: { httpStatus?: number } } | null)?.data?.httpStatus !== undefined;
+
 let backups: Promise<unknown> = Promise.resolve();
 
 /** Backs up what is waiting, and picks up what was added on another phone. One at a time, so nothing is sent twice. */
@@ -167,9 +172,15 @@ export function backUpBodyLog(storage: KeyValueStorage, owner: Owner, account: B
     const [entries, checkIns] = await Promise.all([account.entries(), account.checkIns()]);
     if (!isStillSignedIn()) return;
     const log = await changeBodyLog(storage, owner, (mine) => mergeAccount(mine, entries, checkIns));
-    for (const entry of log.filter(waitsForBackup)) {
+    const waiting = log.filter(waitsForBackup);
+    if (waiting.length === 0 || !(await account.isReady())) return;
+    for (const entry of waiting) {
       if (!isStillSignedIn()) return;
-      const accountId = await account.save(entry);
+      const accountId = await account.save(entry).catch((error) => {
+        if (wasAnswered(error)) return null;
+        throw error;
+      });
+      if (accountId === null) continue; // One the server won't take must not hold up the rest.
       await changeBodyLog(storage, owner, (mine) => mine.map((e) => (e.id === entry.id ? { ...e, accountId } : e)));
     }
   });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToday } from "@/hooks/use-today";
+import { aiTrouble } from "@/lib/ai-trouble";
 import { trainingStorage } from "@/lib/training/runtime";
 import { usePlan, useTraining } from "@/lib/training/training-provider";
 import { usePreferences } from "@/lib/training/use-preferences";
@@ -27,11 +28,15 @@ export function useCoachChat() {
   const current = useRef(owner);
   current.current = owner;
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!owner) return;
     setTrouble(null);
-    loadChat(trainingStorage, owner).then((messages) => current.current === owner && setChat({ owner, messages }));
+    loadChat(trainingStorage, owner).then(
+      (messages) => current.current === owner && setChat({ owner, messages }),
+      () => current.current === owner && setTrouble("failed"),
+    );
   }, [owner]);
+  useEffect(load, [load]);
 
   const messages = chat && chat.owner === owner ? chat.messages : null;
   /** Also after the app was closed before the answer came. */
@@ -57,7 +62,7 @@ export function useCoachChat() {
       if ((source as string) === "template") setTrouble("failed");
       else show({ owner: asker, messages: [...asked, { role: "assistant", content: reply }] });
     } catch (error) {
-      if (current.current === asker) setTrouble(String((error as Error)?.message).includes("AI_LIMIT_EXCEEDED") ? "limit" : "failed");
+      if (current.current === asker) setTrouble(aiTrouble(error) === "month" ? "limit" : "failed");
     } finally {
       setWaiting(false);
     }
@@ -77,7 +82,7 @@ export function useCoachChat() {
     trouble: trouble ?? (unanswered ? ("failed" as const) : null),
     todayTitle: todaySession?.title ?? null,
     send,
-    retry: () => owner && messages && answer(owner, messages),
+    retry: () => (owner && messages ? answer(owner, messages) : load()),
     clear: () => {
       setTrouble(null);
       if (owner) show({ owner, messages: [] });

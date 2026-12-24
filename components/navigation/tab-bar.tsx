@@ -7,7 +7,7 @@ import { PressableScale, Text } from "@/components/ds";
 import { UI } from "@/constants/ui-colors";
 import { size, space } from "@/design/tokens";
 import { useThemeScheme } from "@/lib/theme-provider";
-import { ResumeStrip } from "./resume-strip";
+import { CannotOpenStrip, ResumeStrip } from "./resume-strip";
 
 export const TABS: { name: string; label: string; icon: keyof typeof MaterialIcons.glyphMap }[] = [
   { name: "index", label: "Home", icon: "home" },
@@ -29,6 +29,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
 
   return (
     <View style={{ backgroundColor: UI.canvas, paddingBottom: Math.max(insets.bottom, space.sm), borderTopWidth: 1, borderTopColor: UI.borderDecorative }}>
+      <CannotOpenStrip />
       {/* Home already leads with the open workout. */}
       {current === "index" ? null : <ResumeStrip />}
       <View accessibilityRole="tablist" style={{ flexDirection: "row", minHeight: size.tabRail, width: "100%", maxWidth: size.readableWidth, alignSelf: "center" }}>

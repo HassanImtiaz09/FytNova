@@ -53,10 +53,6 @@ describe("Goal Tracking Service (lib/goal-tracking.ts)", () => {
     expect(src).toMatch(/export\s+(async\s+)?function\s+isGoalTrackingEnabled/);
   });
 
-  it("exports getWorkoutsThisWeek function", () => {
-    expect(src).toMatch(/export\s+(async\s+)?function\s+getWorkoutsThisWeek/);
-  });
-
   it("uses AsyncStorage for persistence", () => {
     expect(src).toContain("AsyncStorage");
     expect(src).toMatch(/@weekly_goals|weekly.goals/i);

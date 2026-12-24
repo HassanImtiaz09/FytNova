@@ -4,7 +4,7 @@ import { Image, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { CompanionEgg } from "@/components/companion/companion-egg";
-import { CutBox, PressableScale, ProgressBar, Screen, SectionHeader, Surface, Text } from "@/components/ds";
+import { CutBox, PressableScale, ProgressBar, Screen, SectionHeader, Surface, Text, counted } from "@/components/ds";
 import { LinkList, type LinkRow } from "@/components/navigation/link-list";
 import { TabHeader } from "@/components/navigation/tab-header";
 import { GuestWorkoutsNotice } from "@/components/training/guest-workouts-notice";
@@ -13,7 +13,7 @@ import { cut, space } from "@/design/tokens";
 import { useAuth } from "@/hooks/use-auth";
 import { useGuestAuth } from "@/lib/guest-auth";
 import { useThemeScheme } from "@/lib/theme-provider";
-import { useTraining, type BackupState } from "@/lib/training/training-provider";
+import { useTraining } from "@/lib/training/training-provider";
 import { useUserProfile } from "@/lib/user-profile-context";
 import { useXP } from "@/lib/xp-context";
 
@@ -28,11 +28,10 @@ const HELP_ROWS: LinkRow[] = [
   { icon: "help-outline", title: "User guide", route: "/user-guide" },
 ];
 
-function describeBackup({ available, waiting, refused }: BackupState): string {
-  if (!available) return "Kept on this phone only";
-  if (refused > 0) return `${refused} could not be backed up. ${refused === 1 ? "It is" : "They are"} still on this phone.`;
-  if (waiting > 0) return `${waiting} waiting to back up`;
-  return "Backed up to your account";
+function whereTheyAre(isAuthenticated: boolean, all: number, onlyHere: number): string {
+  if (all === 0) return "They show up here once you finish one";
+  if (isAuthenticated && onlyHere === 0) return "Backed up to your account";
+  return onlyHere === all ? "Only on this phone" : `${onlyHere} only on this phone`;
 }
 
 export default function YouScreen() {
@@ -40,7 +39,7 @@ export default function YouScreen() {
   const { user, isAuthenticated } = useAuth();
   const { guestProfile } = useGuestAuth();
   const { displayName, profilePhotoUri } = useUserProfile();
-  const { backup, past } = useTraining();
+  const { onlyHere, past } = useTraining();
   const name = displayName ?? (isAuthenticated ? user?.name : guestProfile?.name) ?? "Your profile";
 
   return (
@@ -68,7 +67,7 @@ export default function YouScreen() {
       <SectionHeader title="Your data" />
       <LinkList
         rows={[
-          { icon: backup.available ? "cloud-done" : "smartphone", title: `${past?.length ?? 0} ${past?.length === 1 ? "workout" : "workouts"}`, subtitle: describeBackup(backup), route: "/workout-history" },
+          { icon: isAuthenticated && past?.length && onlyHere === 0 ? "cloud-done" : "smartphone", title: counted(past?.length ?? 0, "workout"), subtitle: whereTheyAre(isAuthenticated, past?.length ?? 0, onlyHere), route: "/workout-history" },
           ...(isAuthenticated ? [] : [{ icon: "login" as const, title: "Sign in", subtitle: "To back up the workouts you do from then on", route: "/login" }]),
           { icon: "lock-outline", title: "Account and privacy", subtitle: isAuthenticated ? "Your details, sign out, delete account" : "Your details, erase everything", route: "/(tabs)/profile" },
         ]}

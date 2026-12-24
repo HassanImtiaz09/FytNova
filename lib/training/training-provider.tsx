@@ -10,18 +10,18 @@ import { useToday } from "@/hooks/use-today";
 import { useGuestAuth } from "@/lib/guest-auth";
 import { localDateOf } from "@/lib/local-date";
 import { loadRestTimerSettings, getRestTimeForExercise } from "@/lib/rest-timer-settings";
-import { trpc } from "@/lib/trpc";
+import { isServerCurrent, trpc } from "@/lib/trpc";
 import { afterWorkout, type WorkoutOutcome } from "./after-workout";
 import { createWorkoutBackend } from "./backend";
-import { historyChanged, loadPastWorkouts, loadPreviousSets, onHistoryChange, type PastWorkout } from "./history";
+import { historyChanged, keepAccountWorkouts, loadPastWorkouts, loadPreviousSets, onHistoryChange, type PastWorkout } from "./history";
 import type { PlannedSession } from "./plan-parser";
 import { adjustForEnergy, buildWeek, type Energy, type PlanState, type WeekView } from "./plan-store";
 import { closeTraining, openTrainingFor, planStore, trainingStorage, trainingStore } from "./runtime";
 import { createSession, type CompletedWorkout, type SessionEvent, type WorkoutSession } from "./session";
-import { listOutbox, newWorkoutId, type Owner, type TrainingState } from "./store";
+import { insist, listOutbox, newWorkoutId, type Owner, type TrainingState } from "./store";
 import { backUpWorkouts } from "./sync";
 
-/** Where this person's finished workouts are. */
+/** How the backup of guided workouts is going. */
 export interface BackupState {
   /** False for guests, whose workouts stay on the phone. */
   available: boolean;
@@ -51,8 +51,13 @@ export interface Training extends TrainingState {
   restoreDiscarded: () => Promise<boolean>;
   backup: BackupState;
   backUpNow: () => void;
+  /** How many finished workouts would be gone without this phone. */
+  onlyHere: number;
   /** Everything done so far, newest first. Null until it has been read. */
   past: PastWorkout[] | null;
+  /** The phone could not read this person's workouts or plan. */
+  cannotOpen: boolean;
+  openAgain: () => void;
 }
 
 const TrainingContext = createContext<Training | null>(null);
@@ -66,7 +71,9 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
   const [backup, setBackup] = useState<BackupState>(NO_BACKUP);
   const [past, setPast] = useState<PastWorkout[] | null>(null);
   const [waiting, setWaiting] = useState<{ plan: PlannedSession; kind: SourceKind } | null>(null);
+  const [unopened, setUnopened] = useState<Owner | null>(null);
   const { data: serverPlan } = trpc.workoutPlan.getActive.useQuery(undefined, { enabled: user !== null });
+  const { data: serverWorkouts } = trpc.workoutPlan.getAllSessions.useQuery(undefined, { enabled: user !== null });
 
   const known = !authLoading && !guestLoading;
   const owner: Owner | null = user ? `user:${user.id}` : isGuest ? "guest" : null;
@@ -79,10 +86,11 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
     }
     const backend = createWorkoutBackend({
       logSession: (input) => client.workoutPlan.logSession.mutate(input),
-      getAllSessions: () => client.workoutPlan.getAllSessions.query(),
+      isCurrent: () => isServerCurrent(client),
     });
     const isCurrentOwner = () => trainingStore.getState().owner === who;
-    const { waiting, refused } = await backUpWorkouts(trainingStorage, who, backend, { now: Date.now, isCurrentOwner });
+    const { backedUp, waiting, refused } = await backUpWorkouts(trainingStorage, who, backend, isCurrentOwner);
+    if (backedUp > 0) historyChanged();
     // Something may have been finished while the queue was being sent.
     const left = (await listOutbox(trainingStorage, who)).filter((row) => !row.value.refused).length;
     if (isCurrentOwner()) setBackup({ available: true, waiting: Math.max(waiting, left), refused });
@@ -92,16 +100,23 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
     backUp().catch(() => {}); // It stays queued and is tried again later.
   }, [backUp]);
 
-  useEffect(() => {
+  const open = useCallback(() => {
     if (!known) return;
-    (owner ? openTrainingFor(owner) : closeTraining()).then(backUpNow, () => {});
+    (owner ? openTrainingFor(owner) : closeTraining()).then(
+      () => {
+        setUnopened(null);
+        backUpNow();
+      },
+      () => setUnopened(owner),
+    );
   }, [known, owner, backUpNow]);
+  useEffect(open, [open]);
 
   useEffect(() => {
     let current = true;
     const read = () => {
       if (!owner) return setPast(null);
-      loadPastWorkouts(owner).then(
+      insist(() => loadPastWorkouts(owner)).then(
         (list) => current && setPast(list),
         () => current && setPast((before) => before ?? []),
       );
@@ -122,10 +137,16 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {}); // The copy on the phone stays in use.
   }, [serverPlan, owner]);
 
+  // Workouts from another phone, or from before the phone kept its own copy.
+  useEffect(() => {
+    if (!user || owner !== `user:${user.id}` || !serverWorkouts?.every((row) => row.userId === user.id)) return;
+    keepAccountWorkouts(trainingStorage, owner, serverWorkouts).catch(() => {}); // They are asked for again next time.
+  }, [serverWorkouts, owner, user]);
+
   // Try again when the app comes forward or the connection returns.
   useEffect(() => {
     const appState = AppState.addEventListener("change", (next) => {
-      if (next === "active") backUpNow();
+      if (next === "active") open();
       else trainingStore.flush().catch(() => {});
     });
     let online = true;
@@ -137,7 +158,7 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       appState.remove();
       network();
     };
-  }, [backUpNow]);
+  }, [open, backUpNow]);
 
   const begin = useCallback<Training["begin"]>(async (plan, kind = "plan") => {
     const [rest, previous] = await Promise.all([loadRestTimerSettings(), loadPreviousSets()]);
@@ -200,9 +221,12 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
       restoreDiscarded,
       backup,
       backUpNow,
+      onlyHere: (past ?? []).filter((workout) => !workout.inAccount).length,
       past,
+      cannotOpen: unopened !== null && unopened === owner,
+      openAgain: open,
     }),
-    [state, act, begin, waiting, keepOpenWorkout, replaceOpenWorkout, finish, discard, restoreDiscarded, backup, backUpNow, past],
+    [state, act, begin, waiting, keepOpenWorkout, replaceOpenWorkout, finish, discard, restoreDiscarded, backup, backUpNow, past, unopened, owner, open],
   );
   return <TrainingContext.Provider value={value}>{children}</TrainingContext.Provider>;
 }

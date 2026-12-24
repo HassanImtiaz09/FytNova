@@ -15,8 +15,8 @@ export function spokenTime(ms: number): string {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   const parts = [];
-  if (minutes) parts.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
-  if (seconds || !minutes) parts.push(`${seconds} ${seconds === 1 ? "second" : "seconds"}`);
+  if (minutes) parts.push(counted(minutes, "minute"));
+  if (seconds || !minutes) parts.push(counted(seconds, "second"));
   return parts.join(" ");
 }
 
@@ -26,4 +26,13 @@ export function parseEntry(text: string, decimals: number): number | null {
   if (!/^\d*\.?\d*$/.test(cleaned) || !/\d/.test(cleaned)) return null;
   const factor = 10 ** decimals;
   return Math.round(Number(cleaned) * factor) / factor;
+}
+
+/** "1 workout", "3 workouts" */
+export const counted = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** "a plan, 2 workouts and 1 check-in". Leaves out what is false. */
+export function listed(parts: (string | false)[]): string {
+  const there = parts.filter((part) => part !== false);
+  return [there.slice(0, -1).join(", "), ...there.slice(-1)].filter(Boolean).join(" and ");
 }

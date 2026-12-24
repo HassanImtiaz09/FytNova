@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: {} }));
 
 import { loadBodyLog } from "@/lib/progress/body-log";
-import { addGuestWorkouts, countGuestWorkouts, leaveGuestWorkouts } from "@/lib/training/guest-workouts";
+import { addGuestThings, findGuestThings, leaveGuestThings, NOTHING } from "@/lib/training/guest-workouts";
 import { loadPastWorkouts } from "@/lib/training/history";
 import { PlanStore } from "@/lib/training/plan-store";
-import { listOutbox, type KeyValueStorage } from "@/lib/training/store";
+import { listOutbox, TrainingStore, type KeyValueStorage } from "@/lib/training/store";
 
 const ME = "user:7" as const;
 const SOMEONE_ELSE = "user:12" as const;
@@ -20,6 +20,7 @@ const done = {
 };
 const typed = { id: "run", loggedAt: "2026-12-20T09:00:00.000Z", workout: { type: "running", title: "Run", startDate: "2026-12-20T09:00:00.000Z", durationMinutes: 25 } };
 
+const started = { schemaVersion: 1, id: "w2", title: "Legs", startedAt: 1766570400000, exercises: [] };
 const weighed = { id: "b1", at: "2026-12-21T07:00:00.000Z", weightKg: 78.4 };
 
 let data: Map<string, string>;
@@ -31,6 +32,7 @@ beforeEach(() => {
   writesLeft = Infinity;
   data = new Map([
     ["@training/v1/earlier-owner", "guest"],
+    ["@training/v1/guest/active", JSON.stringify(started)],
     ["@training/v1/guest/done/w1", JSON.stringify(done)],
     ["@training/v1/guest/typed/run", JSON.stringify(typed)],
     ["@training/v1/guest/plan", JSON.stringify({ id: null, schedule: [monday], insight: null, savedAt: "2026-12-19T09:00:00.000Z" })],
@@ -52,61 +54,126 @@ beforeEach(() => {
   };
 });
 
-async function plansOf(owner: typeof ME | typeof SOMEONE_ELSE): Promise<PlanStore> {
-  const plans = new PlanStore(storage);
-  await plans.open(owner);
-  return plans;
+/** The app as it is after a start with this person signed in. */
+async function phoneOf(owner: typeof ME | typeof SOMEONE_ELSE) {
+  const phone = { storage, plans: new PlanStore(storage), workouts: new TrainingStore(storage) };
+  await Promise.all([phone.plans.open(owner), phone.workouts.open(owner)]);
+  return phone;
 }
 const ids = async (owner: "guest" | typeof ME) => (await loadPastWorkouts(owner, storage)).map((w) => w.id);
 
-describe("workouts done before signing in", () => {
-  it("stay the guest's until the person says they are theirs", async () => {
-    expect(await countGuestWorkouts(ME, storage)).toEqual({ workouts: 2, checkIns: 1 });
+const noPlan = async () => null;
+const accountPlan = { id: 3, schedule: [{ day: "Friday", focus: "Legs", exercises: [] }], createdAt: "2026-11-01T09:00:00.000Z" };
+const things = { open: true, plan: true, built: 1, done: 2, checkIns: 1 };
+const focuses = (plans: PlanStore) => plans.getState().plan?.schedule.map((day) => day.focus);
+const built = (plans: PlanStore) => plans.getState().custom.map((workout) => workout.day.day);
+
+describe("what was made before signing in", () => {
+  it("stays the guest's until the person says it is theirs", async () => {
+    expect(await findGuestThings(ME, storage)).toEqual(things);
     expect(await ids(ME)).toEqual([]);
   });
 
-  it("are not asked about again after saying no, but another account still is", async () => {
-    await leaveGuestWorkouts(ME, storage);
-    expect(await countGuestWorkouts(ME, storage)).toEqual({ workouts: 0, checkIns: 0 });
-    expect(await countGuestWorkouts(SOMEONE_ELSE, storage)).toEqual({ workouts: 2, checkIns: 1 });
+  it("is not asked about again after saying no, but another account still is", async () => {
+    await leaveGuestThings(ME, storage);
+    expect(await findGuestThings(ME, storage)).toEqual(NOTHING);
+    expect(await findGuestThings(SOMEONE_ELSE, storage)).toEqual(things);
     expect(await ids("guest")).toEqual(["w1", "run"]);
   });
 
-  it("move with the plan and own workouts, and are queued for backup", async () => {
-    const plans = await plansOf(ME);
-    await addGuestWorkouts(ME, storage, plans);
+  it("moves completely, and finished workouts are queued for backup", async () => {
+    const phone = await phoneOf(ME);
+    await addGuestThings(ME, noPlan, phone);
     expect(await ids(ME)).toEqual(["w1", "run"]);
     expect(await ids("guest")).toEqual([]);
     expect((await listOutbox(storage, ME)).map((row) => row.id)).toEqual(["w1"]);
-    const { plan, custom } = plans.getState();
-    expect(plan?.schedule.map((day) => day.focus)).toEqual(["Push"]);
-    expect(custom.map((workout) => workout.day.day)).toEqual(["Hotel room"]);
-    expect(await countGuestWorkouts(ME, storage)).toEqual({ workouts: 0, checkIns: 0 });
+    expect(focuses(phone.plans)).toEqual(["Push"]);
+    expect(built(phone.plans)).toEqual(["Hotel room"]);
+    expect(phone.workouts.getState().session).toEqual(started);
+    expect(await findGuestThings(ME, storage)).toEqual(NOTHING);
   });
 
-  it("do not replace a plan the account already has", async () => {
-    const plans = await plansOf(ME);
-    await plans.savePlan({ id: 3, schedule: [{ day: "Friday", focus: "Legs", exercises: [] }] });
-    await addGuestWorkouts(ME, storage, plans);
-    expect(plans.getState().plan?.id).toBe(3);
+  it("keeps the plan days ticked off this week", async () => {
+    const guest = new PlanStore(storage);
+    await guest.open("guest");
+    await guest.markDay("Monday", true);
+    const { plans, workouts } = await phoneOf(ME);
+    await addGuestThings(ME, noPlan, { storage, plans, workouts });
+    expect(plans.getState().week.marked).toEqual({ Monday: true });
+    expect([...data.keys()].filter((key) => key.startsWith("@training/v1/guest/"))).toEqual([]);
   });
 
-  it("are never lost or doubled when the app is closed halfway", async () => {
+  it("does not replace a workout the account has open", async () => {
+    data.set(`@training/v1/${ME}/active`, JSON.stringify({ ...started, id: "mine" }));
+    const phone = await phoneOf(ME);
+    await addGuestThings(ME, noPlan, phone);
+    expect(phone.workouts.getState().session?.id).toBe("mine");
+    expect(await findGuestThings(SOMEONE_ELSE, storage)).toEqual({ ...NOTHING, open: true }); // Still the guest's.
+  });
+
+  it("does not replace the account's plan, not even one this phone has not seen yet", async () => {
+    const phone = await phoneOf(ME);
+    await addGuestThings(ME, async () => accountPlan, phone);
+    expect(focuses(phone.plans)).toEqual(["Legs"]);
+    expect(built(phone.plans)).toEqual(["Hotel room"]);
+    expect(await findGuestThings(SOMEONE_ELSE, storage)).toEqual({ ...NOTHING, plan: true }); // Still the guest's.
+  });
+
+  it("stays the guest's when the account does not answer", async () => {
+    const phone = await phoneOf(ME);
+    await expect(addGuestThings(ME, () => Promise.reject(new Error("offline")), phone)).rejects.toThrow("offline");
+    expect(await findGuestThings(ME, storage)).toEqual(things);
+    expect(focuses(phone.plans)).toBeUndefined();
+  });
+
+  it("is never lost or doubled when the app is closed halfway", async () => {
     const before = new Map(data);
-    for (let writes = 0; writes < 14; writes++) {
+    for (let writes = 0; writes < 22; writes++) {
       data.clear();
       before.forEach((value, key) => data.set(key, value));
       writesLeft = Infinity;
-      const plans = await plansOf(ME);
+      const phone = await phoneOf(ME);
       writesLeft = writes;
-      await addGuestWorkouts(ME, storage, plans).catch(() => {});
+      await addGuestThings(ME, noPlan, phone).catch(() => {});
 
       writesLeft = Infinity;
-      const again = await plansOf(ME);
-      await addGuestWorkouts(ME, storage, again);
+      const again = await phoneOf(ME);
+      await addGuestThings(ME, noPlan, again);
       expect(await ids(ME), `closed after ${writes} writes`).toEqual(["w1", "run"]);
-      expect(again.getState().custom, `closed after ${writes} writes`).toHaveLength(1);
+      expect(focuses(again.plans), `closed after ${writes} writes`).toEqual(["Push"]);
+      expect(built(again.plans), `closed after ${writes} writes`).toEqual(["Hotel room"]);
+      expect(again.workouts.getState().session, `closed after ${writes} writes`).toEqual(started);
+      expect(data.has("@training/v1/guest/active"), `closed after ${writes} writes`).toBe(false);
       expect(await loadBodyLog(storage, ME), `closed after ${writes} writes`).toEqual([weighed]);
     }
+  });
+});
+
+describe("a guest from an earlier version", () => {
+  beforeEach(() => {
+    data.delete("@training/v1/guest/active");
+    data.delete("@training/v1/guest/plan");
+    data.delete("@training/v1/guest/custom");
+    data.set("@guest_workout_plan", JSON.stringify({ schedule: [monday, own] }));
+  });
+  const reopened = async (owner: typeof ME) => (await phoneOf(owner)).plans;
+
+  it("brings the old plan and own workouts along, also at the next launch", async () => {
+    await addGuestThings(ME, noPlan, await phoneOf(ME));
+    const next = await reopened(ME);
+    expect(focuses(next)).toEqual(["Push"]);
+    expect(built(next)).toEqual(["Hotel room"]);
+  });
+
+  it("does not bring back an own workout they had removed", async () => {
+    data.set("@training/v1/guest/custom", "[]");
+    await addGuestThings(ME, noPlan, await phoneOf(ME));
+    expect(built(await reopened(ME))).toEqual([]);
+  });
+
+  it("keeps the old plan as the guest's when the account has its own", async () => {
+    await addGuestThings(ME, async () => accountPlan, await phoneOf(ME));
+    expect(focuses(await reopened(ME))).toEqual(["Legs"]);
+    expect(await findGuestThings(SOMEONE_ELSE, storage)).toEqual({ ...NOTHING, plan: true });
   });
 });

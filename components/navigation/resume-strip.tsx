@@ -2,12 +2,28 @@ import React from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { DotTimer, PressableScale, Text, clockText } from "@/components/ds";
+import { DotTimer, Notice, PressableScale, Text, clockText } from "@/components/ds";
 import { UI } from "@/constants/ui-colors";
 import { size, space, withAlpha } from "@/design/tokens";
 import { countAllSets, countLoggedSets, elapsedMs, restPhase, restRemainingMs } from "@/lib/training/session";
 import { useNow, useTraining } from "@/lib/training/training-provider";
 import { useThemeScheme } from "@/lib/theme-provider";
+
+/** Shown on every tab when the phone could not read what is saved, because Home and Train stay empty then. */
+export function CannotOpenStrip() {
+  const { cannotOpen, openAgain } = useTraining();
+  if (!cannotOpen) return null;
+  return (
+    <View style={{ padding: space.md }}>
+      <Notice
+        tone="warning"
+        title="Your workouts could not be opened"
+        body="They are still on this phone."
+        action={{ label: "Try again", onPress: openAgain }}
+      />
+    </View>
+  );
+}
 
 /** Shown on every tab while a workout is open, so it is always one tap away. */
 export function ResumeStrip() {
