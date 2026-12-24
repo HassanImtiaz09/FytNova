@@ -1114,7 +1114,7 @@ for (const ex of EXERCISE_DB) {
 }
 
 // Also add common aliases
-const ALIASES: Record<string, string> = {
+export const EXERCISE_ALIASES: Record<string, string> = {
   "pushup": "push up",
   "push-up": "push up",
   "pullup": "pull up",
@@ -1153,7 +1153,7 @@ export function getExerciseInfo(exerciseName: string): ExerciseInfo | undefined 
   if (EXERCISE_INFO_MAP.has(norm)) return EXERCISE_INFO_MAP.get(norm);
 
   // Alias match
-  const aliasKey = ALIASES[norm];
+  const aliasKey = EXERCISE_ALIASES[norm];
   if (aliasKey && EXERCISE_INFO_MAP.has(aliasKey)) return EXERCISE_INFO_MAP.get(aliasKey);
 
   // Partial match — find first exercise whose key is contained in the search
