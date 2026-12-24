@@ -175,7 +175,7 @@ const styles = themedStyles(() => ({
   },
   card: {
     width: SCREEN_WIDTH * 0.82,
-    backgroundColor: "#1A1D21",
+    backgroundColor: UI.surface,
     borderRadius: 24,
     borderWidth: 2,
     padding: 28,

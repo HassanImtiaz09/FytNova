@@ -416,7 +416,7 @@ const styles = themedStyles(() => ({
   addBtnDone: { backgroundColor: SF.green },
   addBtnText: { color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  modalSheet: { backgroundColor: "#1A1000", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 },
+  modalSheet: { backgroundColor: UI.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 },
   modalTitle: { color: SF.text, fontFamily: "DMSans_700Bold", fontSize: 17, marginBottom: 12, textAlign: "center" },
   modalOption: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10 },
   modalOptionActive: { backgroundColor: UI.dim },

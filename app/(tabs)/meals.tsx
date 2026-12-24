@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   ScrollView, Text, View, TouchableOpacity, ActivityIndicator, Alert, Image,
-  TextInput, Platform, ImageBackground, FlatList, RefreshControl,
+  TextInput, Platform, FlatList, RefreshControl,
 } from "react-native";
 import ReAnimated, {
   useSharedValue, useAnimatedStyle, interpolate, Extrapolation,
@@ -324,7 +324,6 @@ const sanitizeMealName = (name: string | undefined | null): string =>
     .replace(/\s{2,}/g, " ")
     .trim() || "Meal";
 
-const MEAL_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/OTOphPKaSpDPZRjp.jpg";
 const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"];
 
 const MEAL_TYPE_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
@@ -1787,19 +1786,8 @@ function MealsScreenContent() {
                 } catch (e) { Alert.alert("Export Failed", "Could not generate meal log PDF."); }
   };
 
-  if (!canUse) {
-    return (
-      <View style={{ flex: 1, backgroundColor: UI.bg }}>
-        <ImageBackground source={{ uri: MEAL_BG }} style={{ flex: 1 }} resizeMode="cover">
-          <View style={{ flex: 1, backgroundColor: "rgba(11,20,38,0.78)", alignItems: "center", justifyContent: "center", padding: 32 }}>
-            <MaterialIcons name="restaurant" size={48} color={UI.gold} style={{ marginBottom: 16 }} />
-            <Text style={{ color: UI.fg, fontFamily: "BarlowCondensed_800ExtraBold_Italic", fontSize: 22, textAlign: "center", marginBottom: 8 }}>Meal Log</Text>
-            <Text style={{ color: UI.muted, fontSize: 14, textAlign: "center", lineHeight: 20 }}>Sign in or continue as guest to start tracking.</Text>
-          </View>
-        </ImageBackground>
-      </View>
-    );
-  }
+  // Signed out: the tabs are already on their way to the sign-in page.
+  if (!canUse) return <View style={{ flex: 1, backgroundColor: UI.bg }} />;
 
   // Get today's meal plan data
   const aiDayMeals = aiMealPlan?.days?.[selectedDayIndex]?.meals ?? [];

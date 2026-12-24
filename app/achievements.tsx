@@ -93,7 +93,7 @@ export default function AchievementsScreen() {
     return (
       <TouchableOpacity
         key={item.id}
-        style={[styles.badgeCard, !item.unlocked && styles.badgeCardLocked]}
+        style={styles.badgeCard}
         onPress={() => {
           if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           setSelectedAchievement(item);
@@ -373,7 +373,6 @@ const styles = themedStyles(() => ({
     width: "30%", backgroundColor: C.surface, borderRadius: 14, padding: 12,
     alignItems: "center", borderWidth: 1, borderColor: C.border, gap: 4,
   },
-  badgeCardLocked: { opacity: 0.7 },
   badgeEmojiBox: {
     width: 48, height: 48, borderRadius: 24, borderWidth: 2,
     alignItems: "center", justifyContent: "center", backgroundColor: UI.goldAlpha5,

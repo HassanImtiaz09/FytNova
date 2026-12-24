@@ -140,7 +140,6 @@ function MilestoneCard({ tier, unlocked, unlockedAt, streakAtUnlock, streakData,
           <Text style={{
             color: unlocked ? UI.fg : UI.secondaryLight,
             fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 2, lineHeight: 16,
-            opacity: unlocked ? 0.8 : 0.5,
           }}>
             {tier.description}
           </Text>
@@ -163,7 +162,7 @@ function MilestoneCard({ tier, unlocked, unlockedAt, streakAtUnlock, streakData,
             </View>
           )}
           {!unlocked && (
-            <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 4, opacity: 0.5 }}>
+            <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 10, marginTop: 4 }}>
               Requires {tier.weeksRequired} consecutive week{tier.weeksRequired !== 1 ? "s" : ""}
             </Text>
           )}
@@ -636,7 +635,7 @@ export default function StreakDetailsScreen() {
           )}
 
           {streakData.currentStreak === 0 && (
-            <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 11, textAlign: "center", marginTop: 4, opacity: 0.6 }}>
+            <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 11, textAlign: "center", marginTop: 4 }}>
               Build a streak first to use the freeze feature.
             </Text>
           )}
@@ -723,7 +722,7 @@ export default function StreakDetailsScreen() {
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_600SemiBold", fontSize: 14, textAlign: "center" }}>
                   No History Yet
                 </Text>
-                <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4, opacity: 0.6 }}>
+                <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>
                   Complete your first week with goals enabled to start tracking.
                 </Text>
               </View>
@@ -762,7 +761,7 @@ export default function StreakDetailsScreen() {
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_600SemiBold", fontSize: 14, textAlign: "center" }}>
                   No Workouts Logged
                 </Text>
-                <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4, opacity: 0.6 }}>
+                <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, textAlign: "center", marginTop: 4 }}>
                   Start logging workouts to see your activity heatmap.
                 </Text>
                 <TouchableOpacity

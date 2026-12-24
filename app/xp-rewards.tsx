@@ -525,7 +525,7 @@ const styles = themedStyles(() => ({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: "rgba(32,49,75,0.3)",
+    backgroundColor: UI.raised,
   },
   lockedText: { color: UI.textSecondary, fontSize: 10, fontFamily: "DMSans_600SemiBold" },
 

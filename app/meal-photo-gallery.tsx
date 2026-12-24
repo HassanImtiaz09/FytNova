@@ -18,7 +18,7 @@ import {
 import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { themedStyles } from "@/design/themed-styles";
-import { UI } from "@/constants/ui-colors";
+import { PALETTES, UI } from "@/constants/ui-colors";
 
 type PhotoEntry = MealEntry & { date: string; isArchived: boolean; isFavourited: boolean };
 
@@ -181,17 +181,17 @@ export default function MealPhotoGalleryScreen() {
           <MaterialIcons
             name={(MEAL_ICONS[item.mealType] || "restaurant") as any}
             size={10}
-            color={UI.fg}
+            color={PALETTES.dark.fg}
           />
           <Text style={styles.photoMealType}>{item.mealType}</Text>
         </View>
         {item.isFavourited && (
-          <MaterialIcons name="star" size={12} color={UI.gold} />
+          <MaterialIcons name="star" size={12} color={PALETTES.dark.gold} />
         )}
       </View>
       {item.isArchived && (
         <View style={styles.archiveBadge}>
-          <MaterialIcons name="archive" size={10} color={UI.fg} />
+          <MaterialIcons name="archive" size={10} color={PALETTES.dark.fg} />
         </View>
       )}
     </TouchableOpacity>
@@ -302,7 +302,7 @@ export default function MealPhotoGalleryScreen() {
         <View style={styles.modalBg}>
           <View style={[styles.modalContent, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
             <TouchableOpacity style={styles.modalClose} onPress={() => setSelectedPhoto(null)}>
-              <MaterialIcons name="close" size={24} color={UI.fg} />
+              <MaterialIcons name="close" size={24} color={PALETTES.dark.fg} />
             </TouchableOpacity>
 
             {selectedPhoto && (
@@ -445,7 +445,7 @@ const styles = themedStyles(() => ({
     borderBottomLeftRadius: 12, borderBottomRightRadius: 12,
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
   },
-  photoMealType: { color: UI.fg, fontSize: 9, fontFamily: "DMSans_700Bold", textTransform: "capitalize" },
+  photoMealType: { color: PALETTES.dark.fg, fontSize: 9, fontFamily: "DMSans_700Bold", textTransform: "capitalize" },
   archiveBadge: {
     position: "absolute", top: 4, right: 4,
     width: 20, height: 20, borderRadius: 10,
@@ -460,7 +460,7 @@ const styles = themedStyles(() => ({
 
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.95)" },
   modalContent: { flex: 1, justifyContent: "center", paddingHorizontal: 16 },
-  modalClose: { position: "absolute", top: 60, right: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, backgroundColor: UI.borderGold, alignItems: "center", justifyContent: "center" },
+  modalClose: { position: "absolute", top: 60, right: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
   modalImage: { width: "100%", height: SCREEN_W, borderRadius: 16 },
   modalDetails: { marginTop: 16, backgroundColor: UI.surface, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: UI.goldAlpha10 },
   modalName: { color: UI.fg, fontSize: 16, fontFamily: "DMSans_700Bold", maxWidth: SCREEN_W - 120 },

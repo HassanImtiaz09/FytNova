@@ -33,7 +33,7 @@ import { usePantry, type PantryCategory } from "@/lib/pantry-context";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/hooks/use-auth";
 import { themedStyles } from "@/design/themed-styles";
-import { UI, SF } from "@/constants/ui-colors";
+import { PALETTES, UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 
 function mapCategoryToPantry(name: string, brand: string): PantryCategory {
@@ -563,15 +563,15 @@ export default function BarcodeScannerScreen() {
             <TouchableOpacity
               style={styles.topBtn}
               onPress={() => router.back()} {...a11yButton(A11Y_LABELS.backButton)}>
-              <MaterialIcons name="close" size={24} color={SF.fg} />
+              <MaterialIcons name="close" size={24} color={PALETTES.dark.fg} />
             </TouchableOpacity>
-            <Text style={styles.topTitle}>Scan Barcode</Text>
+            <Text style={[styles.topTitle, { color: PALETTES.dark.fg }]}>Scan Barcode</Text>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TouchableOpacity
                 style={styles.topBtn}
                 onPress={() => setShowHistory(true)}
               >
-                <MaterialIcons name="history" size={24} color={SF.fg} />
+                <MaterialIcons name="history" size={24} color={PALETTES.dark.fg} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.topBtn}
@@ -580,7 +580,7 @@ export default function BarcodeScannerScreen() {
                 <MaterialIcons
                   name={torchOn ? "flash-on" : "flash-off"}
                   size={24}
-                  color={torchOn ? SF.gold : SF.fg}
+                  color={torchOn ? PALETTES.dark.gold : PALETTES.dark.fg}
                 />
               </TouchableOpacity>
             </View>
@@ -594,7 +594,7 @@ export default function BarcodeScannerScreen() {
               <View style={[styles.corner, styles.cornerBR]} />
               {loading && (
                 <View style={styles.scanningOverlay}>
-                  <ActivityIndicator color={SF.gold} size="large" />
+                  <ActivityIndicator color={PALETTES.dark.gold} size="large" />
                   <Text style={styles.scanningText}>Looking up product...</Text>
                 </View>
               )}
@@ -603,7 +603,7 @@ export default function BarcodeScannerScreen() {
 
           <View style={styles.bottomBar}>
             <View style={styles.instructionCard}>
-              <MaterialIcons name="qr-code-scanner" size={20} color={SF.gold} />
+              <MaterialIcons name="qr-code-scanner" size={20} color={PALETTES.dark.gold} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.instructionTitle}>Point at a barcode</Text>
                 <Text style={styles.instructionSub}>
@@ -624,17 +624,17 @@ export default function BarcodeScannerScreen() {
               style={styles.topBtn}
               onPress={() => setShowHistory(false)}
             >
-              <MaterialIcons name="arrow-back" size={24} color={SF.fg} />
+              <MaterialIcons name="arrow-back" size={24} color={PALETTES.dark.fg} />
             </TouchableOpacity>
             <Text style={styles.topTitle}>Scan History</Text>
             <TouchableOpacity
-              style={styles.topBtn}
+              style={[styles.topBtn, history.length === 0 && { opacity: 0 }]}
               onPress={history.length > 0 ? handleClearHistory : undefined}
             >
               <MaterialIcons
                 name="delete-outline"
                 size={24}
-                color={history.length > 0 ? SF.red : "transparent"}
+                color={PALETTES.dark.red}
               />
             </TouchableOpacity>
           </View>
@@ -1142,7 +1142,7 @@ const styles = themedStyles(() => ({
     position: "absolute",
     width: 30,
     height: 30,
-    borderColor: SF.gold,
+    borderColor: PALETTES.dark.gold,
   },
   cornerTL: {
     top: 0,
@@ -1181,7 +1181,7 @@ const styles = themedStyles(() => ({
     gap: 12,
   },
   scanningText: {
-    color: SF.gold,
+    color: PALETTES.dark.gold,
     fontSize: 14,
     fontFamily: "DMSans_600SemiBold",
   },
@@ -1200,13 +1200,13 @@ const styles = themedStyles(() => ({
     borderColor: UI.borderGold,
   },
   instructionTitle: {
-    color: SF.fg,
+    color: PALETTES.dark.fg,
     fontSize: 15,
     fontFamily: "DMSans_700Bold",
     marginBottom: 2,
   },
   instructionSub: {
-    color: SF.muted,
+    color: PALETTES.dark.muted,
     fontSize: 12,
     lineHeight: 18,
   },

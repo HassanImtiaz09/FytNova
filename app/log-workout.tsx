@@ -445,7 +445,7 @@ export default function LogWorkoutScreen() {
           {/* ═══ STEP 4: Optional Fields ═══ */}
           <View style={{ marginBottom: 20 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: UI.goldAlpha20, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: UI.goldAlpha12, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 12 }}>4</Text>
               </View>
               <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 16 }}>Details</Text>

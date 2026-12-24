@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
 import "@/lib/_core/nativewind-pressable";
+import { UI } from "@/constants/ui-colors";
 import { ThemeProvider, useThemeScheme } from "@/lib/theme-provider";
 import { GuestAuthProvider } from "@/lib/guest-auth";
 import { CalorieProvider } from "@/lib/calorie-context";
@@ -146,6 +147,18 @@ function useReferralDeepLink(ready: boolean) {
   }, [ready]);
 }
 
+/** Every page starts on the theme's own background, also while it slides in. */
+function Pages() {
+  "use no memo";
+  useThemeScheme();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: UI.canvas } }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="oauth/callback" />
+    </Stack>
+  );
+}
+
 /** Clock and battery stay readable on both themes. */
 function ThemedStatusBar() {
   return <StatusBar style={useThemeScheme() === "dark" ? "light" : "dark"} />;
@@ -243,13 +256,7 @@ export default function RootLayout() {
           <TrainingProvider>
           <ReminderSync />
           <AiProblemProvider>
-          {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
-          {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
-          {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="oauth/callback" />
-          </Stack>
+          <Pages />
           <ThemedStatusBar />
           </AiProblemProvider>
           </TrainingProvider>
