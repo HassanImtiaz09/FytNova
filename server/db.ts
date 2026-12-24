@@ -1,4 +1,4 @@
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   InsertUser, users, userProfiles, InsertUserProfile,
@@ -149,19 +149,12 @@ export async function getTodayMealLogs(userId: number) {
   return db.select().from(mealLogs).where(eq(mealLogs.userId, userId)).orderBy(desc(mealLogs.loggedAt)).limit(50);
 }
 
-export async function createWorkoutSession(userId: number, data: {
-  planId?: number; dayName?: string; focus?: string; completedExercisesJson?: string; durationMinutes?: number;
-}) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const result = await db.insert(workoutSessions).values({ userId, ...data });
-  return (result as any).insertId;
-}
-
 export async function getRecentWorkoutSessions(userId: number, limit = 10) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(workoutSessions).where(eq(workoutSessions.userId, userId)).orderBy(desc(workoutSessions.completedAt)).limit(limit);
+  // The set-by-set details are large, so lists leave them out.
+  const { detailsJson, ...columns } = getTableColumns(workoutSessions);
+  return db.select(columns).from(workoutSessions).where(eq(workoutSessions.userId, userId)).orderBy(desc(workoutSessions.completedAt)).limit(limit);
 }
 
 export async function getSocialPosts(limit = 20, offset = 0) {

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
 import { db, invokeLLM, checkAiLimit, getFallbackWorkoutPlan, randomSuffix, uploadVideoToGeminiFileAPI } from "./helpers";
 import { callClaudeVision } from "./claude";
+import { workoutRecordSchema } from "../shared/workout-record.js";
+import { logWorkoutSession } from "./workout-sessions";
 
 export const workoutRouter = router({
   workoutPlan: router({
@@ -28,8 +30,12 @@ export const workoutRouter = router({
       return { ...plan, schedule: JSON.parse(plan.planJson) };
     }),
     logSession: protectedProcedure
-      .input(z.object({ planId: z.number().optional(), dayName: z.string().optional(), focus: z.string().optional(), completedExercises: z.array(z.string()).optional(), durationMinutes: z.number().optional() }))
-      .mutation(async ({ ctx, input }) => db.createWorkoutSession(ctx.user.id, { planId: input.planId, dayName: input.dayName, focus: input.focus, completedExercisesJson: JSON.stringify(input.completedExercises ?? []), durationMinutes: input.durationMinutes })),
+      .input(z.object({
+        planId: z.number().optional(), dayName: z.string().optional(), focus: z.string().optional(),
+        completedExercises: z.array(z.string()).optional(), durationMinutes: z.number().optional(),
+        record: workoutRecordSchema.optional(), expectedUserId: z.number().int().optional(),
+      }))
+      .mutation(({ ctx, input }) => logWorkoutSession(ctx.user.id, input)),
     getRecentSessions: protectedProcedure.query(async ({ ctx }) => db.getRecentWorkoutSessions(ctx.user.id, 10)),
     getAllSessions: protectedProcedure.query(async ({ ctx }) => db.getRecentWorkoutSessions(ctx.user.id, 500)),
 

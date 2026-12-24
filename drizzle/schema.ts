@@ -102,7 +102,15 @@ export const workoutSessions = mysqlTable("workout_sessions", {
   completedExercisesJson: text("completedExercisesJson"),
   durationMinutes: int("durationMinutes"),
   completedAt: timestamp("completedAt").defaultNow().notNull(),
-});
+  /** Made on the phone, so a repeated upload is recognised. Null for older app versions. */
+  operationId: varchar("operationId", { length: 64 }),
+  /** When the server received it. completedAt comes from the phone's clock. */
+  receivedAt: timestamp("receivedAt"),
+  /** The whole workout, set by set (shared/workout-record.ts). */
+  detailsJson: mediumtext("detailsJson"),
+}, (table) => ({
+  userOperation: uniqueIndex("workout_sessions_user_operation").on(table.userId, table.operationId),
+}));
 
 export const aiUsage = mysqlTable("ai_usage", {
   id: int("id").autoincrement().primaryKey(),
