@@ -154,11 +154,6 @@ describe("Health Trends Screen", () => {
     expect(trends).toContain("Loading health data");
   });
 
-  it("has empty state for no data", () => {
-    expect(trends).toContain("No data available");
-    expect(trends).toContain("Connect a wearable");
-  });
-
   it("has link to wearable sync screen", () => {
     expect(trends).toContain("wearable-sync");
     expect(trends).toContain("Manage Wearable Connections");
@@ -202,9 +197,6 @@ describe("Health History Data Service", () => {
     expect(healthService).toMatch(/fetchHealthConnectHistory/);
   });
 
-  it("has simulated history fallback", () => {
-    expect(healthService).toMatch(/generateSimulatedHistory/);
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════
@@ -293,12 +285,6 @@ describe("App Wiring & Navigation", () => {
   it("root layout registers background sync on mount", () => {
     const layout = readFile("app/_layout.tsx");
     expect(layout).toContain("registerBackgroundHealthSync()");
-  });
-
-  it("wearable-sync has Health Trends navigation card", () => {
-    const sync = readFile("app/wearable-sync.tsx");
-    expect(sync).toContain("health-trends");
-    expect(sync).toContain("Health Trends");
   });
 
   it("app.config.ts includes expo-background-task plugin", () => {

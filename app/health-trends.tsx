@@ -511,12 +511,14 @@ export default function HealthTrendsScreen() {
                 No data available
               </Text>
               <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 4, textAlign: "center" }}>
-                Connect a wearable or health platform to see your trends.
+                Connect Apple Health or Health Connect on your phone to see your trends.
               </Text>
             </View>
           )}
         </View>
 
+        {data.length > 0 ? (
+          <>
         {/* All Metrics Overview */}
         <View style={{ marginBottom: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 }}>
@@ -574,6 +576,8 @@ export default function HealthTrendsScreen() {
             );
           })}
         </View>
+          </>
+        ) : null}
 
         {/* Data Source Info */}
         <View style={{
@@ -589,7 +593,7 @@ export default function HealthTrendsScreen() {
               ? "Data is sourced from Apple HealthKit. Trends include all data written by your wearable devices."
               : stats.dataSource === "healthconnect"
               ? "Data is sourced from Google Health Connect. Trends include all data written by your wearable devices."
-              : "Showing simulated data for preview. Connect Apple Health or Health Connect on a real device for actual trends."}
+              : "Nothing connected yet. Trends come from Apple Health or Health Connect on your phone."}
           </Text>
           <TouchableOpacity
             style={{

@@ -4,7 +4,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   fetchHealthData,
   requestHealthPermissions,
-  generateSimulatedHealthData,
   getAvailableHealthSource,
   getHealthSourceDisplayName,
   isHealthPlatformAvailable,
@@ -77,8 +76,6 @@ interface WearableContextValue {
   syncing: boolean;
   /** Request health platform permissions (HealthKit / Health Connect) */
   requestPermissions: () => Promise<HealthPermissionState>;
-  /** Sync data from the health platform or simulate for web */
-  syncFromDevice: (deviceName: string) => Promise<void>;
   /** Sync from the native health platform (HealthKit / Health Connect) */
   syncFromHealthPlatform: () => Promise<boolean>;
   /** Update stats manually */
@@ -100,6 +97,8 @@ interface WearableContextValue {
 }
 
 const WearableContext = createContext<WearableContextValue | null>(null);
+
+const isMeasured = (stats: WearableStats | null): stats is WearableStats => stats?.dataSource === "healthkit" || stats?.dataSource === "healthconnect";
 
 /**
  * Convert HealthData from the health service into WearableStats format.
@@ -175,18 +174,11 @@ export function WearableProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(WEARABLE_HISTORY_KEY),
         AsyncStorage.getItem(HEALTH_PERMISSION_KEY),
       ]);
-      if (statsRaw) {
-        const parsed = JSON.parse(statsRaw);
-        // Ensure backward compatibility — add new fields if missing
-        setStats({
-          ...DEFAULT_STATS,
-          ...parsed,
-          bloodOxygen: parsed.bloodOxygen ?? null,
-          restingHeartRate: parsed.restingHeartRate ?? null,
-          dataSource: parsed.dataSource ?? "simulated",
-        });
-      }
-      if (historyRaw) setHistory(JSON.parse(historyRaw));
+      // Earlier versions saved made-up numbers when no health platform answered. Those are dropped here.
+      const saved: WearableStats | null = statsRaw ? JSON.parse(statsRaw) : null;
+      if (isMeasured(saved)) setStats({ ...DEFAULT_STATS, ...saved });
+      const days: DailyWearableEntry[] = historyRaw ? JSON.parse(historyRaw) : [];
+      setHistory(days.filter((day) => isMeasured(day.stats)));
       if (permRaw) setPermissionStatus(permRaw as PermissionStatus);
 
       // If permission was previously granted, auto-sync on load
@@ -273,49 +265,6 @@ export function WearableProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  /**
-   * Legacy sync method — used by the wearable sync screen for third-party devices.
-   * On native platforms with permission, tries real health data first.
-   * Falls back to simulated data on web or when health data is unavailable.
-   */
-  const syncFromDevice = useCallback(async (deviceName: string) => {
-    setSyncing(true);
-    try {
-      // Try real health data first if available
-      if (isHealthPlatformAvailable() && permissionStatus === "granted") {
-        const success = await syncFromHealthPlatformInternal();
-        if (success) return;
-      }
-
-      // Fall back to simulated data (web or no permission)
-      const simulated = generateSimulatedHealthData(deviceName);
-      const newStats: WearableStats = {
-        steps: simulated.steps,
-        heartRate: simulated.heartRate,
-        activeCalories: simulated.activeCalories,
-        restingCalories: simulated.restingCalories,
-        totalCaloriesBurnt: simulated.totalCaloriesBurnt,
-        sleepHours: simulated.sleepHours,
-        sleepQuality: simulated.sleepQuality,
-        vo2Max: simulated.vo2Max,
-        hrv: simulated.hrv,
-        distance: simulated.distance,
-        activeMinutes: simulated.activeMinutes,
-        standHours: simulated.standHours,
-        lastSyncedAt: simulated.lastSyncedAt,
-        connectedDevice: deviceName,
-        bloodOxygen: simulated.bloodOxygen ?? null,
-        restingHeartRate: simulated.restingHeartRate ?? null,
-        dataSource: simulated.dataSource,
-      };
-      setStats(newStats);
-      await saveStats(newStats);
-      addToHistory(newStats);
-    } finally {
-      setSyncing(false);
-    }
-  }, [permissionStatus]);
-
   const updateStats = useCallback(async (partial: Partial<WearableStats>) => {
     setStats(prev => {
       const updated = { ...prev, ...partial };
@@ -364,7 +313,6 @@ export function WearableProvider({ children }: { children: React.ReactNode }) {
         loading,
         syncing,
         requestPermissions: requestPermissionsHandler,
-        syncFromDevice,
         syncFromHealthPlatform,
         logWorkoutToHealthPlatform,
         updateStats,

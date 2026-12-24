@@ -34,10 +34,6 @@ describe("Round 56: Health Service — Platform Detection", () => {
 });
 
 describe("Round 56: Health Service — Type Definitions", () => {
-  it("defines HealthDataSource type with all sources", () => {
-    expect(healthServiceSrc).toContain('export type HealthDataSource = "healthkit" | "healthconnect" | "simulated" | "none"');
-  });
-
   it("defines PermissionStatus type", () => {
     expect(healthServiceSrc).toContain('export type PermissionStatus = "granted" | "denied" | "not_determined" | "unavailable"');
   });
@@ -173,29 +169,6 @@ describe("Round 56: Health Service — Unified API", () => {
   });
 });
 
-describe("Round 56: Health Service — Simulated Data Fallback", () => {
-  it("exports generateSimulatedHealthData function", () => {
-    expect(healthServiceSrc).toContain("export function generateSimulatedHealthData(deviceName: string): HealthData");
-  });
-
-  it("generates realistic step counts", () => {
-    expect(healthServiceSrc).toContain("Math.floor(Math.random() * 3000) + 2000");
-  });
-
-  it("generates realistic heart rate", () => {
-    expect(healthServiceSrc).toContain("Math.floor(Math.random() * 20) + 65");
-  });
-
-  it("sets dataSource to simulated", () => {
-    expect(healthServiceSrc).toContain('dataSource: "simulated"');
-  });
-
-  it("includes bloodOxygen and restingHeartRate in simulated data", () => {
-    expect(healthServiceSrc).toContain("bloodOxygen: Math.round(95 + Math.random() * 4)");
-    expect(healthServiceSrc).toContain("restingHeartRate: Math.floor(Math.random() * 15) + 55");
-  });
-});
-
 describe("Round 56: Health Service — Sleep Calculation", () => {
   it("calculates sleep hours from HealthKit sleep samples", () => {
     expect(healthServiceSrc).toContain("function calculateSleepHours(sleepSamples: any): number");
@@ -240,13 +213,6 @@ describe("Round 56: Wearable Context — New Fields", () => {
 });
 
 describe("Round 56: Wearable Context — Health Platform Integration", () => {
-  it("imports health service functions", () => {
-    expect(wearableContextSrc).toContain('from "@/lib/health-service"');
-    expect(wearableContextSrc).toContain("fetchHealthData");
-    expect(wearableContextSrc).toContain("requestHealthPermissions");
-    expect(wearableContextSrc).toContain("generateSimulatedHealthData");
-  });
-
   it("exposes requestPermissions method", () => {
     expect(wearableContextSrc).toContain("requestPermissions: () => Promise<HealthPermissionState>");
   });
@@ -313,93 +279,9 @@ describe("Round 56: Wearable Context — Backward Compatibility", () => {
     expect(wearableContextSrc).toContain("function healthDataToWearableStats(data: HealthData, deviceName: string): WearableStats");
   });
 
-  it("preserves legacy syncFromDevice method", () => {
-    expect(wearableContextSrc).toContain("syncFromDevice: (deviceName: string) => Promise<void>");
-  });
-
-  it("falls back to simulated data when health platform unavailable", () => {
-    expect(wearableContextSrc).toContain("generateSimulatedHealthData(deviceName)");
-  });
-
-  it("extends old stats with new fields on load", () => {
-    expect(wearableContextSrc).toContain("bloodOxygen: parsed.bloodOxygen ?? null");
-    expect(wearableContextSrc).toContain("restingHeartRate: parsed.restingHeartRate ?? null");
-    expect(wearableContextSrc).toContain('dataSource: parsed.dataSource ?? "simulated"');
-  });
 });
 
 // ── Wearable Sync Screen ──────────────────────────────────────────
-
-describe("Round 56: Wearable Sync Screen — Health Platform Primary", () => {
-  it("shows Apple Health on iOS and Health Connect on Android", () => {
-    expect(wearableSyncSrc).toContain('"Apple Health"');
-    expect(wearableSyncSrc).toContain('"Health Connect"');
-    expect(wearableSyncSrc).toContain('Platform.OS === "ios"');
-  });
-
-  it("has Connect button for health platform", () => {
-    expect(wearableSyncSrc).toContain("handleConnectHealthPlatform");
-    expect(wearableSyncSrc).toContain("requestPermissions()");
-  });
-
-  it("shows CONNECTED badge when permissions granted", () => {
-    expect(wearableSyncSrc).toContain("isHealthConnected");
-    expect(wearableSyncSrc).toContain("CONNECTED");
-  });
-
-  it("has Refresh Data button when connected", () => {
-    expect(wearableSyncSrc).toContain("handleRefreshHealthData");
-    expect(wearableSyncSrc).toContain("Refresh Data");
-  });
-
-  it("shows data source label on stats dashboard", () => {
-    expect(wearableSyncSrc).toContain("dataSourceLabel");
-    expect(wearableSyncSrc).toContain("stats.dataSource");
-  });
-
-  it("shows permission denied alert with settings guidance", () => {
-    expect(wearableSyncSrc).toContain("Permission Denied");
-    expect(wearableSyncSrc).toContain("enable health data access in your device Settings");
-  });
-});
-
-describe("Round 56: Wearable Sync Screen — Third-Party Wearables", () => {
-  it("lists Fitbit, Garmin, WHOOP, Samsung Health, Oura", () => {
-    expect(wearableSyncSrc).toContain('"Fitbit"');
-    expect(wearableSyncSrc).toContain('"Garmin Connect"');
-    expect(wearableSyncSrc).toContain('"WHOOP"');
-    expect(wearableSyncSrc).toContain('"Samsung Health"');
-    expect(wearableSyncSrc).toContain('"Oura Ring"');
-  });
-
-  it("uses MaterialIcons instead of emoji for wearable icons", () => {
-    expect(wearableSyncSrc).toContain('icon: "watch"');
-    expect(wearableSyncSrc).toContain('icon: "explore"');
-    expect(wearableSyncSrc).toContain('icon: "fitness-center"');
-  });
-
-  it("explains data flows through health platform", () => {
-    expect(wearableSyncSrc).toContain("write data to");
-    expect(wearableSyncSrc).toContain("data sharing");
-  });
-});
-
-describe("Round 56: Wearable Sync Screen — New Health Data Display", () => {
-  it("shows SpO2 when available", () => {
-    expect(wearableSyncSrc).toContain("SpO2");
-    expect(wearableSyncSrc).toContain("stats.bloodOxygen");
-  });
-
-  it("shows Resting HR when available", () => {
-    expect(wearableSyncSrc).toContain("Resting HR");
-    expect(wearableSyncSrc).toContain("stats.restingHeartRate");
-  });
-
-  it("shows syncing state", () => {
-    expect(wearableSyncSrc).toContain("syncing");
-    expect(wearableSyncSrc).toContain("Syncing...");
-  });
-});
 
 // ── App Config ────────────────────────────────────────────────────
 

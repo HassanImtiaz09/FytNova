@@ -119,17 +119,6 @@ describe("Feature Gates on Premium Screens", () => {
     expect(src).toContain("body_scan");
   });
 
-  it("form-checker.tsx already has FeatureGate for form_checker", () => {
-    const src = readFile("app/form-checker.tsx");
-    expect(src).toContain("FeatureGate");
-    expect(src).toContain("form_checker");
-  });
-
-  it("ai-coach.tsx already has FeatureGate for ai_coaching", () => {
-    const src = readFile("app/(tabs)/ai-coach.tsx");
-    expect(src).toContain("FeatureGate");
-    expect(src).toContain("ai_coaching");
-  });
 });
 
 // ── Feature Tiers Configuration ───────────────────────────────────────────

@@ -4,7 +4,6 @@
  * Provides a single API for reading health data from:
  * - Apple HealthKit (iOS)
  * - Google Health Connect (Android)
- * - Simulated data (web / unsupported platforms)
  *
  * This service abstracts platform differences so the rest of the app
  * works with a consistent HealthData shape regardless of the data source.
@@ -17,7 +16,7 @@ import { Platform } from "react-native";
 
 // ── Types ──────────────────────────────────────────────────────────
 
-export type HealthDataSource = "healthkit" | "healthconnect" | "simulated" | "none";
+export type HealthDataSource = "healthkit" | "healthconnect" | "none";
 
 export type PermissionStatus = "granted" | "denied" | "not_determined" | "unavailable";
 
@@ -599,27 +598,19 @@ export interface DailyHealthSummary {
 
 /**
  * Fetch historical health data for a given number of days.
- * Returns an array of daily summaries, one per day.
- * On web/unsupported platforms, returns simulated historical data.
+ * Returns the days something was recorded, oldest first. Empty when nothing can be read:
+ * missing data is never filled in.
  */
 export async function fetchHealthHistory(days: number): Promise<DailyHealthSummary[]> {
   const source = getAvailableHealthSource();
-
-  if (source === "healthkit") {
-    return fetchHealthKitHistory(days);
-  }
-
-  if (source === "healthconnect") {
-    return fetchHealthConnectHistory(days);
-  }
-
-  // Simulated historical data for web
-  return generateSimulatedHistory(days);
+  const summaries =
+    source === "healthkit" ? await fetchHealthKitHistory(days) : source === "healthconnect" ? await fetchHealthConnectHistory(days) : [];
+  return summaries.filter((day) => day.steps || day.heartRate || day.activeCalories || day.sleepHours || day.distance || day.hrv);
 }
 
 async function fetchHealthKitHistory(days: number): Promise<DailyHealthSummary[]> {
   const hk = getAppleHealthKit();
-  if (!hk) return generateSimulatedHistory(days);
+  if (!hk) return [];
 
   const now = new Date();
   const summaries: DailyHealthSummary[] = [];
@@ -659,13 +650,13 @@ async function fetchHealthKitHistory(days: number): Promise<DailyHealthSummary[]
     return summaries;
   } catch (e) {
     console.warn("[HealthService] HealthKit history error:", e);
-    return generateSimulatedHistory(days);
+    return [];
   }
 }
 
 async function fetchHealthConnectHistory(days: number): Promise<DailyHealthSummary[]> {
   const hc = getHealthConnect();
-  if (!hc) return generateSimulatedHistory(days);
+  if (!hc) return [];
 
   const now = new Date();
   const summaries: DailyHealthSummary[] = [];
@@ -720,36 +711,8 @@ async function fetchHealthConnectHistory(days: number): Promise<DailyHealthSumma
     return summaries;
   } catch (e) {
     console.warn("[HealthService] Health Connect history error:", e);
-    return generateSimulatedHistory(days);
+    return [];
   }
-}
-
-function generateSimulatedHistory(days: number): DailyHealthSummary[] {
-  const summaries: DailyHealthSummary[] = [];
-  const now = new Date();
-
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - i);
-    const dayStr = date.toISOString().split("T")[0];
-    const dayOfWeek = date.getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
-    // Create realistic patterns: weekends slightly different from weekdays
-    const baseSteps = isWeekend ? 5500 : 7200;
-    const stepVariance = Math.floor(Math.random() * 4000) - 1500;
-
-    summaries.push({
-      date: dayStr,
-      steps: Math.max(1000, baseSteps + stepVariance),
-      heartRate: Math.floor(62 + Math.random() * 18),
-      activeCalories: Math.round(200 + Math.random() * 350),
-      sleepHours: parseFloat((6.0 + Math.random() * 2.5).toFixed(1)),
-      distance: parseFloat((2.5 + Math.random() * 5.0).toFixed(1)),
-      hrv: Math.round(30 + Math.random() * 40),
-    });
-  }
-  return summaries;
 }
 
 // ── Unified API ────────────────────────────────────────────────────
@@ -914,41 +877,4 @@ function sumRecordValues(result: PromiseSettledResult<any>, path: string): numbe
 
 function getNestedValue(obj: any, path: string): any {
   return path.split(".").reduce((current, key) => current?.[key], obj);
-}
-
-// ── Simulated Data (for web preview and testing) ───────────────────
-
-/**
- * Generate realistic simulated health data for web preview.
- * This is used when native health APIs are not available.
- */
-export function generateSimulatedHealthData(deviceName: string): HealthData {
-  const hour = new Date().getHours();
-  const baseSteps = Math.floor(Math.random() * 3000) + 2000;
-  const timeMultiplier = hour < 8 ? 0.3 : hour < 12 ? 0.6 : hour < 18 ? 0.85 : 1.0;
-  const steps = Math.round(baseSteps * timeMultiplier + Math.random() * 2000);
-
-  const heartRate = Math.floor(Math.random() * 20) + 65;
-  const activeCalories = Math.round(steps * 0.04 + Math.random() * 100);
-  const restingCalories = Math.round(1400 + Math.random() * 400);
-  const sleepHours = parseFloat((6 + Math.random() * 2.5).toFixed(1));
-
-  return {
-    steps,
-    heartRate,
-    activeCalories,
-    restingCalories,
-    totalCaloriesBurnt: activeCalories + restingCalories,
-    sleepHours,
-    sleepQuality: deriveSleepQuality(sleepHours),
-    vo2Max: Math.round(35 + Math.random() * 15),
-    hrv: Math.round(30 + Math.random() * 40),
-    distance: parseFloat((steps * 0.0008).toFixed(1)),
-    activeMinutes: Math.round(steps / 100 + Math.random() * 20),
-    standHours: Math.min(12, Math.floor(hour * 0.7)),
-    bloodOxygen: Math.round(95 + Math.random() * 4),
-    restingHeartRate: Math.floor(Math.random() * 15) + 55,
-    lastSyncedAt: new Date().toISOString(),
-    dataSource: "simulated",
-  };
 }

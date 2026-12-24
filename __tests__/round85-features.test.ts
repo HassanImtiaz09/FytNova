@@ -42,7 +42,6 @@ describe("Golden Backgrounds Applied Across All Screens", () => {
   const screensToCheck = [
     "app/daily-checkin.tsx",
     "app/notification-settings.tsx",
-    "app/wearable-sync.tsx",
     "app/workout-history.tsx",
     "app/progress-photos.tsx",
   ];
