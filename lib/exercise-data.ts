@@ -30,8 +30,10 @@ export interface ExerciseInfo {
   equipment: string;
   /** Difficulty level */
   difficulty: "beginner" | "intermediate" | "advanced";
-  /** Multi-angle GIF views (2-3 per exercise) */
+  /** Clips from different sides. Empty when the only ones we have show another movement. */
   angleViews: ExerciseAngleView[];
+  /** What the clip uses, when that is not what `equipment` says. */
+  shownWith?: string;
   /** Short form cue */
   cue: string;
 }
@@ -107,8 +109,8 @@ const EXERCISE_DB: ExerciseInfo[] = [
     difficulty: "intermediate",
     cue: "Press dumbbells up and slightly inward. Squeeze at top.",
     angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-dumbbell-incline-bench-press-front_q2q0T12.mp4", label: "Front View", focus: "Palms face forward, dumbbells don't touch at top — maintain tension" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-dumbbell-incline-bench-press-side_2HBfFN3.mp4", label: "Side View", focus: "Dumbbells start at shoulder level, press up in a slight arc converging at top" }
+        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-dumbbell-incline-bench-press-front.mp4", label: "Front View", focus: "Palms face forward, dumbbells don't touch at top — maintain tension" },
+        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-dumbbell-incline-bench-press-side.mp4", label: "Side View", focus: "Dumbbells start at shoulder level, press up in a slight arc converging at top" }
       ],
   },
   {
@@ -118,6 +120,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["triceps"],
     category: "chest",
     equipment: "Barbell, Decline Bench",
+    shownWith: "dumbbells",
     difficulty: "intermediate",
     cue: "Secure feet. Lower bar to lower chest. Drive up.",
     angleViews: [
@@ -148,10 +151,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Cable Machine",
     difficulty: "intermediate",
     cue: "High to low arc. Squeeze at bottom.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-cable-chestpress-front.mp4", label: "Front View", focus: "Cables set high, hands cross at waist level for lower chest emphasis" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-cable-chestpress-side.mp4", label: "Side View", focus: "Maintain forward lean, control the eccentric phase" }
-      ],
+    angleViews: [],
   },
   {
     name: "Dip",
@@ -160,6 +160,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["shoulders"],
     category: "chest",
     equipment: "Dip Station",
+    shownWith: "a dumbbell for extra weight",
     difficulty: "intermediate",
     cue: "Lean forward for chest emphasis. Lower until upper arms parallel.",
     angleViews: [
@@ -174,6 +175,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["triceps", "shoulders"],
     category: "chest",
     equipment: "Dip Station",
+    shownWith: "a dumbbell for extra weight",
     difficulty: "intermediate",
     cue: "Lean forward. Deep stretch at bottom. Squeeze chest at top.",
     angleViews: [
@@ -288,6 +290,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["biceps", "lower_back"],
     category: "back",
     equipment: "T-Bar Machine",
+    shownWith: "a barbell",
     difficulty: "intermediate",
     cue: "Chest on pad. Pull to chest. Squeeze back.",
     angleViews: [
@@ -302,6 +305,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["biceps", "lower_back"],
     category: "back",
     equipment: "Barbell",
+    shownWith: "dumbbells",
     difficulty: "advanced",
     cue: "Torso parallel to floor. Explosive pull. Bar returns to floor each rep.",
     angleViews: [
@@ -416,6 +420,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["biceps"],
     category: "shoulders",
     equipment: "Barbell or Dumbbells",
+    shownWith: "a kettlebell",
     difficulty: "intermediate",
     cue: "Pull bar to chin. Elbows lead the movement.",
     angleViews: [
@@ -488,6 +493,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["forearms"],
     category: "arms",
     equipment: "Preacher Bench, Barbell",
+    shownWith: "dumbbells",
     difficulty: "intermediate",
     cue: "Arm flat on pad. Curl to top. Slow negative.",
     angleViews: [
@@ -532,10 +538,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Dumbbell or Cable",
     difficulty: "beginner",
     cue: "Overhead. Extend arms fully. Keep elbows close to head.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Bodyweight-bodyweight-tricep-extension-front.mp4", label: "Front View", focus: "Elbows close to head, full extension at top" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Bodyweight-bodyweight-tricep-extension-side.mp4", label: "Side View", focus: "Elbows point to ceiling, only forearms move — upper arms stay vertical" }
-      ],
+    angleViews: [],
   },
   {
     name: "Overhead Tricep Extension",
@@ -544,6 +547,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: [],
     category: "arms",
     equipment: "Dumbbell",
+    shownWith: "a band",
     difficulty: "beginner",
     cue: "Hold dumbbell overhead. Lower behind head. Extend.",
     angleViews: [
@@ -558,6 +562,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: [],
     category: "arms",
     equipment: "EZ Bar, Bench",
+    shownWith: "kettlebells",
     difficulty: "intermediate",
     cue: "Lower bar to forehead. Extend arms. Keep elbows in.",
     angleViews: [
@@ -630,6 +635,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["hamstrings"],
     category: "legs",
     equipment: "Dumbbells, Bench",
+    shownWith: "no weights",
     difficulty: "intermediate",
     cue: "Rear foot on bench. Lower until front thigh parallel.",
     angleViews: [
@@ -672,6 +678,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["calves"],
     category: "legs",
     equipment: "Leg Curl Machine",
+    shownWith: "a dumbbell",
     difficulty: "beginner",
     cue: "Curl heels to glutes. Slow eccentric.",
     angleViews: [
@@ -784,6 +791,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["hamstrings"],
     category: "legs",
     equipment: "Bench or Box, Dumbbells",
+    shownWith: "kettlebells",
     difficulty: "beginner",
     cue: "Full foot on box. Drive through heel. Stand tall at top.",
     angleViews: [
@@ -798,6 +806,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["hamstrings"],
     category: "legs",
     equipment: "Bodyweight or Dumbbells",
+    shownWith: "a barbell",
     difficulty: "beginner",
     cue: "Step back. Lower until both knees at 90°. Push forward to stand.",
     angleViews: [
@@ -844,10 +853,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Bodyweight",
     difficulty: "beginner",
     cue: "Straight line from head to heels. Brace core. Breathe.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Medicine-Ball-plank-front.mp4", label: "Front View", focus: "Elbows under shoulders, forearms parallel, core braced" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Medicine-Ball-plank-side.mp4", label: "Side View", focus: "Straight line from head to heels — no hip sag or pike" }
-      ],
+    angleViews: [],
   },
   {
     name: "Side Plank",
@@ -898,6 +904,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["abs"],
     category: "core",
     equipment: "Bodyweight or Medicine Ball",
+    shownWith: "a kettlebell",
     difficulty: "intermediate",
     cue: "Lean back 45°. Rotate torso side to side. Feet off floor.",
     angleViews: [
@@ -942,10 +949,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Pull-Up Bar",
     difficulty: "advanced",
     cue: "Dead hang. Raise legs to 90°. Control the swing.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-bodyweight-hanging-knee-raises-front.mp4", label: "Front View", focus: "Grip shoulder-width, legs together, posterior pelvic tilt at top" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-bodyweight-hanging-knee-raises-side.mp4", label: "Side View", focus: "Raise legs to 90° or higher, control the negative — no swinging" }
-      ],
+    angleViews: [],
   },
   {
     name: "Ab Wheel Rollout",
@@ -956,10 +960,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Ab Wheel",
     difficulty: "advanced",
     cue: "Roll out slowly. Extend as far as possible. Roll back with core.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-trx-ab-rollout-front.mp4", label: "Front View", focus: "Arms straight, core braced, roll back using abs not hip flexors" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-trx-ab-rollout-side.mp4", label: "Side View", focus: "Extend as far as you can control, don't let lower back sag" }
-      ],
+    angleViews: [],
   },
   {
     name: "Bicycle Crunch",
@@ -970,10 +971,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Bodyweight",
     difficulty: "beginner",
     cue: "Opposite elbow to knee. Extend other leg. Rotate torso.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Bodyweight-bicycle-crunch-front.mp4", label: "Front View", focus: "Rotate from thoracic spine, opposite elbow meets opposite knee" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Bodyweight-bicycle-crunch-side.mp4", label: "Side View", focus: "Shoulders stay off floor throughout, controlled pace" }
-      ],
+    angleViews: [],
   },
   {
     name: "Dead Bug",
@@ -999,8 +997,8 @@ const EXERCISE_DB: ExerciseInfo[] = [
     difficulty: "intermediate",
     cue: "Rotate torso. Pull cable diagonally. Control the return.",
     angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-cable-woodchopper-front.mp4", label: "Front View", focus: "Rotate from core not arms, feet planted, hips face forward" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-cable-woodchopper-side.mp4", label: "Side View", focus: "Diagonal pull from high to low (or low to high), control eccentric" }
+        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Cables-cable-wood-chopper-front.mp4", label: "Front View", focus: "Rotate from core not arms, feet planted, hips face forward" },
+        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Cables-cable-wood-chopper-side.mp4", label: "Side View", focus: "Diagonal pull from high to low (or low to high), control eccentric" }
       ],
   },
 
@@ -1070,10 +1068,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     equipment: "Battle Ropes",
     difficulty: "intermediate",
     cue: "Alternating waves. Keep core tight. Slight squat stance.",
-    angleViews: [
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Kettlebells-kettlebell-swing-front.mp4", label: "Front View", focus: "Alternate arms rapidly, keeping core tight and stable" },
-        { gifUrl: "https://media.musclewiki.com/media/uploads/videos/branded/male-Kettlebells-kettlebell-swing-side.mp4", label: "Side View", focus: "Maintain slight hip hinge, generate power from legs" }
-      ],
+    angleViews: [],
   },
   {
     name: "Jump Rope",
@@ -1096,6 +1091,7 @@ const EXERCISE_DB: ExerciseInfo[] = [
     secondaryMuscles: ["calves", "abs"],
     category: "cardio",
     equipment: "Open Space",
+    shownWith: "a treadmill",
     difficulty: "intermediate",
     cue: "Drive knees high. Pump arms. Stay on balls of feet.",
     angleViews: [
@@ -1192,52 +1188,4 @@ export function searchExercises(query: string): ExerciseInfo[] {
     const equipmentMatch = ex.equipment.toLowerCase().includes(norm);
     return nameMatch || muscleMatch || equipmentMatch;
   });
-}
-
-/**
- * Get exercises by muscle group.
- */
-export function getExercisesByMuscle(muscle: MuscleGroup): ExerciseInfo[] {
-  return EXERCISE_DB.filter(
-    (ex) => ex.primaryMuscles.includes(muscle) || ex.secondaryMuscles.includes(muscle)
-  );
-}
-
-/**
- * Get alternative exercises that target the same primary muscle groups.
- * Returns up to `limit` exercises from the same category, excluding the original.
- * Results are sorted by muscle overlap (most shared muscles first).
- */
-export function getAlternativeExercises(
-  exerciseName: string,
-  limit: number = 5,
-): ExerciseInfo[] {
-  const info = getExerciseInfo(exerciseName);
-  if (!info) return [];
-
-  const candidates = EXERCISE_DB.filter((ex) => ex.key !== info.key);
-
-  // Score each candidate by muscle overlap with the original exercise
-  const scored = candidates.map((ex) => {
-    let score = 0;
-    // Primary-to-primary overlap is worth 3 points
-    for (const m of ex.primaryMuscles) {
-      if (info.primaryMuscles.includes(m)) score += 3;
-      if (info.secondaryMuscles.includes(m)) score += 1;
-    }
-    // Secondary overlap is worth 1 point
-    for (const m of ex.secondaryMuscles) {
-      if (info.primaryMuscles.includes(m)) score += 1;
-    }
-    // Same category bonus
-    if (ex.category === info.category) score += 2;
-    return { exercise: ex, score };
-  });
-
-  // Filter out exercises with 0 overlap, sort by score descending
-  return scored
-    .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((s) => s.exercise);
 }

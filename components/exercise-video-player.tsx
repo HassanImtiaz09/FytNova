@@ -90,7 +90,7 @@ export function ExerciseVideoPlayer({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    backgroundColor: "#0D1117",
+    backgroundColor: UI.canvas,
     borderRadius: 12,
     overflow: "hidden",
     position: "relative",
@@ -100,14 +100,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   placeholderText: {
-    color: "#4B5563",
+    color: UI.textSecondary,
     fontSize: 13,
     fontFamily: "DMSans_400Regular",
   },
   loadingOverlay: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0D1117",
+    backgroundColor: UI.canvas,
     zIndex: 1,
   },
 });

@@ -17,16 +17,16 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   "bench press": {
     steps: [
       "Lie flat on the bench with feet firmly on the floor. Grip the bar slightly wider than shoulder-width.",
-      "Unrack the bar and lower it in a controlled arc to your mid-chest, keeping elbows at about 45Â°.",
+      "Unrack the bar and lower it in a controlled arc to your mid-chest, keeping elbows at about 45°.",
       "Keep your glutes on the bench and maintain tension throughout the movement.",
     ],
-    avoid: ["Flaring elbows to 90Â° — increases shoulder injury risk"],
+    avoid: ["Flaring elbows to 90° — increases shoulder injury risk"],
     breathing: "Inhale as you lower the bar, exhale as you press up.",
   },
   "push up": {
     steps: [
       "Start in a high plank position with hands slightly wider than shoulder-width.",
-      "Lower your body until your chest nearly touches the floor, elbows at 45Â°.",
+      "Lower your body until your chest nearly touches the floor, elbows at 45°.",
       "Push back up to the starting position by fully extending your arms.",
     ],
     avoid: ["Sagging hips or piking up — maintain a rigid plank"],
@@ -43,18 +43,18 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   },
   "incline bench press": {
     steps: [
-      "Set the bench to 30–45Â° incline. Grip the bar slightly wider than shoulder-width.",
+      "Set the bench to 30–45° incline. Grip the bar slightly wider than shoulder-width.",
       "Lower the bar to your upper chest just below the collarbone.",
       "Press the bar up and slightly back until arms are fully extended.",
     ],
-    avoid: ["Setting the incline too steep (above 45Â°) — shifts work to shoulders"],
+    avoid: ["Setting the incline too steep (above 45°) — shifts work to shoulders"],
     breathing: "Inhale as you lower, exhale as you press.",
   },
   "incline dumbbell press": {
     steps: [
-      "Set bench to 30–45Â°. Hold dumbbells at chest level with palms facing forward.",
+      "Set bench to 30–45°. Hold dumbbells at chest level with palms facing forward.",
       "Press the dumbbells up and slightly inward until they nearly touch at the top.",
-      "Lower them back slowly to chest level, keeping elbows at about 45Â°.",
+      "Lower them back slowly to chest level, keeping elbows at about 45°.",
     ],
     avoid: ["Clanking dumbbells together at the top"],
     breathing: "Inhale on the descent, exhale on the press.",
@@ -97,7 +97,7 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   },
   "chest dip": {
     steps: [
-      "Grip the bars and lean your torso forward about 30Â° throughout the movement.",
+      "Grip the bars and lean your torso forward about 30° throughout the movement.",
       "Keep elbows flared slightly outward to emphasize the chest.",
       "Press back up, squeezing your chest at the top.",
     ],
@@ -133,7 +133,7 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   },
   "bent over row": {
     steps: [
-      "Stand with feet hip-width apart. Hinge at the hips until your torso is roughly 45Â° to the floor.",
+      "Stand with feet hip-width apart. Hinge at the hips until your torso is roughly 45° to the floor.",
       "Pull the bar to your lower chest/upper abdomen, driving elbows back.",
       "Lower the bar with control to full arm extension.",
     ],
@@ -404,7 +404,7 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   "leg press": {
     steps: [
       "Sit in the leg press machine with your back flat against the pad.",
-      "Release the safety catches. Lower the platform until your knees are at about 90Â°.",
+      "Release the safety catches. Lower the platform until your knees are at about 90°.",
       "Press the platform back up without fully locking your knees at the top.",
     ],
     avoid: ["Letting your lower back round off the pad at the bottom"],
@@ -493,7 +493,7 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   },
   "sumo deadlift": {
     steps: [
-      "Stand with a wide stance, toes pointed out about 30–45Â°. Grip the bar inside your knees.",
+      "Stand with a wide stance, toes pointed out about 30–45°. Grip the bar inside your knees.",
       "Drive through your feet, pushing the floor apart, to stand up.",
       "Lock out with hips fully extended.",
     ],
@@ -592,7 +592,7 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   },
   "bicycle crunch": {
     steps: [
-      "Lie on your back with hands behind your head and legs raised, knees at 90Â°.",
+      "Lie on your back with hands behind your head and legs raised, knees at 90°.",
       "Switch sides in a pedaling motion — left elbow to right knee.",
       "Keep your shoulder blades off the floor throughout.",
     ],
@@ -601,7 +601,7 @@ const INSTRUCTIONS: Record<string, ExerciseInstruction> = {
   },
   "dead bug": {
     steps: [
-      "Lie on your back with arms extended toward the ceiling and knees at 90Â°.",
+      "Lie on your back with arms extended toward the ceiling and knees at 90°.",
       "Return to the starting position, then repeat on the other side.",
       "Keep your lower back pressed firmly into the floor throughout.",
     ],
