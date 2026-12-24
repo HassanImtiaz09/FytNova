@@ -7,10 +7,7 @@ import { View } from "react-native";
 import Svg, { Defs, Ellipse, G, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { STAR_PATH, useSvgId } from "@/components/ds";
-
-/** The shell keeps its own colours in both themes, like any character art. */
-export const EGG_COLORS = { light: "#F2FBFF", mid: "#7ED3EE", deep: "#1F6FB5", mark: "#FF8A4D", glow: "#13D7EB" };
-export const EGG_PATH = "M66 2 C30 2 4 62 4 104 C4 142 32 166 66 166 C100 166 128 142 128 104 C128 62 102 2 66 2 Z";
+import { EGG_COLORS, EGG_PATH, MARK_PATH, SHINE_PATH, STAR_PLACE } from "./egg-art";
 
 export function CompanionEgg({ size = 168, accessibilityLabel = "Your companion's egg" }: { size?: number; accessibilityLabel?: string }) {
   const breath = useSharedValue(0);
@@ -46,12 +43,12 @@ export function CompanionEgg({ size = 168, accessibilityLabel = "Your companion'
               <Stop offset="1" stopColor={EGG_COLORS.deep} />
             </SvgGradient>
           </Defs>
-          <Path d={EGG_PATH} fill={`url(#${shell})`} stroke="#0B1426" strokeOpacity={0.55} strokeWidth={3} />
-          <Path d="M8 118 L28 104 L42 122 L60 106 L78 124 L96 106 L112 120 L125 112" stroke={EGG_COLORS.mark} strokeWidth={5} strokeLinejoin="round" fill="none" opacity={0.9} />
-          <G transform="translate(45 52) scale(1.75)">
-            <Path d={STAR_PATH} fill="#FFFFFF" />
+          <Path d={EGG_PATH} fill={`url(#${shell})`} stroke={EGG_COLORS.outline} strokeOpacity={0.55} strokeWidth={3} />
+          <Path d={MARK_PATH} stroke={EGG_COLORS.mark} strokeWidth={5} strokeLinejoin="round" fill="none" opacity={0.9} />
+          <G transform={STAR_PLACE}>
+            <Path d={STAR_PATH} fill={EGG_COLORS.shine} />
           </G>
-          <Path d="M36 50 C42 34 52 24 61 20" stroke="#FFFFFF" strokeOpacity={0.75} strokeWidth={6} strokeLinecap="round" fill="none" />
+          <Path d={SHINE_PATH} stroke={EGG_COLORS.shine} strokeOpacity={0.75} strokeWidth={6} strokeLinecap="round" fill="none" />
         </Svg>
       </Animated.View>
     </View>

@@ -51,13 +51,18 @@ export function WeeksChart({ weeks }: { weeks: WeekTotal[] }) {
                     height: (week.workouts / most) * HEIGHT,
                     borderTopLeftRadius: 4,
                     borderTopRightRadius: 4,
-                    backgroundColor: selected ? UI.selected : withAlpha(UI.selected, 0.5),
+                    backgroundColor: selected ? UI.selected : withAlpha(UI.selected, 0.65),
                   }}
                 />
               </View>
-              <Text variant="caption" tone={selected ? "default" : "muted"} align="center" numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                {i === last ? "Now" : dayAndMonth(week.start)}
-              </Text>
+              {/* Every second week, so that the dates don't run into each other. */}
+              {(last - i) % 2 === 0 ? (
+                <View style={{ width: 64 }}>
+                  <Text variant="caption" tone={selected ? "default" : "muted"} align="center" numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                    {i === last ? "Now" : dayAndMonth(week.start)}
+                  </Text>
+                </View>
+              ) : null}
             </Pressable>
           );
         })}

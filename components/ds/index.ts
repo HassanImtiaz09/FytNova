@@ -1,4 +1,4 @@
-export { Star, Wordmark, STAR_PATH } from "./brand";
+export { Star, Wordmark } from "./brand";
 export { Button, IconButton, type ButtonProps, type IconButtonProps } from "./button";
 export { ButtonRow } from "./button-row";
 export { Chip, type ChipProps } from "./chip";
@@ -13,6 +13,7 @@ export { PressableScale, type PressableScaleProps } from "./pressable-scale";
 export { ProgressBar, SegmentBar, type ProgressBarProps, type SegmentState } from "./progress-bar";
 export { Header, Screen, SectionHeader, type HeaderProps, type ScreenProps } from "./screen";
 export { Sheet, type SheetProps } from "./sheet";
+export { STAR_PATH } from "./star-path";
 export { Stepper, type StepperProps } from "./stepper";
 export { Surface, type SurfaceProps } from "./surface";
 export { SwitchRow, type SwitchRowProps } from "./switch-row";

@@ -96,7 +96,7 @@ export function Button({
         strokeWidth={1.25}
         style={{
           minHeight: isPrimary ? size.primaryButton : size.target,
-          paddingHorizontal: isGhost ? space.sm : isPrimary ? space.xl : space.md,
+          paddingHorizontal: isGhost ? space.sm : isPrimary || !fullWidth ? space.xl : space.md,
           paddingVertical: space.sm,
           flexDirection: "row",
           alignItems: "center",

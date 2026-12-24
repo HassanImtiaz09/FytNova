@@ -29,17 +29,17 @@ export function Chip({ label, selected, onPress, disabled, icon, role = "button"
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={role === "button" ? { selected: !!selected, disabled: !!disabled } : { checked: !!selected, disabled: !!disabled }}
-      style={{ alignSelf: "flex-start" }}
+      style={{ alignSelf: "flex-start", maxWidth: "100%" }}
     >
       <CutBox
         cut={cut.chip}
         fill={selected ? withAlpha(UI.selected, 0.1) : UI.surface}
         stroke={selected ? UI.selected : UI.borderControl}
         strokeWidth={selected ? 1.75 : 1}
-        style={{ minHeight: size.target, paddingHorizontal: space.lg, flexDirection: "row", alignItems: "center", gap: space.sm }}
+        style={{ minHeight: size.target, paddingHorizontal: space.lg, paddingVertical: space.xs, flexDirection: "row", alignItems: "center", gap: space.sm }}
       >
         {icon ? <MaterialIcons name={icon} size={18} color={ink} /> : null}
-        <Text variant="button" style={{ color: ink }}>{label}</Text>
+        <Text variant="button" style={{ color: ink, flexShrink: 1 }}>{label}</Text>
         {selected ? <MaterialIcons name="check" size={18} color={ink} /> : null}
       </CutBox>
     </PressableScale>
