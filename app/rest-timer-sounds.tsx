@@ -6,8 +6,7 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, Switch,
-  StyleSheet, Platform,
+  ScrollView, Text, View, TouchableOpacity, Switch, Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -18,6 +17,7 @@ import {
   SOUND_OPTIONS, DEFAULT_SOUND_SETTINGS,
   type RestTimerSoundSettings, type SoundType,
 } from "@/lib/rest-timer-sounds";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 
@@ -174,7 +174,7 @@ export default function RestTimerSoundsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => ({
   header: {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -318,4 +318,4 @@ const s = StyleSheet.create({
     fontFamily: "DMSans_700Bold",
     fontSize: 13,
   },
-});
+}));

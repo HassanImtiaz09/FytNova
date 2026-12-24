@@ -27,19 +27,19 @@ interface WorkoutTypeConfig {
 }
 
 const WORKOUT_TYPES: WorkoutTypeConfig[] = [
-  { type: "running", label: "Running", icon: "directions-run", color: UI.green, caloriesPerMin: 11, hasDistance: true },
-  { type: "walking", label: "Walking", icon: "directions-walk", color: UI.sky, caloriesPerMin: 5, hasDistance: true },
-  { type: "cycling", label: "Cycling", icon: "pedal-bike", color: UI.gold, caloriesPerMin: 9, hasDistance: true },
-  { type: "swimming", label: "Swimming", icon: "pool", color: UI.selected, caloriesPerMin: 10, hasDistance: true },
-  { type: "strength_training", label: "Strength", icon: "fitness-center", color: UI.red, caloriesPerMin: 7, hasDistance: false },
-  { type: "hiit", label: "HIIT", icon: "bolt", color: UI.orange2, caloriesPerMin: 13, hasDistance: false },
-  { type: "yoga", label: "Yoga", icon: "self-improvement", color: UI.recovery, caloriesPerMin: 4, hasDistance: false },
-  { type: "pilates", label: "Pilates", icon: "accessibility", color: UI.pink, caloriesPerMin: 5, hasDistance: false },
-  { type: "dance", label: "Dance", icon: "music-note", color: UI.purple, caloriesPerMin: 8, hasDistance: false },
-  { type: "elliptical", label: "Elliptical", icon: "directions-run", color: UI.teal, caloriesPerMin: 9, hasDistance: true },
-  { type: "rowing", label: "Rowing", icon: "rowing", color: UI.selected, caloriesPerMin: 10, hasDistance: true },
-  { type: "stair_climbing", label: "Stairs", icon: "stairs", color: UI.gold2, caloriesPerMin: 11, hasDistance: false },
-  { type: "other", label: "Other", icon: "sports", color: UI.textSecondary, caloriesPerMin: 6, hasDistance: false },
+  { type: "running", label: "Running", icon: "directions-run", get color() { return UI.green; }, caloriesPerMin: 11, hasDistance: true },
+  { type: "walking", label: "Walking", icon: "directions-walk", get color() { return UI.sky; }, caloriesPerMin: 5, hasDistance: true },
+  { type: "cycling", label: "Cycling", icon: "pedal-bike", get color() { return UI.gold; }, caloriesPerMin: 9, hasDistance: true },
+  { type: "swimming", label: "Swimming", icon: "pool", get color() { return UI.selected; }, caloriesPerMin: 10, hasDistance: true },
+  { type: "strength_training", label: "Strength", icon: "fitness-center", get color() { return UI.red; }, caloriesPerMin: 7, hasDistance: false },
+  { type: "hiit", label: "HIIT", icon: "bolt", get color() { return UI.orange2; }, caloriesPerMin: 13, hasDistance: false },
+  { type: "yoga", label: "Yoga", icon: "self-improvement", get color() { return UI.recovery; }, caloriesPerMin: 4, hasDistance: false },
+  { type: "pilates", label: "Pilates", icon: "accessibility", get color() { return UI.pink; }, caloriesPerMin: 5, hasDistance: false },
+  { type: "dance", label: "Dance", icon: "music-note", get color() { return UI.purple; }, caloriesPerMin: 8, hasDistance: false },
+  { type: "elliptical", label: "Elliptical", icon: "directions-run", get color() { return UI.teal; }, caloriesPerMin: 9, hasDistance: true },
+  { type: "rowing", label: "Rowing", icon: "rowing", get color() { return UI.selected; }, caloriesPerMin: 10, hasDistance: true },
+  { type: "stair_climbing", label: "Stairs", icon: "stairs", get color() { return UI.gold2; }, caloriesPerMin: 11, hasDistance: false },
+  { type: "other", label: "Other", icon: "sports", get color() { return UI.textSecondary; }, caloriesPerMin: 6, hasDistance: false },
 ];
 
 // ── Calorie Auto-Estimate ──────────────────────────────────────

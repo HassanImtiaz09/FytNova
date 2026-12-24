@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, Dimensions, ImageBackground} from "react-native";
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Dimensions, ImageBackground} from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -9,6 +9,7 @@ import { getHistoricalMeals, type MealEntry } from "@/lib/calorie-context";
 import { localDateOf } from "@/lib/local-date";
 
 import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 const MEAL_TYPE_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
@@ -20,10 +21,10 @@ interface TimelineEntry extends MealEntry { date: string; }
 type ChartMetric = "calories" | "protein" | "carbs" | "fat";
 
 const CHART_METRICS: { key: ChartMetric; label: string; color: string; unit: string }[] = [
-  { key: "calories", label: "Calories", color: SF.gold, unit: "kcal" },
-  { key: "protein", label: "Protein", color: SF.blue, unit: "g" },
-  { key: "carbs", label: "Carbs", color: SF.green, unit: "g" },
-  { key: "fat", label: "Fat", color: SF.orange, unit: "g" },
+  { key: "calories", label: "Calories", get color() { return SF.gold; }, unit: "kcal" },
+  { key: "protein", label: "Protein", get color() { return SF.blue; }, unit: "g" },
+  { key: "carbs", label: "Carbs", get color() { return SF.green; }, unit: "g" },
+  { key: "fat", label: "Fat", get color() { return SF.orange; }, unit: "g" },
 ];
 
 const SCREEN_W = Dimensions.get("window").width;
@@ -351,7 +352,7 @@ export default function MealTimelineScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: SF.border },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: SF.card, alignItems: "center", justifyContent: "center" },
   headerTitle: { color: SF.text, fontFamily: "DMSans_700Bold", fontSize: 18 },
@@ -400,4 +401,4 @@ const styles = StyleSheet.create({
   macroLabel: { color: SF.muted, fontSize: 10, marginTop: 2 },
   loadMoreBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14, marginTop: 8 },
   loadMoreText: { color: SF.orange, fontSize: 13, fontFamily: "DMSans_700Bold" },
-});
+}));

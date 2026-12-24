@@ -140,7 +140,7 @@ export default function WeeklyGoalsScreen() {
                     key={preset.name}
                     onPress={() => applyPreset(preset)}
                     style={{
-                      flex: 1, minWidth: "45%", backgroundColor: isActive ? UI.borderGold : SF.surface,
+                      flex: 1, minWidth: "45%", backgroundColor: isActive ? UI.goldAlpha12 : SF.surface,
                       borderRadius: 14, padding: 14, borderWidth: 1,
                       borderColor: isActive ? SF.gold : SF.border,
                     }}

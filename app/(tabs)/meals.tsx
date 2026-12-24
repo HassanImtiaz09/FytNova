@@ -1047,6 +1047,7 @@ function MealsScreenContent() {
 
   // Inline mini chart data
   const [chartData, setChartData] = useState<{ label: string; calories: number; protein: number; carbs: number; fat: number }[]>([]);
+  const mostCalories = Math.max(calorieGoal * 1.5, 1, ...chartData.map((day) => day.calories));
 
   // Favourites / frequent foods
   interface FavouriteFood {
@@ -2253,7 +2254,7 @@ function MealsScreenContent() {
                 <Text style={{ color: UI.fg, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>{meal.name}</Text>
                 {(meal.protein > 0 || meal.carbs > 0 || meal.fat > 0) && (
                   <Text style={{ color: UI.muted, fontSize: 10, marginTop: 1 }}>
-                    P:{Math.round(meal.protein)}g \u00b7 C:{Math.round(meal.carbs)}g \u00b7 F:{Math.round(meal.fat)}g
+                    Protein {Math.round(meal.protein)} g · Carbs {Math.round(meal.carbs)} g · Fat {Math.round(meal.fat)} g
                   </Text>
                 )}
               </View>
@@ -2757,19 +2758,17 @@ function MealsScreenContent() {
                 <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 11 }}>See Details</Text>
               </TouchableOpacity>
             </View>
-            <Svg width="100%" height={100} viewBox="0 0 300 100">
-              {/* Goal line */}
-              {hasTarget && <Line x1="0" y1={100 - Math.min(90, (calorieGoal / (calorieGoal * 1.5)) * 90)} x2="300" y2={100 - Math.min(90, (calorieGoal / (calorieGoal * 1.5)) * 90)} stroke={UI.goldAlpha20} strokeWidth="1" strokeDasharray="4,4" />}
+            <Svg width="100%" height={110} viewBox="0 0 300 110">
+              {hasTarget && <Line x1="0" y1={95 - (calorieGoal / mostCalories) * 85} x2="300" y2={95 - (calorieGoal / mostCalories) * 85} stroke={UI.muted} strokeWidth="1" strokeDasharray="4,4" />}
               {chartData.map((d, i) => {
-                const maxCal = Math.max(calorieGoal * 1.5, ...chartData.map(c => c.calories));
-                const barH = Math.max(4, (d.calories / maxCal) * 85);
+                const barH = Math.max(4, (d.calories / mostCalories) * 85);
                 const x = 10 + i * 42;
                 const isToday = i === chartData.length - 1;
                 const overGoal = hasTarget && d.calories > calorieGoal;
                 return (
                   <G key={i}>
                     <Rect x={x} y={95 - barH} width={24} height={barH} rx={4} fill={isToday ? UI.gold : overGoal ? UI.muted : UI.goldAlpha30} />
-                    <SvgText x={x + 12} y={98} fontSize={8} fill={UI.muted} textAnchor="middle" fontWeight="bold">{d.label}</SvgText>
+                    <SvgText x={x + 12} y={106} fontSize={8} fill={UI.muted} textAnchor="middle" fontWeight="bold">{d.label}</SvgText>
                     {d.calories > 0 && (
                       <SvgText x={x + 12} y={90 - barH} fontSize={8} fill={isToday ? UI.gold3 : UI.muted} textAnchor="middle">{d.calories}</SvgText>
                     )}
@@ -2896,7 +2895,7 @@ function MealsScreenContent() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <MaterialIcons name="shopping-cart" size={16} color={UI.gold} />
                   <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Weekly Shopping List</Text>
-                  <View style={{ backgroundColor: UI.borderGold, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+                  <View style={{ backgroundColor: UI.goldAlpha12, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
                     <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 10 }}>{checkedCount}/{sortedIngredients.length}</Text>
                   </View>
                 </View>
@@ -3035,7 +3034,7 @@ function MealsScreenContent() {
 
                 {/* Ramadan Toggle */}
                 <TouchableOpacity
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.borderGold : UI.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border, marginBottom: 20 }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.goldAlpha12 : UI.surface, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border, marginBottom: 20 }}
                   onPress={() => setRamadanMode(!ramadanMode)}
                 >
                   <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: ramadanMode ? UI.goldAlpha20 : UI.dim, alignItems: "center", justifyContent: "center" }}>
@@ -3140,7 +3139,7 @@ function MealsScreenContent() {
                     })}
                   </View>
                   <TouchableOpacity
-                    style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.borderGold : "transparent", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border }}
+                    style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: ramadanMode ? UI.goldAlpha12 : "transparent", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: ramadanMode ? UI.goldAlpha30 : UI.border }}
                     onPress={() => setRamadanMode(!ramadanMode)}
                   >
                     <MaterialIcons name="nightlight-round" size={16} color={ramadanMode ? UI.gold : UI.muted} />
@@ -3758,7 +3757,7 @@ function MealsScreenContent() {
                   <TouchableOpacity
                     key={cat}
                     onPress={() => setNewPantryItemCategory(cat)}
-                    style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: newPantryItemCategory === cat ? UI.borderGold : UI.goldAlpha4, borderWidth: 1, borderColor: newPantryItemCategory === cat ? UI.goldAlpha30 : UI.dim }}
+                    style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: newPantryItemCategory === cat ? UI.goldAlpha12 : UI.goldAlpha4, borderWidth: 1, borderColor: newPantryItemCategory === cat ? UI.goldAlpha30 : UI.dim }}
                   >
                     <Text style={{ color: newPantryItemCategory === cat ? UI.gold : UI.muted, fontSize: 11, fontFamily: "DMSans_600SemiBold" }}>{cat}</Text>
                   </TouchableOpacity>
@@ -4368,7 +4367,7 @@ function MealSwapModal({ mealType, mealData, dietaryPreference, fitnessGoal, gen
             <Text style={{ color: UI.gold, fontFamily: "DMSans_700Bold", fontSize: 13, marginTop: 14, marginBottom: 8, letterSpacing: 0.5 }}>HOW TO MAKE IT</Text>
             {(selectedItem.instructions ?? []).map((step: string, i: number) => (
               <View key={i} style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: UI.borderGold, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: UI.goldAlpha12, alignItems: "center", justifyContent: "center" }}>
                   <Text style={{ color: UI.gold, fontSize: 11, fontFamily: "DMSans_700Bold" }}>{i + 1}</Text>
                 </View>
                 <Text style={{ color: UI.fg, fontSize: 13, flex: 1, lineHeight: 20 }}>{step}</Text>

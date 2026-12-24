@@ -4,11 +4,12 @@
  */
 import React, { useState, useEffect } from "react";
 import {
-  View, Text, Modal, TouchableOpacity, StyleSheet,
+  View, Text, Modal, TouchableOpacity,
   ActivityIndicator, Dimensions,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 import {
   hasGuestDataToMigrate,
@@ -147,7 +148,7 @@ export function GuestMigrationModal({ visible, onClose, uploadFn }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.7)",
@@ -205,4 +206,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
   },
-});
+}));

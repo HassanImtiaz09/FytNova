@@ -4,7 +4,7 @@
  * Shows XP amount, action label, and optional level-up indicator.
  */
 import React, { useEffect } from "react";
-import { StyleSheet, Text, View, Platform } from "react-native";
+import { Text, View, Platform } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -16,11 +16,9 @@ import Animated, {
 } from "react-native-reanimated";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
-const AMBER = UI.gold;
-const GREEN = UI.green;
-const PURPLE = UI.recovery;
 
 interface XPToastProps {
   visible: boolean;
@@ -83,7 +81,7 @@ export function XPToast({
 
   if (!visible) return null;
 
-  const bgColor = levelUp ? PURPLE : AMBER;
+  const bgColor = levelUp ? UI.recovery : UI.gold;
 
   return (
     <Animated.View
@@ -109,7 +107,7 @@ export function XPToast({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: {
     position: "absolute",
     top: 60,
@@ -145,4 +143,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "DMSans_500Medium",
   },
-});
+}));

@@ -130,11 +130,11 @@ export function getLevelInfo(totalXP: number): LevelInfo {
 export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
 
 export const STREAK_BADGE_DEFS: Array<{ days: number; name: string; icon: string; color: string }> = [
-  { days: 3,   name: "Spark",       icon: "local-fire-department", color: UI.gold },
-  { days: 7,   name: "Flame",       icon: "whatshot",              color: UI.red },
+  { days: 3,   name: "Spark",       icon: "local-fire-department", get color() { return UI.gold; } },
+  { days: 7,   name: "Flame",       icon: "whatshot",              get color() { return UI.red; } },
   { days: 14,  name: "Blaze",       icon: "bolt",                 color: "#8B5CF6" },
   { days: 30,  name: "Inferno",     icon: "military-tech",        color: "#3B82F6" },
-  { days: 60,  name: "Titan",       icon: "shield",               color: UI.emerald },
+  { days: 60,  name: "Titan",       icon: "shield",               get color() { return UI.emerald; } },
   { days: 100, name: "Immortal",    icon: "diamond",              color: "#EC4899" },
 ];
 

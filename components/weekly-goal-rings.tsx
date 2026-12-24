@@ -32,9 +32,9 @@ interface RingDef {
 }
 
 const RINGS: RingDef[] = [
-  { key: "steps", label: "Steps", icon: "directions-walk", color: UI.green, bgColor: "rgba(85,214,176,0.12)" },
-  { key: "calories", label: "Calories", icon: "local-fire-department", color: UI.gold, bgColor: UI.goldAlpha12 },
-  { key: "workouts", label: "Workouts", icon: "fitness-center", color: UI.sky, bgColor: "rgba(124,176,255,0.12)" },
+  { key: "steps", label: "Steps", icon: "directions-walk", get color() { return UI.green; }, bgColor: "rgba(85,214,176,0.12)" },
+  { key: "calories", label: "Calories", icon: "local-fire-department", get color() { return UI.gold; }, get bgColor() { return UI.goldAlpha12; } },
+  { key: "workouts", label: "Workouts", icon: "fitness-center", get color() { return UI.sky; }, bgColor: "rgba(124,176,255,0.12)" },
 ];
 
 // ── Component ───────────────────────────────────────────────────

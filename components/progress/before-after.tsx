@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Text } from "@/components/ds";
-import { UI } from "@/constants/ui-colors";
+import { PALETTES, UI } from "@/constants/ui-colors";
 import { radius, size, space } from "@/design/tokens";
 import { useThemeScheme } from "@/lib/theme-provider";
 
@@ -19,7 +19,7 @@ function DatePlate({ date, side }: { date: string; side: "left" | "right" }) {
   "use no memo"; // colours come from a mutable palette, so skip compiler caching
   return (
     <View style={{ position: "absolute", top: space.md, [side]: space.md, backgroundColor: UI.sceneTextPlate, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: space.xs }}>
-      <Text variant="caption" maxFontSizeMultiplier={1.4}>{date}</Text>
+      <Text variant="caption" maxFontSizeMultiplier={1.4} style={{ color: PALETTES.dark.text }}>{date}</Text>
     </View>
   );
 }

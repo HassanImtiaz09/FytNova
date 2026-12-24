@@ -34,6 +34,8 @@ export function useCoachChat() {
   }, [owner]);
 
   const messages = chat && chat.owner === owner ? chat.messages : null;
+  /** Also after the app was closed before the answer came. */
+  const unanswered = !waiting && messages?.[messages.length - 1]?.role === "user";
 
   const show = useCallback((next: Chat) => {
     setChat(next);
@@ -72,7 +74,7 @@ export function useCoachChat() {
     /** Null until it has been read. */
     messages,
     waiting,
-    trouble,
+    trouble: trouble ?? (unanswered ? ("failed" as const) : null),
     todayTitle: todaySession?.title ?? null,
     send,
     retry: () => owner && messages && answer(owner, messages),

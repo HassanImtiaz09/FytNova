@@ -17,7 +17,6 @@ import {
   ScrollView,
   Pressable,
   ActivityIndicator,
-  StyleSheet,
   RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -30,22 +29,11 @@ import {
   getPreviousWeekStart,
   type WeeklyProgressReport,
 } from "@/lib/weekly-progress-report";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 // ── Color Constants (matching app theme) ─────────────────────────────────────
-const BG = UI.bg;
-const SURFACE = UI.surface;
 const SURFACE2 = "#1A2332";
-const FG = UI.fg;
-const MUTED = UI.textSecondary;
-const BORDER = UI.inactive;
-const GOLD = UI.gold;
-const GOLD_DIM = UI.goldAlpha12;
-const GOLD_BORDER = UI.borderGold2;
-const EMERALD = UI.emerald;
-const ICE = UI.ice;
-const ROSE = UI.rose;
-const BLUE = UI.sky;
 
 // ── Trend Arrow Component ────────────────────────────────────────────────────
 /** More or less than last week. The colour never says whether that is good. */
@@ -144,7 +132,7 @@ export default function WeeklyReportScreen() {
       {/* Header */}
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={({ pressed }) => [s.backBtn, pressed && { opacity: 0.6 }]}>
-          <MaterialIcons name="arrow-back" size={24} color={FG} />
+          <MaterialIcons name="arrow-back" size={24} color={UI.fg} />
         </Pressable>
         <Text style={s.headerTitle}>Weekly Report</Text>
         <View style={{ width: 40 }} />
@@ -152,14 +140,14 @@ export default function WeeklyReportScreen() {
 
       {loading ? (
         <View style={s.loadingWrap}>
-          <ActivityIndicator size="large" color={GOLD} />
+          <ActivityIndicator size="large" color={UI.gold} />
           <Text style={s.loadingText}>Building your report...</Text>
         </View>
       ) : report ? (
         <ScrollView
           contentContainerStyle={s.scroll}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={GOLD} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={UI.gold} />}
         >
           {/* Week Navigation */}
           <View style={s.weekNav}>
@@ -167,7 +155,7 @@ export default function WeeklyReportScreen() {
               onPress={() => setWeekOffset((o) => o - 1)}
               style={({ pressed }) => [s.weekArrow, pressed && { opacity: 0.6 }]}
             >
-              <MaterialIcons name="chevron-left" size={24} color={GOLD} />
+              <MaterialIcons name="chevron-left" size={24} color={UI.gold} />
             </Pressable>
             <View style={s.weekCenter}>
               <Text style={s.weekLabel}>{weekOffset === 0 ? "This Week" : weekOffset === -1 ? "Last Week" : `${Math.abs(weekOffset)} Weeks Ago`}</Text>
@@ -178,7 +166,7 @@ export default function WeeklyReportScreen() {
               style={({ pressed }) => [s.weekArrow, weekOffset >= 0 && { opacity: 0.3 }, pressed && weekOffset < 0 && { opacity: 0.6 }]}
               disabled={weekOffset >= 0}
             >
-              <MaterialIcons name="chevron-right" size={24} color={GOLD} />
+              <MaterialIcons name="chevron-right" size={24} color={UI.gold} />
             </Pressable>
           </View>
 
@@ -186,7 +174,7 @@ export default function WeeklyReportScreen() {
           {report.highlights.length > 0 && (
             <View style={s.section}>
               <View style={s.sectionHeader}>
-                <MaterialIcons name="auto-awesome" size={18} color={GOLD} />
+                <MaterialIcons name="auto-awesome" size={18} color={UI.gold} />
                 <Text style={s.sectionTitle}>Highlights</Text>
               </View>
               <View style={s.highlightsCard}>
@@ -203,13 +191,13 @@ export default function WeeklyReportScreen() {
           {/* Workout Section */}
           <View style={s.section}>
             <View style={s.sectionHeader}>
-              <MaterialIcons name="fitness-center" size={18} color={GOLD} />
+              <MaterialIcons name="fitness-center" size={18} color={UI.gold} />
               <Text style={s.sectionTitle}>Workouts</Text>
             </View>
             <View style={s.statGrid}>
               <StatCard
                 icon="fitness-center"
-                iconColor={GOLD}
+                iconColor={UI.gold}
                 label="Sessions"
                 value={`${report.workout.workoutsCompleted}`}
                 trend={report.workout.frequencyChange}
@@ -217,7 +205,7 @@ export default function WeeklyReportScreen() {
               />
               <StatCard
                 icon="trending-up"
-                iconColor={EMERALD}
+                iconColor={UI.emerald}
                 label="Volume"
                 value={report.workout.totalVolumeKg >= 1000
                   ? `${(report.workout.totalVolumeKg / 1000).toFixed(1)}t`
@@ -226,14 +214,14 @@ export default function WeeklyReportScreen() {
               />
               <StatCard
                 icon="timer"
-                iconColor={ICE}
+                iconColor={UI.ice}
                 label="Duration"
                 value={`${report.workout.totalMinutes}m`}
                 subValue={report.workout.avgSessionMinutes > 0 ? `~${report.workout.avgSessionMinutes}m/session` : undefined}
               />
               <StatCard
                 icon="category"
-                iconColor={ROSE}
+                iconColor={UI.rose}
                 label="Muscles"
                 value={`${report.workout.muscleGroupsHit.length}`}
                 subValue={report.workout.muscleGroupsHit.slice(0, 3).join(", ") || "None"}
@@ -244,14 +232,14 @@ export default function WeeklyReportScreen() {
           {/* Nutrition Section */}
           <View style={s.section}>
             <View style={s.sectionHeader}>
-              <MaterialIcons name="restaurant" size={18} color={EMERALD} />
+              <MaterialIcons name="restaurant" size={18} color={UI.emerald} />
               <Text style={s.sectionTitle}>Nutrition</Text>
             </View>
             {report.nutrition.daysLogged === 0 ? <Text style={s.statSub}>No meals logged this week.</Text> : (
             <View style={s.statGrid}>
               <StatCard
                 icon="local-fire-department"
-                iconColor={GOLD}
+                iconColor={UI.gold}
                 label="Avg Calories"
                 value={`${report.nutrition.avgCalories}`}
                 subValue={report.nutrition.calorieGoal ? `of ${report.nutrition.calorieGoal} goal` : undefined}
@@ -259,19 +247,19 @@ export default function WeeklyReportScreen() {
               />
               <StatCard
                 icon="egg"
-                iconColor={ROSE}
+                iconColor={UI.rose}
                 label="Avg Protein"
                 value={`${report.nutrition.avgProtein}g`}
               />
               <StatCard
                 icon="grain"
-                iconColor={BLUE}
+                iconColor={UI.sky}
                 label="Avg Carbs"
                 value={`${report.nutrition.avgCarbs}g`}
               />
               <StatCard
                 icon="water-drop"
-                iconColor={ICE}
+                iconColor={UI.ice}
                 label="Avg Fat"
                 value={`${report.nutrition.avgFat}g`}
               />
@@ -282,12 +270,12 @@ export default function WeeklyReportScreen() {
               <View style={s.adherenceWrap}>
                 <MiniBar
                   progress={report.nutrition.adherencePercent}
-                  color={ICE}
+                  color={UI.ice}
                   label="Calorie Adherence"
                 />
                 <MiniBar
                   progress={(report.nutrition.daysLogged / 7) * 100}
-                  color={ICE}
+                  color={UI.ice}
                   label="Days Logged"
                 />
               </View>
@@ -298,7 +286,7 @@ export default function WeeklyReportScreen() {
           {report.body.currentWeightKg !== null || report.body.latestBodyFat !== null ? (
           <View style={s.section}>
             <View style={s.sectionHeader}>
-              <MaterialIcons name="monitor-weight" size={18} color={ICE} />
+              <MaterialIcons name="monitor-weight" size={18} color={UI.ice} />
               <Text style={s.sectionTitle}>Body</Text>
             </View>
             <View style={s.bodyCard}>
@@ -336,7 +324,7 @@ export default function WeeklyReportScreen() {
           {/* Streak & XP Section */}
           <View style={s.section}>
             <View style={s.sectionHeader}>
-              <MaterialIcons name="bolt" size={18} color={GOLD} />
+              <MaterialIcons name="bolt" size={18} color={UI.gold} />
               <Text style={s.sectionTitle}>Streak & XP</Text>
             </View>
             <View style={s.streakCard}>
@@ -373,7 +361,7 @@ export default function WeeklyReportScreen() {
         </ScrollView>
       ) : (
         <View style={s.loadingWrap}>
-          <MaterialIcons name="error-outline" size={48} color={MUTED} />
+          <MaterialIcons name="error-outline" size={48} color={UI.textSecondary} />
           <Text style={s.loadingText}>Could not load report data</Text>
         </View>
       )}
@@ -382,7 +370,7 @@ export default function WeeklyReportScreen() {
 }
 
 // ── Styles ───────────────────────────────────────────────────────────────────
-const s = StyleSheet.create({
+const s = themedStyles(() => ({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -390,37 +378,37 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 0.5,
-    borderBottomColor: BORDER,
+    borderBottomColor: UI.inactive,
   },
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: FG },
+  headerTitle: { fontSize: 18, fontWeight: "700", color: UI.fg },
   loadingWrap: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  loadingText: { fontSize: 14, color: MUTED },
+  loadingText: { fontSize: 14, color: UI.textSecondary },
   scroll: { paddingHorizontal: 16, paddingTop: 8 },
 
   // Week navigation
   weekNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12 },
-  weekArrow: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: SURFACE },
+  weekArrow: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: UI.surface },
   weekCenter: { alignItems: "center", flex: 1 },
-  weekLabel: { fontSize: 16, fontWeight: "700", color: GOLD },
-  weekRange: { fontSize: 12, color: MUTED, marginTop: 2 },
+  weekLabel: { fontSize: 16, fontWeight: "700", color: UI.gold },
+  weekRange: { fontSize: 12, color: UI.textSecondary, marginTop: 2 },
 
   // Section
   section: { marginTop: 20 },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: "700", color: FG },
+  sectionTitle: { fontSize: 16, fontWeight: "700", color: UI.fg },
 
   // Highlights
   highlightsCard: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: GOLD_BORDER,
+    borderColor: UI.borderGold2,
   },
   highlightRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 8 },
-  highlightDot: { color: GOLD, fontSize: 16, marginRight: 8, lineHeight: 20 },
-  highlightText: { color: FG, fontSize: 14, lineHeight: 20, flex: 1 },
+  highlightDot: { color: UI.gold, fontSize: 16, marginRight: 8, lineHeight: 20 },
+  highlightText: { color: UI.fg, fontSize: 14, lineHeight: 20, flex: 1 },
 
   // Stat grid
   statGrid: {
@@ -429,13 +417,13 @@ const s = StyleSheet.create({
     gap: 10,
   },
   statCard: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.surface,
     borderRadius: 14,
     padding: 14,
     width: "48%",
     flexGrow: 1,
     borderWidth: 0.5,
-    borderColor: BORDER,
+    borderColor: UI.inactive,
   },
   statIconWrap: {
     width: 36,
@@ -445,54 +433,54 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  statLabel: { fontSize: 12, color: MUTED, marginBottom: 4 },
-  statValue: { fontSize: 22, fontWeight: "800", color: FG },
-  statSub: { fontSize: 11, color: MUTED, marginTop: 2 },
+  statLabel: { fontSize: 12, color: UI.textSecondary, marginBottom: 4 },
+  statValue: { fontSize: 22, fontWeight: "800", color: UI.fg },
+  statSub: { fontSize: 11, color: UI.textSecondary, marginTop: 2 },
 
   // Trend
   trendRow: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 4 },
   trendText: { fontSize: 12, fontWeight: "600" },
-  trendNeutral: { fontSize: 12, color: MUTED, marginTop: 4 },
+  trendNeutral: { fontSize: 12, color: UI.textSecondary, marginTop: 4 },
 
   // Adherence
   adherenceWrap: { marginTop: 12, gap: 10 },
 
   // Mini bar
-  miniBarWrap: { backgroundColor: SURFACE, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: BORDER },
+  miniBarWrap: { backgroundColor: UI.surface, borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: UI.inactive },
   miniBarHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
-  miniBarLabel: { fontSize: 12, color: MUTED },
+  miniBarLabel: { fontSize: 12, color: UI.textSecondary },
   miniBarPercent: { fontSize: 12, fontWeight: "700" },
   miniBarTrack: { height: 6, backgroundColor: SURFACE2, borderRadius: 3, overflow: "hidden" },
   miniBarFill: { height: 6, borderRadius: 3 },
 
   // Body
   bodyCard: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 0.5,
-    borderColor: BORDER,
+    borderColor: UI.inactive,
   },
   bodyRow: { flexDirection: "row", alignItems: "center" },
   bodyMetric: { flex: 1, alignItems: "center" },
-  bodyLabel: { fontSize: 12, color: MUTED, marginBottom: 4 },
-  bodyValue: { fontSize: 22, fontWeight: "800", color: FG },
-  bodyDivider: { width: 1, height: 50, backgroundColor: BORDER, marginHorizontal: 16 },
-  bodyNote: { fontSize: 11, color: MUTED, textAlign: "center", marginTop: 12 },
+  bodyLabel: { fontSize: 12, color: UI.textSecondary, marginBottom: 4 },
+  bodyValue: { fontSize: 22, fontWeight: "800", color: UI.fg },
+  bodyDivider: { width: 1, height: 50, backgroundColor: UI.inactive, marginHorizontal: 16 },
+  bodyNote: { fontSize: 11, color: UI.textSecondary, textAlign: "center", marginTop: 12 },
 
   // Streak
   streakCard: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.surface,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: GOLD_BORDER,
+    borderColor: UI.borderGold2,
   },
   streakRow: { flexDirection: "row", justifyContent: "space-around" },
   streakItem: { alignItems: "center" },
   streakEmoji: { fontSize: 24, marginBottom: 4 },
-  streakNumber: { fontSize: 22, fontWeight: "800", color: FG },
-  streakLabel: { fontSize: 11, color: MUTED, marginTop: 2 },
+  streakNumber: { fontSize: 22, fontWeight: "800", color: UI.fg },
+  streakLabel: { fontSize: 11, color: UI.textSecondary, marginTop: 2 },
   levelRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -500,21 +488,21 @@ const s = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 0.5,
-    borderTopColor: BORDER,
+    borderTopColor: UI.inactive,
     gap: 8,
   },
   levelBadge: {
     fontSize: 12,
     fontWeight: "700",
-    color: GOLD,
-    backgroundColor: GOLD_DIM,
+    color: UI.gold,
+    backgroundColor: UI.goldAlpha12,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     overflow: "hidden",
   },
-  levelTitle: { fontSize: 14, fontWeight: "600", color: FG },
+  levelTitle: { fontSize: 14, fontWeight: "600", color: UI.fg },
 
   // Footer
-  footer: { fontSize: 11, color: MUTED, textAlign: "center", marginTop: 24 },
-});
+  footer: { fontSize: 11, color: UI.textSecondary, textAlign: "center", marginTop: 24 },
+}));

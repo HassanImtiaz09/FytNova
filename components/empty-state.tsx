@@ -11,9 +11,10 @@
  *   />
  */
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 interface EmptyStateProps {
@@ -100,14 +101,14 @@ export const EMPTY_STATES = {
     title: "No Meal Plan Yet",
     description: "Get a personalised AI meal plan based on your dietary preferences and calorie goals.",
     ctaLabel: "Generate Meal Plan",
-    iconColor: UI.emerald,
+    get iconColor() { return UI.emerald; },
   },
   progressPhotos: {
     icon: "photo-camera" as const,
     title: "No Progress Photos",
     description: "Take your first progress photo to start tracking your transformation with AI analysis.",
     ctaLabel: "Take First Photo",
-    iconColor: UI.ice,
+    get iconColor() { return UI.ice; },
   },
   workoutHistory: {
     icon: "history" as const,
@@ -119,28 +120,28 @@ export const EMPTY_STATES = {
     icon: "restaurant-menu" as const,
     title: "Nothing logged today",
     description: "Add a meal by hand, from a photo or from a label.",
-    iconColor: UI.emerald,
+    get iconColor() { return UI.emerald; },
   },
   socialFeed: {
     icon: "groups" as const,
     title: "No Posts Yet",
     description: "Share your first progress update or join a challenge to connect with the community.",
     ctaLabel: "Share Progress",
-    iconColor: UI.rose,
+    get iconColor() { return UI.rose; },
   },
   wearableSync: {
     icon: "watch" as const,
     title: "No Wearable Connected",
     description: "Connect your fitness tracker to sync steps, heart rate, sleep, and more automatically.",
     ctaLabel: "Connect Device",
-    iconColor: UI.ice,
+    get iconColor() { return UI.ice; },
   },
   pantry: {
     icon: "kitchen" as const,
     title: "Pantry is Empty",
     description: "Add ingredients you have on hand and get smart recipe suggestions based on what's available.",
     ctaLabel: "Add Ingredients",
-    iconColor: UI.emerald,
+    get iconColor() { return UI.emerald; },
   },
   analytics: {
     icon: "bar-chart" as const,
@@ -153,11 +154,11 @@ export const EMPTY_STATES = {
     title: "No Active Challenges",
     description: "Join a challenge to stay motivated and compete with the community.",
     ctaLabel: "Browse Challenges",
-    iconColor: UI.gold2,
+    get iconColor() { return UI.gold2; },
   },
 } as const;
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: {
     alignItems: "center",
     justifyContent: "center",
@@ -224,4 +225,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-});
+}));

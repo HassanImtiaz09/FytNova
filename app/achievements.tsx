@@ -7,7 +7,7 @@
  */
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal,
+  View, Text, TouchableOpacity, ScrollView, Modal,
   ImageBackground, Platform, Share, ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -15,6 +15,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
 import { GOLDEN_SOCIAL, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import {
   getAllAchievements,
@@ -103,7 +104,7 @@ export default function AchievementsScreen() {
           <Text style={[styles.badgeEmoji, !item.unlocked && { opacity: 0.3 }]}>{item.emoji}</Text>
           {!item.unlocked && (
             <View style={styles.lockOverlay}>
-              <MaterialIcons name="lock" size={14} color={C.muted} />
+              <MaterialIcons name="lock" size={14} color="#FFFFFF" />
             </View>
           )}
         </View>
@@ -181,7 +182,7 @@ export default function AchievementsScreen() {
                     <View key={t} style={styles.tierItem}>
                       <View style={[styles.tierColorDot, { backgroundColor: TIER_COLORS[t] }]} />
                       <Text style={styles.tierLabel}>{TIER_LABELS[t]}</Text>
-                      <Text style={[styles.tierCount, { color: TIER_COLORS[t] }]}>{count}/{total}</Text>
+                      <Text style={styles.tierCount}>{count}/{total}</Text>
                     </View>
                   );
                 })}
@@ -202,7 +203,7 @@ export default function AchievementsScreen() {
                 <View style={{ marginTop: 10 }}>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
                     <Text style={{ color: C.muted, fontSize: 11 }}>Progress</Text>
-                    <Text style={{ color: tierColor(stats.nextToUnlock.tier), fontSize: 11, fontWeight: "700" }}>
+                    <Text style={{ color: C.fg, fontSize: 11, fontWeight: "700" }}>
                       {getProgressLabel(stats.nextToUnlock.currentCount, stats.nextToUnlock.threshold)}
                     </Text>
                   </View>
@@ -244,7 +245,7 @@ export default function AchievementsScreen() {
                     </View>
                     <Text style={styles.modalName}>{selectedAchievement.name}</Text>
                     <View style={[styles.modalTierBadge, { backgroundColor: tierColor(selectedAchievement.tier) + "20" }]}>
-                      <Text style={[styles.modalTierText, { color: tierColor(selectedAchievement.tier) }]}>
+                      <Text style={styles.modalTierText}>
                         {TIER_LABELS[selectedAchievement.tier]}
                       </Text>
                     </View>
@@ -281,7 +282,7 @@ export default function AchievementsScreen() {
                       <View style={{ width: "100%", marginTop: 16 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
                           <Text style={{ color: C.muted, fontSize: 12 }}>Progress</Text>
-                          <Text style={{ color: tierColor(selectedAchievement.tier), fontSize: 12, fontWeight: "700" }}>
+                          <Text style={{ color: C.fg, fontSize: 12, fontWeight: "700" }}>
                             {getProgressLabel(selectedAchievement.currentCount, selectedAchievement.threshold)}
                           </Text>
                         </View>
@@ -305,7 +306,7 @@ export default function AchievementsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   header: {
     flexDirection: "row", alignItems: "center", paddingHorizontal: 16,
     paddingVertical: 12, gap: 12,
@@ -343,7 +344,7 @@ const styles = StyleSheet.create({
   tierItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   tierColorDot: { width: 8, height: 8, borderRadius: 4 },
   tierLabel: { color: C.muted, fontSize: 11 },
-  tierCount: { fontSize: 11, fontWeight: "700" },
+  tierCount: { fontSize: 11, fontWeight: "700", color: C.fg },
   // Next Achievement
   nextCard: {
     marginHorizontal: 16, backgroundColor: C.surface, borderRadius: 16,
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8, borderRadius: 20, backgroundColor: C.surface,
     borderWidth: 1, borderColor: C.border,
   },
-  catTabActive: { backgroundColor: UI.borderGold, borderColor: C.gold },
+  catTabActive: { backgroundColor: UI.goldAlpha12, borderColor: C.gold },
   catTabText: { color: C.muted, fontSize: 12, fontWeight: "600" },
   catTabTextActive: { color: C.gold },
   // Badge Grid
@@ -406,7 +407,7 @@ const styles = StyleSheet.create({
   },
   modalName: { color: C.fg, fontSize: 20, fontWeight: "800", marginBottom: 8 },
   modalTierBadge: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 12 },
-  modalTierText: { fontSize: 12, fontWeight: "700" },
+  modalTierText: { fontSize: 12, fontWeight: "700", color: C.fg },
   modalDesc: { color: C.fg, fontSize: 14, textAlign: "center", lineHeight: 20, marginBottom: 8 },
   xpRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   xpText: { color: UI.gold2, fontSize: 14, fontWeight: "700" },
@@ -423,4 +424,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30, paddingVertical: 12,
   },
   modalCloseBtnText: { color: C.gold, fontSize: 14, fontWeight: "700" },
-});
+}));

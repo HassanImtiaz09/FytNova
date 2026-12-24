@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Platform, TextInput, Modal, ScrollView, ImageBackground} from "react-native";
+import { View, Text, FlatList, TouchableOpacity, Alert, ActivityIndicator, Platform, TextInput, Modal, ScrollView, ImageBackground} from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
@@ -10,6 +10,7 @@ import { usePantry, type PantryCategory } from "@/lib/pantry-context";
 import { trpc } from "@/lib/trpc";
 
 import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { useAiLimit } from "@/components/ai-limit-modal";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
@@ -371,7 +372,7 @@ export default function ScanReceiptScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: SF.border },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: SF.card, alignItems: "center", justifyContent: "center" },
   headerTitle: { color: SF.text, fontFamily: "DMSans_700Bold", fontSize: 18 },
@@ -420,4 +421,4 @@ const styles = StyleSheet.create({
   modalOptionActive: { backgroundColor: UI.dim },
   modalOptionText: { color: SF.text, fontFamily: "DMSans_700Bold", fontSize: 14, flex: 1 },
   modalOptionSub: { color: SF.muted, fontSize: 11 },
-});
+}));

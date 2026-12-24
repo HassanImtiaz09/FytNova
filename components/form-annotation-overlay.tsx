@@ -27,6 +27,7 @@ import type {
   AlignmentLine,
   FormCheckpoint,
 } from "@/lib/form-annotations";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 const { width: SCREEN_W } = Dimensions.get("window");
@@ -210,7 +211,7 @@ export function AnnotationLegend() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   checkpointContainer: {
     position: "absolute",
     zIndex: 10,
@@ -284,4 +285,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "500",
   },
-});
+}));

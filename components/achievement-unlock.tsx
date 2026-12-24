@@ -11,6 +11,7 @@ import {
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
 import { TIER_COLORS, TIER_LABELS, type AchievementDef, type AchievementTier } from "@/lib/achievements";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -128,7 +129,7 @@ export function AchievementUnlock({ achievement, visible, onDismiss }: Achieveme
           {/* Header */}
           <View style={styles.header}>
             <MaterialIcons name="emoji-events" size={16} color={tierColor} />
-            <Text style={[styles.headerText, { color: tierColor }]}>ACHIEVEMENT UNLOCKED</Text>
+            <Text style={styles.headerText}>ACHIEVEMENT UNLOCKED</Text>
           </View>
 
           {/* Emoji */}
@@ -143,7 +144,7 @@ export function AchievementUnlock({ achievement, visible, onDismiss }: Achieveme
           {/* Tier Badge */}
           <View style={[styles.tierBadge, { backgroundColor: tierColor + "20", borderColor: tierColor + "40" }]}>
             <MaterialIcons name="shield" size={14} color={tierColor} />
-            <Text style={[styles.tierText, { color: tierColor }]}>{tierLabel}</Text>
+            <Text style={styles.tierText}>{tierLabel}</Text>
           </View>
 
           {/* XP Reward */}
@@ -153,7 +154,7 @@ export function AchievementUnlock({ achievement, visible, onDismiss }: Achieveme
           </View>
 
           {/* Dismiss Button */}
-          <TouchableOpacity style={[styles.dismissButton, { backgroundColor: tierColor }]} onPress={handleDismiss}>
+          <TouchableOpacity style={styles.dismissButton} onPress={handleDismiss}>
             <Text style={styles.dismissButtonText}>Awesome!</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -162,7 +163,7 @@ export function AchievementUnlock({ achievement, visible, onDismiss }: Achieveme
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.85)",
@@ -200,6 +201,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   headerText: {
+    color: UI.fg,
     fontSize: 11,
     fontFamily: "DMSans_700Bold",
     letterSpacing: 2,
@@ -239,6 +241,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   tierText: {
+    color: UI.fg,
     fontSize: 12,
     fontFamily: "DMSans_600SemiBold",
   },
@@ -254,14 +257,15 @@ const styles = StyleSheet.create({
     color: UI.gold2,
   },
   dismissButton: {
+    backgroundColor: UI.action,
     marginTop: 8,
     paddingHorizontal: 32,
     paddingVertical: 12,
     borderRadius: 14,
   },
   dismissButtonText: {
-    color: UI.bg,
+    color: UI.onAction,
     fontSize: 15,
     fontFamily: "DMSans_700Bold",
   },
-});
+}));

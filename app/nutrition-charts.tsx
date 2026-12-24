@@ -8,7 +8,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StyleSheet,
   ActivityIndicator,
   Platform, ImageBackground} from "react-native";
 import { useRouter } from "expo-router";
@@ -21,6 +20,7 @@ import { useCalories } from "@/lib/calorie-context";
 
 import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 type ViewMode = "daily" | "weekly";
 
@@ -386,7 +386,7 @@ export default function NutritionChartsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: UI.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" },
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   toggleBtn: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: "center", backgroundColor: UI.goldAlpha6, borderWidth: 1, borderColor: UI.dim },
   toggleBtnActive: { backgroundColor: UI.gold, borderColor: UI.gold },
   toggleText: { color: UI.secondaryLight, fontSize: 13, fontFamily: "DMSans_700Bold" },
-  toggleTextActive: { color: UI.fg },
+  toggleTextActive: { color: UI.onAction },
   chartCard: { backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 },
   chartTitle: { color: UI.fg, fontSize: 15, fontFamily: "DMSans_700Bold" },
   chartSubtitle: { color: UI.secondaryLight, fontSize: 11, fontFamily: "DMSans_700Bold", marginTop: 2 },
@@ -403,4 +403,4 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { color: UI.secondaryLight, fontSize: 10, fontFamily: "DMSans_700Bold" },
-});
+}));

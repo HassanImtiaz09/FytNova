@@ -100,7 +100,7 @@ export const BUILT_IN_TEMPLATES: CreateTemplateInput[] = [
     durationMinutes: 30,
     estimatedCalories: 330,
     distanceKm: 5,
-    color: UI.green,
+    get color() { return UI.green; },
     icon: "directions-run",
   },
   {
@@ -117,7 +117,7 @@ export const BUILT_IN_TEMPLATES: CreateTemplateInput[] = [
     type: "strength_training",
     durationMinutes: 60,
     estimatedCalories: 420,
-    color: UI.red,
+    get color() { return UI.red; },
     icon: "fitness-center",
   },
   {
@@ -125,7 +125,7 @@ export const BUILT_IN_TEMPLATES: CreateTemplateInput[] = [
     type: "hiit",
     durationMinutes: 25,
     estimatedCalories: 325,
-    color: UI.orange2,
+    get color() { return UI.orange2; },
     icon: "bolt",
   },
   {
@@ -142,7 +142,7 @@ export const BUILT_IN_TEMPLATES: CreateTemplateInput[] = [
     durationMinutes: 40,
     estimatedCalories: 360,
     distanceKm: 12,
-    color: UI.gold,
+    get color() { return UI.gold; },
     icon: "pedal-bike",
   },
 ];

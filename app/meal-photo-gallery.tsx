@@ -5,8 +5,7 @@
  */
 import React, { useEffect, useState, useCallback } from "react";
 import {
-  View, Text, TouchableOpacity, FlatList, Image, Modal,
-  StyleSheet, ActivityIndicator, Dimensions, Platform, Alert, TextInput, ImageBackground} from "react-native";
+  View, Text, TouchableOpacity, FlatList, Image, Modal, ActivityIndicator, Dimensions, Platform, Alert, TextInput, ImageBackground} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -18,6 +17,7 @@ import {
 } from "@/lib/calorie-context";
 import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 type PhotoEntry = MealEntry & { date: string; isArchived: boolean; isFavourited: boolean };
@@ -406,7 +406,7 @@ export default function MealPhotoGalleryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: UI.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.goldAlpha10, alignItems: "center", justifyContent: "center" },
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8, borderRadius: 10, backgroundColor: UI.goldAlpha6,
     borderWidth: 1, borderColor: UI.goldAlpha10,
   },
-  filterBtnActive: { backgroundColor: UI.borderGold, borderColor: UI.goldAlpha30 },
+  filterBtnActive: { backgroundColor: UI.goldAlpha12, borderColor: UI.goldAlpha30 },
   filterLabel: { color: UI.secondaryLight, fontSize: 11, fontFamily: "DMSans_700Bold" },
   filterLabelActive: { color: UI.gold },
 
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: UI.fg, fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold_Italic", marginTop: 16 },
   emptyText: { color: UI.secondaryLight, fontSize: 13, fontFamily: "DMSans_700Bold", textAlign: "center", marginTop: 8, lineHeight: 20 },
   emptyBtn: { marginTop: 20, backgroundColor: UI.gold, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
-  emptyBtnText: { color: UI.fg, fontSize: 14, fontFamily: "DMSans_700Bold" },
+  emptyBtnText: { color: UI.onAction, fontSize: 14, fontFamily: "DMSans_700Bold" },
 
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.95)" },
   modalContent: { flex: 1, justifyContent: "center", paddingHorizontal: 16 },
@@ -495,4 +495,4 @@ const styles = StyleSheet.create({
   saveCancelText: { color: UI.secondaryLight, fontFamily: "DMSans_700Bold", fontSize: 14 },
   saveConfirmBtn: { flex: 1, flexDirection: "row", gap: 6, paddingVertical: 12, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: UI.gold },
   saveConfirmText: { color: UI.bg, fontFamily: "DMSans_700Bold", fontSize: 14 },
-});
+}));

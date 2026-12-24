@@ -19,7 +19,6 @@ import {
   TouchableOpacity,
   Switch,
   Platform,
-  StyleSheet,
   Alert, // FIX: added for TTS error feedback
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -37,6 +36,7 @@ import {
   DEFAULT_VOICE_COACH_SETTINGS,
 } from "@/lib/voice-coach-settings";
 import { speakCue, stopSpeaking } from "@/lib/audio-form-cues";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { trpc } from "@/lib/trpc";
@@ -383,7 +383,7 @@ export default function VoiceCoachSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   header: {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
-  rateChipActive: { backgroundColor: UI.borderGold, borderColor: C.gold },
+  rateChipActive: { backgroundColor: UI.goldAlpha12, borderColor: C.gold },
   rateText: { color: C.muted, fontFamily: "DMSans_700Bold", fontSize: 13 },
   rateTextActive: { color: C.gold },
   rateSubtext: { color: C.muted, fontFamily: "DMSans_400Regular", fontSize: 9, marginTop: 1 },
@@ -539,4 +539,4 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     flex: 1,
   },
-});
+}));

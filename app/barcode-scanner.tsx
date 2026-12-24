@@ -32,6 +32,7 @@ import { mealWindow } from "@/lib/nutrition/meal-window";
 import { usePantry, type PantryCategory } from "@/lib/pantry-context";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/hooks/use-auth";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 
@@ -318,7 +319,7 @@ function ManualEntryForm({ barcode, onSubmit }: ManualEntryFormProps) {
   );
 }
 
-const manualStyles = StyleSheet.create({
+const manualStyles = themedStyles(() => ({
   container: {
     backgroundColor: "rgba(255,141,152,0.06)",
     borderRadius: 14,
@@ -378,7 +379,7 @@ const manualStyles = StyleSheet.create({
     fontFamily: "DMSans_700Bold",
     fontSize: 15,
   },
-});
+}));
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 export default function BarcodeScannerScreen() {
@@ -968,7 +969,7 @@ export default function BarcodeScannerScreen() {
                   style={[
                     styles.addBtn,
                     {
-                      backgroundColor: UI.borderGold,
+                      backgroundColor: UI.goldAlpha12,
                       marginTop: -8,
                       shadowOpacity: 0,
                     },
@@ -1066,7 +1067,7 @@ export default function BarcodeScannerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: { flex: 1, backgroundColor: SF.bg },
   permissionCard: {
     flex: 1,
@@ -1096,7 +1097,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   permBtnText: {
-    color: SF.fg,
+    color: SF.onAction,
     fontSize: 16,
     fontFamily: "DMSans_700Bold",
   },
@@ -1387,4 +1388,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,141,152,0.20)",
   },
-});
+}));

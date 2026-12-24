@@ -14,7 +14,6 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   Pressable,
   Platform,
   FlatList,
@@ -44,20 +43,10 @@ import {
   type XPHistoryEntry,
   type StreakBadge,
 } from "@/lib/xp-engine";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 // ── Colors ──────────────────────────────────────────────────────────────
-const BG = UI.canvas;
-const SURFACE = UI.canvas;
-const SURFACE2 = UI.surface;
-const GOLD = UI.gold;
-const GOLD_DIM = UI.goldAlpha12;
-const GOLD_BORDER = UI.borderGold2;
-const FG = UI.fg;
-const MUTED = UI.textSecondary;
-const BORDER = UI.border;
-const LOCKED = UI.raised;
-const LOCKED_TEXT = UI.textSecondary;
 
 // ── Action Icon Map ─────────────────────────────────────────────────────
 const ACTION_ICONS: Record<string, string> = {
@@ -135,7 +124,7 @@ export default function XPRewardsScreen() {
               pressed && { opacity: 0.6 },
             ]}
           >
-            <MaterialIcons name="arrow-back" size={24} color={FG} />
+            <MaterialIcons name="arrow-back" size={24} color={UI.fg} />
           </Pressable>
           <Text style={styles.headerTitle}>XP Rewards</Text>
           {/* Public leaderboard removed: FytNova has no public rankings. */}
@@ -160,7 +149,7 @@ export default function XPRewardsScreen() {
             <View style={{ marginTop: 8 }}>
               <ShareMilestoneButton
                 label="Share Level"
-                color={GOLD}
+                color={UI.gold}
                 data={buildLevelUpShareData(
                   levelInfo.level,
                   levelInfo.title,
@@ -198,25 +187,25 @@ export default function XPRewardsScreen() {
                   styles.badgeCard,
                   badge.earned
                     ? { borderColor: badge.color, backgroundColor: `${badge.color}10` }
-                    : { borderColor: LOCKED, backgroundColor: SURFACE },
+                    : { borderColor: UI.raised, backgroundColor: UI.canvas },
                 ]}
               >
                 <View
                   style={[
                     styles.badgeIconCircle,
-                    { backgroundColor: badge.earned ? `${badge.color}20` : LOCKED },
+                    { backgroundColor: badge.earned ? `${badge.color}20` : UI.raised },
                   ]}
                 >
                   <MaterialIcons
                     name={badge.icon as any}
                     size={24}
-                    color={badge.earned ? badge.color : LOCKED_TEXT}
+                    color={badge.earned ? badge.color : UI.textSecondary}
                   />
                 </View>
                 <Text
                   style={[
                     styles.badgeName,
-                    { color: badge.earned ? FG : LOCKED_TEXT },
+                    { color: badge.earned ? UI.fg : UI.textSecondary },
                   ]}
                 >
                   {badge.name}
@@ -224,7 +213,7 @@ export default function XPRewardsScreen() {
                 <Text
                   style={[
                     styles.badgeDays,
-                    { color: badge.earned ? badge.color : LOCKED_TEXT },
+                    { color: badge.earned ? badge.color : UI.textSecondary },
                   ]}
                 >
                   {badge.days}-day streak
@@ -251,7 +240,7 @@ export default function XPRewardsScreen() {
                 )}
                 {!badge.earned && (
                   <View style={styles.lockedTag}>
-                    <MaterialIcons name="lock" size={12} color={LOCKED_TEXT} />
+                    <MaterialIcons name="lock" size={12} color={UI.textSecondary} />
                     <Text style={styles.lockedText}>Locked</Text>
                   </View>
                 )}
@@ -276,16 +265,16 @@ export default function XPRewardsScreen() {
                       style={[
                         styles.timelineDot,
                         reached
-                          ? { backgroundColor: GOLD, borderColor: GOLD }
-                          : { backgroundColor: LOCKED, borderColor: LOCKED },
-                        isCurrent && { borderColor: GOLD, borderWidth: 3, backgroundColor: BG },
+                          ? { backgroundColor: UI.gold, borderColor: UI.gold }
+                          : { backgroundColor: UI.raised, borderColor: UI.raised },
+                        isCurrent && { borderColor: UI.gold, borderWidth: 3, backgroundColor: UI.canvas },
                       ]}
                     />
                     {idx < milestoneLevels.length - 1 && (
                       <View
                         style={[
                           styles.timelineLine,
-                          { backgroundColor: reached ? GOLD_DIM : LOCKED },
+                          { backgroundColor: reached ? UI.goldAlpha12 : UI.raised },
                         ]}
                       />
                     )}
@@ -294,14 +283,14 @@ export default function XPRewardsScreen() {
                   <View
                     style={[
                       styles.milestoneContent,
-                      isCurrent && { borderColor: GOLD_BORDER, backgroundColor: GOLD_DIM },
+                      isCurrent && { borderColor: UI.borderGold2, backgroundColor: UI.goldAlpha12 },
                     ]}
                   >
                     <View style={styles.milestoneHeader}>
-                      <Text style={[styles.milestoneLevel, reached && { color: GOLD }]}>
+                      <Text style={[styles.milestoneLevel, reached && { color: UI.gold }]}>
                         Level {lvl}
                       </Text>
-                      <Text style={[styles.milestoneTitle, reached && { color: FG }]}>
+                      <Text style={[styles.milestoneTitle, reached && { color: UI.fg }]}>
                         {LEVEL_TITLES[lvl]}
                       </Text>
                     </View>
@@ -328,7 +317,7 @@ export default function XPRewardsScreen() {
                     <MaterialIcons
                       name={(ACTION_ICONS[key] || "star") as any}
                       size={18}
-                      color={GOLD}
+                      color={UI.gold}
                     />
                   </View>
                   <Text style={styles.actionLabel}>{reward.label}</Text>
@@ -343,7 +332,7 @@ export default function XPRewardsScreen() {
           <Text style={styles.sectionTitle}>Recent Activity</Text>
           {fullHistory.length === 0 ? (
             <View style={styles.emptyHistory}>
-              <MaterialIcons name="history" size={32} color={MUTED} />
+              <MaterialIcons name="history" size={32} color={UI.textSecondary} />
               <Text style={styles.emptyHistoryText}>
                 No XP earned yet. Start logging meals or completing workouts!
               </Text>
@@ -359,7 +348,7 @@ export default function XPRewardsScreen() {
                       <MaterialIcons
                         name={(ACTION_ICONS[entry.action] || "star") as any}
                         size={16}
-                        color={GOLD}
+                        color={UI.gold}
                       />
                     </View>
                     <View style={styles.historyContent}>
@@ -406,11 +395,11 @@ function formatRelativeTime(date: Date): string {
 
 // ── Styles ──────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingBottom: 40 },
   loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center" },
-  loadingText: { color: MUTED, fontSize: 14, fontFamily: "DMSans_400Regular" },
+  loadingText: { color: UI.textSecondary, fontSize: 14, fontFamily: "DMSans_400Regular" },
 
   // Header
   header: {
@@ -420,17 +409,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   backButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  headerTitle: { color: FG, fontSize: 18, fontFamily: "DMSans_700Bold" },
+  headerTitle: { color: UI.fg, fontSize: 18, fontFamily: "DMSans_700Bold" },
 
   // Hero Card
   heroCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: SURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: GOLD_BORDER,
+    borderColor: UI.borderGold2,
     marginBottom: 14,
     gap: 16,
   },
@@ -438,17 +427,17 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: GOLD_DIM,
+    backgroundColor: UI.goldAlpha12,
     borderWidth: 2,
-    borderColor: GOLD,
+    borderColor: UI.gold,
     alignItems: "center",
     justifyContent: "center",
   },
-  levelNumber: { color: GOLD, fontSize: 24, fontFamily: "DMSans_700Bold", lineHeight: 28 },
-  levelLabel: { color: GOLD, fontSize: 9, fontFamily: "DMSans_600SemiBold", letterSpacing: 1.5 },
+  levelNumber: { color: UI.gold, fontSize: 24, fontFamily: "DMSans_700Bold", lineHeight: 28 },
+  levelLabel: { color: UI.gold, fontSize: 9, fontFamily: "DMSans_600SemiBold", letterSpacing: 1.5 },
   heroInfo: { flex: 1 },
-  heroTitle: { color: FG, fontSize: 18, fontFamily: "DMSans_700Bold" },
-  heroXP: { color: GOLD, fontSize: 13, fontFamily: "DMSans_600SemiBold", marginTop: 2 },
+  heroTitle: { color: UI.fg, fontSize: 18, fontFamily: "DMSans_700Bold" },
+  heroXP: { color: UI.gold, fontSize: 13, fontFamily: "DMSans_600SemiBold", marginTop: 2 },
   heroProgressTrack: {
     height: 8,
     borderRadius: 4,
@@ -456,18 +445,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: 8,
   },
-  heroProgressFill: { height: 8, borderRadius: 4, backgroundColor: GOLD },
-  heroProgressLabel: { color: MUTED, fontSize: 11, fontFamily: "DMSans_400Regular", marginTop: 4 },
+  heroProgressFill: { height: 8, borderRadius: 4, backgroundColor: UI.gold },
+  heroProgressLabel: { color: UI.textSecondary, fontSize: 11, fontFamily: "DMSans_400Regular", marginTop: 4 },
 
   // Streak Card
   streakCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: SURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: UI.border,
     marginBottom: 20,
     gap: 12,
   },
@@ -479,12 +468,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  streakTitle: { color: FG, fontSize: 16, fontFamily: "DMSans_700Bold" },
-  streakSubtitle: { color: MUTED, fontSize: 12, fontFamily: "DMSans_400Regular", marginTop: 2 },
+  streakTitle: { color: UI.fg, fontSize: 16, fontFamily: "DMSans_700Bold" },
+  streakSubtitle: { color: UI.textSecondary, fontSize: 12, fontFamily: "DMSans_400Regular", marginTop: 2 },
 
   // Section
   sectionTitle: {
-    color: FG,
+    color: UI.fg,
     fontSize: 16,
     fontFamily: "DMSans_700Bold",
     marginBottom: 12,
@@ -538,7 +527,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "rgba(32,49,75,0.3)",
   },
-  lockedText: { color: LOCKED_TEXT, fontSize: 10, fontFamily: "DMSans_600SemiBold" },
+  lockedText: { color: UI.textSecondary, fontSize: 10, fontFamily: "DMSans_600SemiBold" },
 
   // Milestones
   milestonesContainer: { marginBottom: 20 },
@@ -556,24 +545,24 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 10,
     marginBottom: 8,
-    backgroundColor: SURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: UI.border,
   },
   milestoneHeader: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  milestoneLevel: { color: MUTED, fontSize: 12, fontFamily: "DMSans_700Bold" },
-  milestoneTitle: { color: MUTED, fontSize: 14, fontFamily: "DMSans_600SemiBold" },
-  milestoneXP: { color: MUTED, fontSize: 11, fontFamily: "DMSans_400Regular", marginTop: 4 },
+  milestoneLevel: { color: UI.textSecondary, fontSize: 12, fontFamily: "DMSans_700Bold" },
+  milestoneTitle: { color: UI.textSecondary, fontSize: 14, fontFamily: "DMSans_600SemiBold" },
+  milestoneXP: { color: UI.textSecondary, fontSize: 11, fontFamily: "DMSans_400Regular", marginTop: 4 },
 
   // Actions Reference
   actionsCard: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: UI.border,
     marginBottom: 20,
     gap: 10,
   },
@@ -582,30 +571,30 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: GOLD_DIM,
+    backgroundColor: UI.goldAlpha12,
     alignItems: "center",
     justifyContent: "center",
   },
-  actionLabel: { flex: 1, color: FG, fontSize: 13, fontFamily: "DMSans_500Medium" },
-  actionXP: { color: GOLD, fontSize: 13, fontFamily: "DMSans_700Bold" },
+  actionLabel: { flex: 1, color: UI.fg, fontSize: 13, fontFamily: "DMSans_500Medium" },
+  actionXP: { color: UI.gold, fontSize: 13, fontFamily: "DMSans_700Bold" },
 
   // History
   emptyHistory: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 16,
     padding: 24,
     alignItems: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: UI.border,
     marginBottom: 20,
   },
-  emptyHistoryText: { color: MUTED, fontSize: 13, fontFamily: "DMSans_400Regular", textAlign: "center" },
+  emptyHistoryText: { color: UI.textSecondary, fontSize: 13, fontFamily: "DMSans_400Regular", textAlign: "center" },
   historyList: {
-    backgroundColor: SURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: UI.border,
     overflow: "hidden",
     marginBottom: 20,
   },
@@ -615,19 +604,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 0.5,
-    borderBottomColor: BORDER,
+    borderBottomColor: UI.border,
     gap: 10,
   },
   historyIconWrap: {
     width: 28,
     height: 28,
     borderRadius: 8,
-    backgroundColor: GOLD_DIM,
+    backgroundColor: UI.goldAlpha12,
     alignItems: "center",
     justifyContent: "center",
   },
   historyContent: { flex: 1 },
-  historyLabel: { color: FG, fontSize: 13, fontFamily: "DMSans_500Medium" },
-  historyTime: { color: MUTED, fontSize: 11, fontFamily: "DMSans_400Regular", marginTop: 1 },
-  historyXP: { color: GOLD, fontSize: 13, fontFamily: "DMSans_700Bold" },
-});
+  historyLabel: { color: UI.fg, fontSize: 13, fontFamily: "DMSans_500Medium" },
+  historyTime: { color: UI.textSecondary, fontSize: 11, fontFamily: "DMSans_400Regular", marginTop: 1 },
+  historyXP: { color: UI.gold, fontSize: 13, fontFamily: "DMSans_700Bold" },
+}));

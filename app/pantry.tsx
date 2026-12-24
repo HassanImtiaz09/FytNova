@@ -384,7 +384,7 @@ export default function PantryScreen() {
             style={{
               flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4,
               paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12,
-              backgroundColor: viewMode === tab.key ? UI.borderGold : UI.goldAlpha4,
+              backgroundColor: viewMode === tab.key ? UI.goldAlpha12 : UI.goldAlpha4,
               borderWidth: 1, borderColor: viewMode === tab.key ? UI.goldAlpha30 : UI.dim,
             }}
           >
@@ -588,7 +588,7 @@ export default function PantryScreen() {
                     <TouchableOpacity
                       key={cat}
                       onPress={() => { setNewItemCategory(cat); setShowCategoryPicker(false); }}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: newItemCategory === cat ? UI.borderGold : UI.goldAlpha4, borderWidth: 1, borderColor: newItemCategory === cat ? UI.goldAlpha30 : UI.dim }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: newItemCategory === cat ? UI.goldAlpha12 : UI.goldAlpha4, borderWidth: 1, borderColor: newItemCategory === cat ? UI.goldAlpha30 : UI.dim }}
                     >
                       <MaterialIcons name={CATEGORY_ICONS[cat] as any} size={14} color={newItemCategory === cat ? UI.gold : UI.secondaryLight} />
                       <Text style={{ color: newItemCategory === cat ? UI.gold : UI.secondaryLight, fontFamily: "DMSans_500Medium", fontSize: 11 }}>{cat}</Text>
@@ -600,7 +600,7 @@ export default function PantryScreen() {
               <TouchableOpacity
                 onPress={handleManualAdd}
                 disabled={!newItemName.trim()}
-                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: newItemName.trim() ? UI.gold : UI.borderGold, borderRadius: 12, paddingVertical: 12 }}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: newItemName.trim() ? UI.gold : UI.goldAlpha12, borderRadius: 12, paddingVertical: 12 }}
               >
                 <MaterialIcons name="add" size={18} color={newItemName.trim() ? UI.bg : UI.secondaryLight} />
                 <Text style={{ color: newItemName.trim() ? UI.bg : UI.secondaryLight, fontFamily: "DMSans_700Bold", fontSize: 14 }}>Add to Pantry</Text>

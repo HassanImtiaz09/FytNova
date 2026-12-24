@@ -7,8 +7,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, Dimensions,
-  StyleSheet, Platform, ActivityIndicator,
+  ScrollView, Text, View, TouchableOpacity, Dimensions, Platform, ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -20,6 +19,7 @@ import {
   type TimePeriod, type VolumeDataPoint, type FrequencyDataPoint,
   type StrengthDataPoint, type MuscleDistribution, type AnalyticsSummary,
 } from "@/lib/workout-analytics";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
@@ -393,7 +393,7 @@ export default function WorkoutAnalyticsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => ({
   header: {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -482,7 +482,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
   },
   tabItemActive: {
-    backgroundColor: UI.borderGold,
+    backgroundColor: UI.goldAlpha12,
   },
   tabLabel: {
     color: C.muted,
@@ -510,7 +510,7 @@ const s = StyleSheet.create({
     borderColor: "transparent",
   },
   periodChipActive: {
-    backgroundColor: UI.borderGold,
+    backgroundColor: UI.goldAlpha12,
     borderColor: C.gold,
   },
   periodText: {
@@ -687,7 +687,7 @@ const s = StyleSheet.create({
     borderColor: "transparent",
   },
   exercisePickerChipActive: {
-    backgroundColor: UI.borderGold,
+    backgroundColor: UI.goldAlpha12,
     borderColor: C.gold,
   },
   exercisePickerText: {
@@ -740,4 +740,4 @@ const s = StyleSheet.create({
     width: 30,
     textAlign: "right",
   },
-});
+}));

@@ -421,7 +421,7 @@ export default function WorkoutCalendarScreen() {
             onPress={() => setActiveTab("calendar")}
             style={{
               flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: "center",
-              backgroundColor: activeTab === "calendar" ? UI.borderGold : "transparent",
+              backgroundColor: activeTab === "calendar" ? UI.goldAlpha12 : "transparent",
             }}
           >
             <Text style={{ color: activeTab === "calendar" ? SF.gold : SF.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>
@@ -432,7 +432,7 @@ export default function WorkoutCalendarScreen() {
             onPress={() => setActiveTab("heatmap")}
             style={{
               flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: "center",
-              backgroundColor: activeTab === "heatmap" ? UI.borderGold : "transparent",
+              backgroundColor: activeTab === "heatmap" ? UI.goldAlpha12 : "transparent",
             }}
           >
             <Text style={{ color: activeTab === "heatmap" ? SF.gold : SF.muted, fontFamily: "DMSans_600SemiBold", fontSize: 13 }}>
@@ -759,7 +759,7 @@ export default function WorkoutCalendarScreen() {
               <TouchableOpacity
                 onPress={() => router.push("/log-workout" as any)}
                 style={{
-                  marginTop: 12, backgroundColor: UI.borderGold, borderRadius: 10,
+                  marginTop: 12, backgroundColor: UI.goldAlpha12, borderRadius: 10,
                   paddingHorizontal: 16, paddingVertical: 8,
                 }}
               >

@@ -7,7 +7,6 @@ import {
   Modal,
   ScrollView,
   Platform,
-  StyleSheet,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
@@ -26,38 +25,30 @@ import {
   getSmartMealSuggestions,
   type SmartSuggestion,
 } from "@/lib/smart-meal-suggestions";
+import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
 
 // ── Design Tokens (Meals tab palette) ────────────────────────────────────
 
-const MBG = UI.bg;
-const MSURFACE = UI.canvas;
-const MSURFACE2 = UI.inactive;
-const MFG = UI.fg;
-const MMUTED = UI.textSecondary;
-const MINT = UI.teal;
-const AMBER = UI.gold;
-const RED = UI.red;
-const GREEN = UI.green;
 
 const SEVERITY_COLORS: Record<string, { bg: string; border: string; icon: string; iconColor: string }> = {
   warning: {
-    bg: UI.dim,
-    border: UI.goldAlpha20,
+    get bg() { return UI.dim; },
+    get border() { return UI.goldAlpha20; },
     icon: "warning-amber",
-    iconColor: AMBER,
+    get iconColor() { return UI.gold; },
   },
   info: {
     bg: "rgba(124,176,255,0.08)",
     border: "rgba(124,176,255,0.20)",
     icon: "info-outline",
-    iconColor: UI.sky,
+    get iconColor() { return UI.sky; },
   },
   success: {
     bg: "rgba(85,214,176,0.08)",
     border: "rgba(85,214,176,0.20)",
     icon: "check-circle-outline",
-    iconColor: GREEN,
+    get iconColor() { return UI.green; },
   },
 };
 
@@ -188,7 +179,7 @@ export function AdaptiveMealBanner({
             onPress={() => handleDismiss(topInsight.id)}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <MaterialIcons name="close" size={18} color={MMUTED} />
+            <MaterialIcons name="close" size={18} color={UI.textSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -228,7 +219,7 @@ export function AdaptiveMealBanner({
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>Nutrition Insights</Text>
                 <TouchableOpacity onPress={() => setShowDetailModal(false)}>
-                  <MaterialIcons name="close" size={24} color={MMUTED} />
+                  <MaterialIcons name="close" size={24} color={UI.textSecondary} />
                 </TouchableOpacity>
               </View>
 
@@ -279,7 +270,7 @@ export function AdaptiveMealBanner({
                         <MaterialIcons
                           name={s.icon as any}
                           size={20}
-                          color={AMBER}
+                          color={UI.gold}
                         />
                       </View>
                       <View style={{ flex: 1 }}>
@@ -307,7 +298,7 @@ export function AdaptiveMealBanner({
                         <Text style={styles.suggestionMeta}>
                           {s.calories} kcal · {s.protein}g protein · {s.type}
                         </Text>
-                        <Text style={[styles.suggestionMeta, { color: MINT, marginTop: 2 }]}>
+                        <Text style={[styles.suggestionMeta, { color: UI.teal, marginTop: 2 }]}>
                           From {s.fromDay}'s plan
                         </Text>
                       </View>
@@ -327,7 +318,7 @@ export function AdaptiveMealBanner({
                           }}
                           style={styles.addTodayButton}
                         >
-                          <MaterialIcons name="add-circle-outline" size={16} color={MINT} />
+                          <MaterialIcons name="add-circle-outline" size={16} color={UI.teal} />
                           <Text style={styles.addTodayText}>Add</Text>
                         </TouchableOpacity>
                       )}
@@ -368,7 +359,7 @@ export function AdaptiveMealBanner({
 
 // ── Styles ───────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   banner: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -394,12 +385,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   bannerTitle: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_700Bold",
     fontSize: 14,
   },
   bannerMessage: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 12,
     lineHeight: 17,
   },
@@ -422,7 +413,7 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_600SemiBold",
   },
   moreInsights: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 11,
   },
   // Modal
@@ -432,7 +423,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: MBG,
+    backgroundColor: UI.bg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: "85%",
@@ -443,7 +434,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: MMUTED,
+    backgroundColor: UI.textSecondary,
     alignSelf: "center",
     marginTop: 12,
     marginBottom: 16,
@@ -455,7 +446,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   modalTitle: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_700Bold",
     fontSize: 20,
   },
@@ -473,12 +464,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   insightTitle: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_700Bold",
     fontSize: 15,
   },
   insightMessage: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -489,14 +480,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   suggestionLabel: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_600SemiBold",
     fontSize: 11,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   suggestionText: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 13,
     lineHeight: 19,
   },
@@ -505,7 +496,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   dismissText: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 12,
     textDecorationLine: "underline",
   },
@@ -516,12 +507,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_700Bold",
     fontSize: 16,
   },
   sectionSubtitle: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 12,
     marginBottom: 4,
   },
@@ -529,7 +520,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: MSURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -544,12 +535,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   suggestionName: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_600SemiBold",
     fontSize: 14,
   },
   suggestionMeta: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 11,
     marginTop: 2,
   },
@@ -565,7 +556,7 @@ const styles = StyleSheet.create({
   },
   statItem: {
     flex: 1,
-    backgroundColor: MSURFACE,
+    backgroundColor: UI.canvas,
     borderRadius: 14,
     padding: 14,
     alignItems: "center",
@@ -574,12 +565,12 @@ const styles = StyleSheet.create({
     borderColor: UI.goldAlpha10,
   },
   statValue: {
-    color: MFG,
+    color: UI.fg,
     fontFamily: "DMSans_700Bold",
     fontSize: 18,
   },
   statLabel: {
-    color: MMUTED,
+    color: UI.textSecondary,
     fontSize: 10,
   },
   smartSuggestionCard: {
@@ -607,4 +598,4 @@ const styles = StyleSheet.create({
     fontFamily: "DMSans_600SemiBold",
     fontSize: 12,
   },
-});
+}));

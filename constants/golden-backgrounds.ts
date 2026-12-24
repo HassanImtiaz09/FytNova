@@ -53,7 +53,7 @@ export const GOLDEN_HERO_OVERLAY = {
  */
 export const GOLDEN_CARD_STYLE = {
   backgroundColor: "rgba(20,26,34,0.80)",
-  borderColor: UI.goldAlpha12,
+  get borderColor() { return UI.goldAlpha12; },
   borderWidth: 1,
   borderRadius: 20,
 } as const;

@@ -8,9 +8,10 @@
  * Themed to match the app's gold/dark aesthetic.
  */
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
+import { View, Text, Pressable, Platform } from "react-native";
 import Body, { type Slug, type ExtendedBodyPart } from "react-native-body-highlighter";
 import * as Haptics from "expo-haptics";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 
 export type MuscleGroup =
@@ -300,7 +301,7 @@ function formatMuscle(m: MuscleGroup): string {
   return m.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   container: {
     alignItems: "center",
   },
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   toggleBtnActive: {
-    backgroundColor: UI.borderGold,
+    backgroundColor: UI.goldAlpha12,
     borderColor: UI.goldAlpha30,
   },
   toggleTxt: {
@@ -398,4 +399,4 @@ const styles = StyleSheet.create({
     width: 48,
     height: 90,
   },
-});
+}));

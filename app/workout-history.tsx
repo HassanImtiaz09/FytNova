@@ -24,19 +24,19 @@ interface WorkoutTypeConfig {
 }
 
 const WORKOUT_TYPES: WorkoutTypeConfig[] = [
-  { type: "running", label: "Running", icon: "directions-run", color: UI.green },
-  { type: "walking", label: "Walking", icon: "directions-walk", color: UI.sky },
-  { type: "cycling", label: "Cycling", icon: "pedal-bike", color: UI.gold },
-  { type: "swimming", label: "Swimming", icon: "pool", color: UI.selected },
-  { type: "strength_training", label: "Strength", icon: "fitness-center", color: UI.red },
-  { type: "hiit", label: "HIIT", icon: "bolt", color: UI.orange2 },
-  { type: "yoga", label: "Yoga", icon: "self-improvement", color: UI.recovery },
-  { type: "pilates", label: "Pilates", icon: "accessibility", color: UI.pink },
-  { type: "dance", label: "Dance", icon: "music-note", color: UI.purple },
-  { type: "elliptical", label: "Elliptical", icon: "directions-run", color: UI.teal },
-  { type: "rowing", label: "Rowing", icon: "rowing", color: UI.selected },
-  { type: "stair_climbing", label: "Stairs", icon: "stairs", color: UI.gold2 },
-  { type: "other", label: "Other", icon: "sports", color: UI.textSecondary },
+  { type: "running", label: "Running", icon: "directions-run", get color() { return UI.green; } },
+  { type: "walking", label: "Walking", icon: "directions-walk", get color() { return UI.sky; } },
+  { type: "cycling", label: "Cycling", icon: "pedal-bike", get color() { return UI.gold; } },
+  { type: "swimming", label: "Swimming", icon: "pool", get color() { return UI.selected; } },
+  { type: "strength_training", label: "Strength", icon: "fitness-center", get color() { return UI.red; } },
+  { type: "hiit", label: "HIIT", icon: "bolt", get color() { return UI.orange2; } },
+  { type: "yoga", label: "Yoga", icon: "self-improvement", get color() { return UI.recovery; } },
+  { type: "pilates", label: "Pilates", icon: "accessibility", get color() { return UI.pink; } },
+  { type: "dance", label: "Dance", icon: "music-note", get color() { return UI.purple; } },
+  { type: "elliptical", label: "Elliptical", icon: "directions-run", get color() { return UI.teal; } },
+  { type: "rowing", label: "Rowing", icon: "rowing", get color() { return UI.selected; } },
+  { type: "stair_climbing", label: "Stairs", icon: "stairs", get color() { return UI.gold2; } },
+  { type: "other", label: "Other", icon: "sports", get color() { return UI.textSecondary; } },
 ];
 
 function getTypeConfig(type: WorkoutType): WorkoutTypeConfig {

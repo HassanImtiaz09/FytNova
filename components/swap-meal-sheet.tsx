@@ -4,10 +4,11 @@
  */
 import React, { useMemo } from "react";
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, Platform,
+  View, Text, TouchableOpacity, ScrollView, Modal, Platform,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
+import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import {
   findSwapCandidates,
@@ -179,7 +180,7 @@ export function SwapMealSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   overlay: {
     flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end",
   },
@@ -254,4 +255,4 @@ const styles = StyleSheet.create({
   emptyState: { alignItems: "center", paddingVertical: 40, paddingHorizontal: 30 },
   emptyTitle: { color: C.fg, fontSize: 16, fontWeight: "700", marginTop: 12 },
   emptyDesc: { color: C.muted, fontSize: 13, textAlign: "center", marginTop: 6, lineHeight: 18 },
-});
+}));

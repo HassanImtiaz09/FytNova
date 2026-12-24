@@ -169,7 +169,7 @@ export default function GymFinderScreen() {
             style={{ flex: 1, paddingVertical: 6, borderRadius: 10, alignItems: "center", backgroundColor: radius === r ? UI.gold : UI.surface, borderWidth: 1, borderColor: radius === r ? UI.gold : UI.goldAlpha10 }}
             onPress={() => { setRadius(r); if (location) fetchNearbyGyms(location, r); }}
           >
-            <Text style={{ color: radius === r ? UI.fg : UI.secondaryLight, fontFamily: "DMSans_700Bold", fontSize: 11 }}>
+            <Text style={{ color: radius === r ? UI.onAction : UI.secondaryLight, fontFamily: "DMSans_700Bold", fontSize: 11 }}>
               {r >= 1000 ? `${r / 1000}km` : `${r}m`}
             </Text>
           </TouchableOpacity>
