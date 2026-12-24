@@ -9,6 +9,7 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadLogEntries } from "@/lib/training/history";
 import { getExerciseInfo } from "@/lib/exercise-data";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -76,21 +77,16 @@ export interface CompletedExercise {
 
 // ── Storage Keys ────────────────────────────────────────────────────────────
 
-const WORKOUT_LOG_KEY = "@workout_log_history";
-const WORKOUT_SESSIONS_KEY = "@workout_sessions_local";
 const PR_STORAGE_KEY = "@personal_records_v1";
 
 // ── Data Loading ────────────────────────────────────────────────────────────
 
 /**
- * Load all workout log entries from AsyncStorage.
+ * Load every past workout: guided, typed in, and from earlier versions.
  */
 export async function loadWorkoutLogs(): Promise<WorkoutLogEntry[]> {
   try {
-    const raw = await AsyncStorage.getItem(WORKOUT_LOG_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return await loadLogEntries();
   } catch {
     return [];
   }

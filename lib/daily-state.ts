@@ -20,13 +20,13 @@
  * consumed by hooks, notification schedulers, and background tasks.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadSessions } from "@/lib/training/history";
 
 // ── Storage Keys (unchanged from existing patterns) ──────────────────────────
 const DAILY_STATE_KEY = "@peakpulse_daily_state";
 const MEALS_KEY = "@peakpulse_today_meals";
 const CALORIE_GOAL_KEY = "@peakpulse_calorie_goal";
 const MACRO_TARGETS_KEY = "@user_macro_targets";
-const WORKOUT_SESSIONS_KEY = "@workout_sessions_local";
 const XP_DATA_KEY = "@peakpulse_xp_data";
 const STREAK_DATA_KEY = "@goal_streak_data";
 const WORKOUT_PLAN_KEYS = ["@cached_workout_plan", "@guest_workout_plan"];
@@ -324,7 +324,7 @@ export async function refreshDailyState(now: Date = new Date()): Promise<DailySt
     mealsRaw,
     calorieGoalRaw,
     macroTargetsRaw,
-    sessionsRaw,
+    sessions,
     xpDataRaw,
     streakDataRaw,
     ...planRaws
@@ -332,7 +332,7 @@ export async function refreshDailyState(now: Date = new Date()): Promise<DailySt
     AsyncStorage.getItem(`${MEALS_KEY}_${todayDate}`),
     AsyncStorage.getItem(CALORIE_GOAL_KEY),
     AsyncStorage.getItem(MACRO_TARGETS_KEY),
-    AsyncStorage.getItem(WORKOUT_SESSIONS_KEY),
+    loadSessions(),
     AsyncStorage.getItem(XP_DATA_KEY),
     AsyncStorage.getItem(STREAK_DATA_KEY),
     ...WORKOUT_PLAN_KEYS.map(k => AsyncStorage.getItem(k)),
@@ -344,7 +344,6 @@ export async function refreshDailyState(now: Date = new Date()): Promise<DailySt
   const macroTargets = macroTargetsRaw
     ? JSON.parse(macroTargetsRaw)
     : { protein: 0, carbs: 0, fat: 0 };
-  const sessions = sessionsRaw ? JSON.parse(sessionsRaw) : [];
   const xpData = xpDataRaw ? JSON.parse(xpDataRaw) : null;
   const streakData = streakDataRaw ? JSON.parse(streakDataRaw) : null;
 

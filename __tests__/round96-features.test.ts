@@ -158,9 +158,8 @@ describe("Workout Comparison Mode", () => {
     expect(src).toContain("totalExercises");
   });
 
-  it("should calculate volume from exercise logs", () => {
-    expect(src).toContain("parseFloat(log.weight)");
-    expect(src).toContain("parseInt(log.reps)");
+  it("should take volume from the logged sets", () => {
+    expect(src).toContain("s.volumeKg");
   });
 
   it("should display comparison metrics with bar charts", () => {

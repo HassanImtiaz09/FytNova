@@ -15,6 +15,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadSessions } from "@/lib/training/history";
 import { UI } from "@/constants/ui-colors";
 import { NotificationManager, type NotificationCategory } from "@/lib/notification-manager";
 
@@ -175,16 +176,15 @@ interface UserContext {
 
 async function getUserContext(): Promise<UserContext> {
   try {
-    const [profileRaw, settingsRaw, sessionsRaw, pantryRaw] = await Promise.all([
+    const [profileRaw, settingsRaw, sessions, pantryRaw] = await Promise.all([
       AsyncStorage.getItem("@user_profile"),
       AsyncStorage.getItem("@user_settings"),
-      AsyncStorage.getItem("@workout_sessions_local"),
+      loadSessions(),
       AsyncStorage.getItem("@pantry_items"),
     ]);
 
     const profile = profileRaw ? JSON.parse(profileRaw) : {};
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {};
-    const sessions: any[] = sessionsRaw ? JSON.parse(sessionsRaw) : [];
     const pantryItems: any[] = pantryRaw ? JSON.parse(pantryRaw) : [];
 
     // Calculate streak

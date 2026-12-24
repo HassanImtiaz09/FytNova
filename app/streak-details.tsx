@@ -12,7 +12,7 @@ import {
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadLogEntries } from "@/lib/training/history";
 import * as Haptics from "expo-haptics";
 import {
   getStreakData, getCurrentMilestone, getNextMilestone, getWeeksToNextMilestone,
@@ -28,7 +28,6 @@ import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABEL
 import { UI } from "@/constants/ui-colors";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
-const WORKOUT_HISTORY_KEY = "@workout_log_history";
 
 // ── Heatmap Helpers ──────────────────────────────────────────────
 
@@ -352,8 +351,7 @@ export default function StreakDetailsScreen() {
       setStreakData(data);
       // Load workout history for heatmap
       try {
-        const raw = await AsyncStorage.getItem(WORKOUT_HISTORY_KEY);
-        if (raw) setWorkoutHistory(JSON.parse(raw));
+        setWorkoutHistory(await loadLogEntries());
       } catch (e) {
         console.warn("[StreakDetails] Failed to load workout history:", e);
       }

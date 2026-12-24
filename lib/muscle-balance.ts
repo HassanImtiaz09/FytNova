@@ -5,6 +5,7 @@
  * and classifies each muscle group as over-exercised, optimal, or under-exercised.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadSessions } from "@/lib/training/history";
 import type { MuscleGroup } from "@/components/body-diagram";
 import { getExerciseInfo, getAllExercises } from "@/lib/exercise-data";
 
@@ -71,8 +72,6 @@ export interface PlanChange {
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = "@muscle_balance_history";
-const WORKOUT_SESSIONS_KEY = "@workout_sessions_local";
-const WORKOUT_LOG_KEY = "@workout_log_history";
 
 /** Recommended weekly training frequency per muscle group (sessions per week) */
 const RECOMMENDED_WEEKLY: Record<MuscleGroup, number> = {
@@ -107,45 +106,10 @@ const TRACKABLE_MUSCLES: MuscleGroup[] = [
 
 // ── Core Analysis ────────────────────────────────────────────────────────────
 
-/**
- * Get all workout sessions from local storage (both guest and logged).
- */
+/** Every past workout: guided, typed in, and from earlier versions. */
 export async function getWorkoutSessions(): Promise<WorkoutSession[]> {
   try {
-    const [localRaw, logRaw] = await Promise.all([
-      AsyncStorage.getItem(WORKOUT_SESSIONS_KEY),
-      AsyncStorage.getItem(WORKOUT_LOG_KEY),
-    ]);
-
-    const sessions: WorkoutSession[] = [];
-
-    if (localRaw) {
-      try {
-        const local = JSON.parse(localRaw);
-        if (Array.isArray(local)) sessions.push(...local);
-      } catch {}
-    }
-
-    if (logRaw) {
-      try {
-        const logs = JSON.parse(logRaw);
-        if (Array.isArray(logs)) {
-          for (const entry of logs) {
-            if (entry.workout) {
-              sessions.push({
-                dayName: entry.workout.dayName ?? "",
-                focus: entry.workout.focus ?? "",
-                completedExercisesJson: entry.workout.completedExercisesJson ?? "[]",
-                durationMinutes: entry.workout.durationMinutes ?? 0,
-                completedAt: entry.workout.startDate ?? entry.workout.completedAt ?? "",
-              });
-            }
-          }
-        }
-      } catch {}
-    }
-
-    return sessions;
+    return await loadSessions();
   } catch {
     return [];
   }

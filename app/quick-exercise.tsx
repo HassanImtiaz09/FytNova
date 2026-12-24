@@ -16,7 +16,6 @@ import {
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import {
@@ -26,9 +25,9 @@ import {
   type QuickPickExercise,
 } from "@/lib/quick-pick-exercise";
 import { getAllExercises } from "@/lib/exercise-data";
+import { findCatalogueExercise } from "@/lib/training/exercise-identity";
+import { loadPastWorkouts } from "@/lib/training/history";
 import { UI } from "@/constants/ui-colors";
-
-const STORAGE_KEY_LOGS = "@workout_logs";
 
 type EnergyLevel = "low" | "normal" | "high";
 
@@ -52,9 +51,13 @@ export default function QuickExerciseScreen() {
     setLoading(true);
     try {
       const allExercises = getAllExercises();
-      const logsRaw = await AsyncStorage.getItem(STORAGE_KEY_LOGS);
-      const logs = logsRaw ? JSON.parse(logsRaw) : [];
-      const history = parseWorkoutHistory(logs);
+      const past = await loadPastWorkouts();
+      const history = parseWorkoutHistory(
+        past.map((w) => ({
+          date: w.completedAt,
+          exercises: w.exercises.map((ex) => ({ name: ex.name, primaryMuscles: findCatalogueExercise(ex.name)?.primaryMuscles })),
+        })),
+      );
 
       const result = selectQuickExercise(allExercises, history, {
         energyLevel: energy,

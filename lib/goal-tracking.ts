@@ -7,6 +7,7 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadPastWorkouts } from "@/lib/training/history";
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -183,17 +184,11 @@ export function calculateWeeklyProgress(
 
 // ── Workout Count Helper ──────────────────────────────────────────
 
-const WORKOUT_HISTORY_KEY = "@workout_log_history";
-
 export async function getWorkoutsThisWeek(): Promise<number> {
   try {
-    const raw = await AsyncStorage.getItem(WORKOUT_HISTORY_KEY);
-    if (!raw) return 0;
-    const entries = JSON.parse(raw) as Array<{ workout: { startDate: string } }>;
     const { weekStart, weekEnd } = getWeekBounds();
-
-    return entries.filter((e) => {
-      const d = new Date(e.workout.startDate);
+    return (await loadPastWorkouts()).filter((w) => {
+      const d = new Date(w.completedAt);
       return d >= weekStart && d <= weekEnd;
     }).length;
   } catch {

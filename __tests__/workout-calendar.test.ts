@@ -35,12 +35,6 @@ describe("Workout Calendar Screen Structure", () => {
     expect(src).toContain("@/components/screen-container");
   });
 
-  it("imports AsyncStorage for local data persistence", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("AsyncStorage");
-    expect(src).toContain("@react-native-async-storage/async-storage");
-  });
-
   it("imports trpc for server data fetching", () => {
     const src = readFile("app/workout-calendar.tsx");
     expect(src).toContain("trpc");
@@ -242,14 +236,10 @@ describe("Day Detail Modal", () => {
 
 // ── Data Sources ────────────────────────────────────────────────
 describe("Data Sources", () => {
-  it("reads from @workout_sessions_local for guest users", () => {
+  it("reads every workout on the phone from the shared history", () => {
     const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("@workout_sessions_local");
-  });
-
-  it("reads from @workout_log_history for logged workouts", () => {
-    const src = readFile("app/workout-calendar.tsx");
-    expect(src).toContain("@workout_log_history");
+    expect(src).toContain("loadSessions()");
+    expect(src).toContain("onlyOnServer(");
   });
 
   it("fetches server sessions via trpc for authenticated users", () => {
@@ -262,7 +252,6 @@ describe("Data Sources", () => {
     const src = readFile("app/workout-calendar.tsx");
     expect(src).toContain("sessionsByDate");
     expect(src).toContain("allSessions");
-    expect(src).toContain("logEntries");
   });
 });
 

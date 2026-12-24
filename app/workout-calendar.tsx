@@ -8,7 +8,7 @@ import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadSessions, onlyOnServer, type SessionShape } from "@/lib/training/history";
 import { useFocusEffect } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { captureRef } from "react-native-view-shot";
@@ -33,12 +33,8 @@ interface WorkoutSession {
   completedExercisesJson?: string;
   durationMinutes?: number;
   completedAt: string | Date;
-}
-
-interface WorkoutLogEntry {
-  id: string;
-  workout: { type: string; title?: string; durationMinutes: number; caloriesBurned?: number; startDate: string };
-  loggedAt: string;
+  volumeKg?: number;
+  caloriesBurned?: number;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────
@@ -124,8 +120,7 @@ export default function WorkoutCalendarScreen() {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
   });
-  const [localSessions, setLocalSessions] = useState<WorkoutSession[]>([]);
-  const [logEntries, setLogEntries] = useState<WorkoutLogEntry[]>([]);
+  const [localSessions, setLocalSessions] = useState<SessionShape[]>([]);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"calendar" | "heatmap">("calendar");
@@ -140,26 +135,17 @@ export default function WorkoutCalendarScreen() {
     enabled: isAuthenticated,
   });
 
-  // Load local sessions + log history for guests
+  // Everything saved on this phone: guided, typed in, and from earlier versions
   useFocusEffect(
     useCallback(() => {
-      AsyncStorage.getItem("@workout_sessions_local").then((raw) => {
-        if (raw) {
-          try { setLocalSessions(JSON.parse(raw)); } catch { setLocalSessions([]); }
-        }
-      });
-      AsyncStorage.getItem("@workout_log_history").then((raw) => {
-        if (raw) {
-          try { setLogEntries(JSON.parse(raw)); } catch { setLogEntries([]); }
-        }
-      });
+      loadSessions().then(setLocalSessions).catch(() => setLocalSessions([]));
     }, [])
   );
 
   // Merge all workout data into a unified date map
   const allSessions: WorkoutSession[] = useMemo(() => {
-    const server = (sessionsQuery.data ?? []) as WorkoutSession[];
-    return [...server, ...localSessions];
+    const server = onlyOnServer(sessionsQuery.data ?? [], localSessions);
+    return [...(server as WorkoutSession[]), ...localSessions];
   }, [sessionsQuery.data, localSessions]);
 
   const sessionsByDate = useMemo(() => {
@@ -169,19 +155,8 @@ export default function WorkoutCalendarScreen() {
       if (!map[key]) map[key] = [];
       map[key].push(s);
     }
-    // Also merge log entries
-    for (const entry of logEntries) {
-      const key = entry.loggedAt ? entry.loggedAt.substring(0, 10) : dateKey(new Date(entry.workout.startDate));
-      if (!map[key]) map[key] = [];
-      // Convert to WorkoutSession shape
-      map[key].push({
-        dayName: entry.workout.title || entry.workout.type,
-        durationMinutes: entry.workout.durationMinutes,
-        completedAt: entry.loggedAt || entry.workout.startDate,
-      });
-    }
     return map;
-  }, [allSessions, logEntries]);
+  }, [allSessions]);
 
   // ── Streak Calculation ──────────────────────────────────────────
   const { currentStreak, longestStreak, totalWorkouts, thisMonthCount, activeDays } = useMemo(() => {
@@ -332,40 +307,16 @@ export default function WorkoutCalendarScreen() {
 
     for (const s of sessions) {
       totalDuration += s.durationMinutes ?? 0;
-      // Parse exercises for volume
+      totalCalories += s.caloriesBurned ?? 0;
+      totalVolume += s.volumeKg ?? 0;
       try {
-        const exList = JSON.parse(s.completedExercisesJson ?? "[]");
-        if (Array.isArray(exList)) {
-          for (const ex of exList) {
-            if (typeof ex === "string") {
-              exerciseNames.push(ex);
-              totalExercises++;
-            } else if (ex && typeof ex === "object") {
-              exerciseNames.push(ex.name || "Unknown");
-              totalExercises++;
-              // Calculate volume from logs
-              if (Array.isArray(ex.logs)) {
-                for (const log of ex.logs) {
-                  if (log.completed) {
-                    const w = parseFloat(log.weight) || 0;
-                    const r = parseInt(log.reps) || 0;
-                    totalVolume += w * r;
-                  }
-                }
-              }
-            }
-          }
+        const names = JSON.parse(s.completedExercisesJson ?? "[]");
+        if (Array.isArray(names)) {
+          exerciseNames.push(...names.map((ex) => (typeof ex === "string" ? ex : ex?.name)).filter(Boolean));
         }
       } catch { /* ignore parse errors */ }
     }
-
-    // Check log entries too
-    for (const entry of logEntries) {
-      const entryDate = entry.loggedAt ? entry.loggedAt.substring(0, 10) : dateKey(new Date(entry.workout.startDate));
-      if (entryDate === dk) {
-        totalCalories += entry.workout.caloriesBurned ?? 0;
-      }
-    }
+    totalExercises = exerciseNames.length;
 
     return {
       date: dk,
@@ -798,7 +749,7 @@ export default function WorkoutCalendarScreen() {
               <Text style={{ color: SF.gold, fontFamily: "DMSans_600SemiBold", fontSize: 12 }}>See All</Text>
             </TouchableOpacity>
           </View>
-          {allSessions.length === 0 && logEntries.length === 0 && (
+          {allSessions.length === 0 && (
             <View style={{ backgroundColor: SF.surface, borderRadius: 14, padding: 20, alignItems: "center", borderWidth: 1, borderColor: SF.border }}>
               <MaterialIcons name="fitness-center" size={32} color={SF.muted} style={{ marginBottom: 8 }} />
               <Text style={{ color: SF.fg, fontFamily: "DMSans_700Bold", fontSize: 14, marginBottom: 4 }}>No Workouts Yet</Text>

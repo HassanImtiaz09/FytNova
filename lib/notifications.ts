@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadSessions } from "@/lib/training/history";
 import { initWeeklyNutritionNotification } from "@/lib/weekly-nutrition-notification";
 import { NotificationManager } from "@/lib/notification-manager";
 
@@ -418,8 +419,7 @@ export const WEEKLY_RECAP_ENABLED_KEY = "@weekly_recap_enabled";
  */
 async function buildWeeklyRecapContent(): Promise<{ title: string; body: string }> {
   // Get sessions from the past 7 days
-  const raw = await AsyncStorage.getItem("@workout_sessions_local");
-  const localSessions: Array<{ durationMinutes?: number; completedAt: string; completedExercisesJson?: string }> = raw ? JSON.parse(raw) : [];
+  const localSessions = await loadSessions();
 
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);

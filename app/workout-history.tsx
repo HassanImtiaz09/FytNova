@@ -5,10 +5,10 @@ import {
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { deleteTypedWorkout, loadLogEntries, type LogEntryShape as WorkoutLogEntry } from "@/lib/training/history";
 import * as Haptics from "expo-haptics";
 import { ScreenContainer } from "@/components/screen-container";
-import type { WorkoutType, WorkoutData } from "@/lib/health-service";
+import type { WorkoutType } from "@/lib/health-service";
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
@@ -41,17 +41,6 @@ const WORKOUT_TYPES: WorkoutTypeConfig[] = [
 
 function getTypeConfig(type: WorkoutType): WorkoutTypeConfig {
   return WORKOUT_TYPES.find((w) => w.type === type) ?? WORKOUT_TYPES[WORKOUT_TYPES.length - 1];
-}
-
-// ── Storage Key ──
-const WORKOUT_HISTORY_KEY = "@workout_log_history";
-
-interface WorkoutLogEntry {
-  id: string;
-  workout: WorkoutData;
-  savedToHealthPlatform: boolean;
-  platform: string;
-  loggedAt: string;
 }
 
 // ── Duration Formatter ──
@@ -95,9 +84,7 @@ export default function WorkoutHistoryScreen() {
   const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
-      const raw = await AsyncStorage.getItem(WORKOUT_HISTORY_KEY);
-      const entries: WorkoutLogEntry[] = raw ? JSON.parse(raw) : [];
-      setAllEntries(entries);
+      setAllEntries(await loadLogEntries());
     } catch (e) {
       console.warn("[WorkoutHistory] Failed to load:", e);
       setAllEntries([]);
@@ -151,9 +138,8 @@ export default function WorkoutHistoryScreen() {
         text: "Delete", style: "destructive",
         onPress: async () => {
           try {
-            const updated = allEntries.filter((e) => e.id !== id);
-            await AsyncStorage.setItem(WORKOUT_HISTORY_KEY, JSON.stringify(updated));
-            setAllEntries(updated);
+            await deleteTypedWorkout(id);
+            setAllEntries((entries) => entries.filter((e) => e.id !== id));
             if (Platform.OS !== "web") {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             }
@@ -163,7 +149,7 @@ export default function WorkoutHistoryScreen() {
         },
       },
     ]);
-  }, [allEntries]);
+  }, []);
 
   // Clear all filters
   const clearFilters = useCallback(() => {
@@ -214,13 +200,17 @@ export default function WorkoutHistoryScreen() {
             </View>
           )}
 
-          {/* Delete */}
-          <TouchableOpacity
-            onPress={() => deleteWorkout(item.id)}
-            style={{ padding: 6, opacity: 0.6 }}
-          >
-            <MaterialIcons name="delete-outline" size={18} color={UI.red} />
-          </TouchableOpacity>
+          {/* Only workouts typed in by hand can be removed here. */}
+          {item.source === "typed" && (
+            <TouchableOpacity
+              onPress={() => deleteWorkout(item.id)}
+              style={{ padding: 6, opacity: 0.6 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${item.workout.title || config.label}`}
+            >
+              <MaterialIcons name="delete-outline" size={18} color={UI.red} />
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Stats Row */}

@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { saveTypedWorkout, type TypedWorkout } from "@/lib/training/history";
 import * as Haptics from "expo-haptics";
 import { useWearable } from "@/lib/wearable-context";
 import type { WorkoutType, WorkoutData } from "@/lib/health-service";
@@ -46,30 +46,6 @@ const WORKOUT_TYPES: WorkoutTypeConfig[] = [
 function estimateCalories(type: WorkoutType, durationMin: number): number {
   const config = WORKOUT_TYPES.find((w) => w.type === type);
   return Math.round((config?.caloriesPerMin ?? 6) * durationMin);
-}
-
-// ── Workout History Storage ──────────────────────────────────────
-const WORKOUT_HISTORY_KEY = "@workout_log_history";
-
-interface WorkoutLogEntry {
-  id: string;
-  workout: WorkoutData;
-  savedToHealthPlatform: boolean;
-  platform: string;
-  loggedAt: string;
-}
-
-async function saveWorkoutToHistory(entry: WorkoutLogEntry): Promise<void> {
-  try {
-    const raw = await AsyncStorage.getItem(WORKOUT_HISTORY_KEY);
-    const history: WorkoutLogEntry[] = raw ? JSON.parse(raw) : [];
-    history.unshift(entry); // newest first
-    // Keep last 100 entries
-    const trimmed = history.slice(0, 100);
-    await AsyncStorage.setItem(WORKOUT_HISTORY_KEY, JSON.stringify(trimmed));
-  } catch (e) {
-    console.warn("[LogWorkout] Failed to save history:", e);
-  }
 }
 
 // ── Main Screen ──────────────────────────────────────────────────
@@ -174,27 +150,14 @@ export default function LogWorkoutScreen() {
       }
 
       // Save to local history
-      const entry: WorkoutLogEntry = {
+      const entry: TypedWorkout = {
         id: `workout_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         workout: workoutData,
         savedToHealthPlatform: savedToHealth,
         platform,
         loggedAt: new Date().toISOString(),
       };
-      await saveWorkoutToHistory(entry);
-
-      // Also update the workout sessions storage for streak tracking
-      try {
-        const sessionsRaw = await AsyncStorage.getItem("@workout_sessions_local");
-        const sessions = sessionsRaw ? JSON.parse(sessionsRaw) : [];
-        sessions.push({
-          date: dateStr,
-          type: selectedType,
-          duration: totalDurationMin,
-          calories: effectiveCalories,
-        });
-        await AsyncStorage.setItem("@workout_sessions_local", JSON.stringify(sessions));
-      } catch {}
+      await saveTypedWorkout(entry);
 
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

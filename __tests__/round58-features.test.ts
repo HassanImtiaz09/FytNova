@@ -113,14 +113,8 @@ describe("Log Workout Screen", () => {
     expect(logWorkout).toContain("logWorkoutToHealthPlatform(workoutData)");
   });
 
-  it("saves workout to local AsyncStorage history", () => {
-    expect(logWorkout).toContain("saveWorkoutToHistory");
-    expect(logWorkout).toContain("@workout_log_history");
-    expect(logWorkout).toContain("WorkoutLogEntry");
-  });
-
-  it("also updates workout sessions for streak tracking", () => {
-    expect(logWorkout).toContain("@workout_sessions_local");
+  it("saves the workout to the shared history", () => {
+    expect(logWorkout).toContain("await saveTypedWorkout(entry)");
   });
 
   it("shows workout summary before saving", () => {

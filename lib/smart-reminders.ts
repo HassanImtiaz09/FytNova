@@ -20,6 +20,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadSessions } from "@/lib/training/history";
 import { UI } from "@/constants/ui-colors";
 
 // ── Storage Keys ──
@@ -99,15 +100,14 @@ interface WorkoutContext {
 
 export async function getWorkoutContext(): Promise<WorkoutContext> {
   try {
-    const [profileRaw, settingsRaw, sessionsRaw] = await Promise.all([
+    const [profileRaw, settingsRaw, sessions] = await Promise.all([
       AsyncStorage.getItem("@user_profile"),
       AsyncStorage.getItem("@user_settings"),
-      AsyncStorage.getItem("@workout_sessions_local"),
+      loadSessions(),
     ]);
 
     const profile = profileRaw ? JSON.parse(profileRaw) : {};
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {};
-    const sessions: Array<{ completedAt: string }> = sessionsRaw ? JSON.parse(sessionsRaw) : [];
 
     const now = new Date();
     const todayStr = now.toISOString().split("T")[0];
