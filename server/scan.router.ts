@@ -274,6 +274,14 @@ ${input.baselinePhotoUrl ? "The first image is the BASELINE photo from their ini
         return db.getProgressCheckins(ctx.user!.id, input?.limit ?? 20);
       }),
 
+    /** Deletes one check-in. The photo it was made from stays in storage: nothing can remove those yet. */
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteProgressCheckin(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
     /** Get the most recent check-in */
     latest: protectedProcedure
       .query(async ({ ctx }) => {

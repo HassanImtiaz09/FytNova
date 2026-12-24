@@ -22,7 +22,7 @@ const XP_HISTORY_KEY = "@peakpulse_xp_history";
 // ── Types ────────────────────────────────────────────────────────────────
 
 /** What earns points. Food, weight and body photos never do. */
-export type XPAction = "workout_completed" | "daily_checkin" | "streak_day" | "streak_milestone";
+export type XPAction = "workout_completed" | "streak_day" | "streak_milestone";
 
 export interface XPHistoryEntry {
   action: XPAction;
@@ -62,7 +62,6 @@ export interface StreakBadge {
 
 export const XP_REWARDS: Record<XPAction, { xp: number; label: string }> = {
   workout_completed:  { xp: 50,  label: "Workout Completed" },
-  daily_checkin:       { xp: 20,  label: "Daily Check-In" },
   streak_day:         { xp: 5,   label: "Daily Streak Bonus" },
   streak_milestone:   { xp: 100, label: "Streak Milestone" },
 };

@@ -5,7 +5,7 @@
  *   - Workout volume, frequency, and duration (from workout-analytics)
  *   - Calorie and macro intake (from the food diary)
  *   - Body measurements / weight (from daily check-ins)
- *   - Body scan changes (from body_scan_history)
+ *   - Weight and body fat (from the person's own check-ins)
  *   - Streak and XP stats (from streak-tracking and xp-engine)
  */
 
@@ -326,7 +326,7 @@ export function aggregateStreakStats(
 
 export function generateHighlights(report: Omit<WeeklyProgressReport, "highlights" | "generatedAt">): string[] {
   const highlights: string[] = [];
-  const { workout, nutrition, body, streak } = report;
+  const { workout, nutrition, streak } = report;
 
   // Workout highlights
   if (workout.workoutsCompleted > 0) {
@@ -346,21 +346,11 @@ export function generateHighlights(report: Omit<WeeklyProgressReport, "highlight
   if (nutrition.daysLogged >= 5) {
     highlights.push(`Logged meals ${nutrition.daysLogged} out of 7 days`);
   }
-  if (nutrition.adherencePercent !== null && nutrition.adherencePercent >= 90 && nutrition.adherencePercent <= 110) {
-    highlights.push(`Hit calorie target within 10% on average`);
-  }
   if (nutrition.avgProtein > 0) {
     highlights.push(`Averaged ${nutrition.avgProtein}g protein per day`);
   }
 
-  // Body highlights
-  if (body.weightChangeKg !== null && body.weightChangeKg !== 0) {
-    const dir = body.weightChangeKg < 0 ? "down" : "up";
-    highlights.push(`Weight ${dir} ${Math.abs(body.weightChangeKg)}kg from last week`);
-  }
-  if (body.bodyFatChange !== null && body.bodyFatChange < 0) {
-    highlights.push(`Body fat decreased by ${Math.abs(body.bodyFatChange)}%`);
-  }
+  // Weight and body fat are shown in the report, but never as something to celebrate.
 
   // Streak highlights
   if (streak.xpEarnedThisWeek > 0) {
@@ -381,6 +371,8 @@ export function generateHighlights(report: Omit<WeeklyProgressReport, "highlight
 // ── Full Report Builder (uses AsyncStorage) ──────────────────────────────────
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loadBodyLog } from "./progress/body-log";
+import { currentOwner } from "./training/runtime";
 import { loadWorkoutLogs } from "./workout-analytics";
 import { getHistoricalMeals } from "./nutrition/diary";
 import { getStreakData } from "./streak-tracking";
@@ -407,11 +399,14 @@ export async function buildWeeklyReport(date: Date = new Date()): Promise<Weekly
   const { current: nutritionStats } = aggregateNutritionStats(mealHistory, weekStart, calorieGoal);
 
   // 3. Body data
-  const checkInsRaw = await AsyncStorage.getItem("peakpulse_checkins");
-  const checkIns: CheckInForReport[] = checkInsRaw ? JSON.parse(checkInsRaw) : [];
-  const bodyScansRaw = await AsyncStorage.getItem("@body_scan_history");
-  const bodyScans: BodyScanForReport[] = bodyScansRaw ? JSON.parse(bodyScansRaw) : [];
-  const bodyStats = aggregateBodyStats(checkIns, bodyScans, weekStart);
+  const owner = await currentOwner();
+  const bodyLog = owner ? await loadBodyLog(AsyncStorage, owner).catch(() => []) : [];
+  const bodyStats = aggregateBodyStats(
+    bodyLog.map((entry) => ({ date: entry.at, weightKg: entry.weightKg })),
+    // What an AI once guessed from a photo is not a measurement.
+    bodyLog.filter((entry) => !entry.guessed).map((entry) => ({ date: entry.at, estimatedBodyFat: entry.bodyFatPercent })),
+    weekStart,
+  );
 
   // 4. Streak & XP data
   const streakData = await getStreakData();

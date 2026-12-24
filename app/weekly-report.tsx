@@ -45,14 +45,13 @@ const GOLD_BORDER = UI.borderGold2;
 const EMERALD = UI.emerald;
 const ICE = UI.ice;
 const ROSE = UI.rose;
-const RED = UI.red;
 const BLUE = UI.sky;
 
 // ── Trend Arrow Component ────────────────────────────────────────────────────
-function TrendArrow({ value, suffix = "%", inverse = false }: { value: number | null; suffix?: string; inverse?: boolean }) {
+/** More or less than last week. The colour never says whether that is good. */
+function TrendArrow({ value, suffix = "%" }: { value: number | null; suffix?: string }) {
   if (value === null || value === 0) return <Text style={s.trendNeutral}>—</Text>;
-  const isPositive = inverse ? value < 0 : value > 0;
-  const color = isPositive ? EMERALD : RED;
+  const color = UI.textSecondary;
   const icon = value > 0 ? "arrow-upward" : "arrow-downward";
   return (
     <View style={s.trendRow}>
@@ -63,7 +62,7 @@ function TrendArrow({ value, suffix = "%", inverse = false }: { value: number | 
 }
 
 // ── Stat Card Component ──────────────────────────────────────────────────────
-function StatCard({ icon, iconColor, label, value, subValue, trend, trendSuffix, trendInverse }: {
+function StatCard({ icon, iconColor, label, value, subValue, trend, trendSuffix }: {
   icon: string;
   iconColor: string;
   label: string;
@@ -71,7 +70,6 @@ function StatCard({ icon, iconColor, label, value, subValue, trend, trendSuffix,
   subValue?: string;
   trend?: number | null;
   trendSuffix?: string;
-  trendInverse?: boolean;
 }) {
   return (
     <View style={s.statCard}>
@@ -81,7 +79,7 @@ function StatCard({ icon, iconColor, label, value, subValue, trend, trendSuffix,
       <Text style={s.statLabel}>{label}</Text>
       <Text style={s.statValue}>{value}</Text>
       {subValue ? <Text style={s.statSub}>{subValue}</Text> : null}
-      {trend !== undefined ? <TrendArrow value={trend ?? null} suffix={trendSuffix} inverse={trendInverse} /> : null}
+      {trend !== undefined ? <TrendArrow value={trend ?? null} suffix={trendSuffix} /> : null}
     </View>
   );
 }
@@ -282,12 +280,12 @@ export default function WeeklyReportScreen() {
               <View style={s.adherenceWrap}>
                 <MiniBar
                   progress={report.nutrition.adherencePercent}
-                  color={report.nutrition.adherencePercent >= 90 && report.nutrition.adherencePercent <= 110 ? EMERALD : GOLD}
+                  color={ICE}
                   label="Calorie Adherence"
                 />
                 <MiniBar
                   progress={(report.nutrition.daysLogged / 7) * 100}
-                  color={report.nutrition.daysLogged >= 5 ? EMERALD : GOLD}
+                  color={ICE}
                   label="Days Logged"
                 />
               </View>
@@ -308,7 +306,7 @@ export default function WeeklyReportScreen() {
                     {report.body.currentWeightKg !== null ? `${report.body.currentWeightKg} kg` : "No data"}
                   </Text>
                   {report.body.weightChangeKg !== null && (
-                    <TrendArrow value={report.body.weightChangeKg} suffix=" kg" inverse />
+                    <TrendArrow value={report.body.weightChangeKg} suffix=" kg" />
                   )}
                 </View>
                 <View style={s.bodyDivider} />
@@ -318,7 +316,7 @@ export default function WeeklyReportScreen() {
                     {report.body.latestBodyFat !== null ? `${report.body.latestBodyFat}%` : "No data"}
                   </Text>
                   {report.body.bodyFatChange !== null && (
-                    <TrendArrow value={report.body.bodyFatChange} suffix="%" inverse />
+                    <TrendArrow value={report.body.bodyFatChange} suffix="%" />
                   )}
                 </View>
               </View>

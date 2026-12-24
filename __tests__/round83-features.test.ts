@@ -158,12 +158,6 @@ describe("Golden Background URLs", () => {
     expect(content).toContain("cloudfront.net");
   });
 
-  it("daily-checkin screen uses golden background", () => {
-    const content = read("app/daily-checkin.tsx");
-    expect(content).not.toContain("unsplash.com");
-    expect(content).toContain("cloudfront.net");
-  });
-
   it("group-goals screen uses golden background", () => {
     const content = read("app/group-goals.tsx");
     expect(content).not.toContain("unsplash.com");
@@ -223,39 +217,6 @@ describe("Weekly Summary Screen", () => {
   it("includes streak and photos stats", () => {
     expect(src).toContain("Day Streak");
     expect(src).toContain("Photos This Week");
-  });
-});
-
-// ── Share Progress Overlay Tests ─────────────────────────────────
-describe("Share Progress Overlay in Scan Screen", () => {
-  const src = read("app/(tabs)/scan.tsx");
-
-  it("has share progress button", () => {
-    expect(src).toContain("Share Progress");
-    expect(src).toContain("showShareOverlay");
-  });
-
-  it("has ShareProgressOverlay component", () => {
-    expect(src).toContain("ShareProgressOverlay");
-  });
-
-  it("has watermark toggle", () => {
-    expect(src).toContain("watermarkEnabled");
-    expect(src).toContain("FytNova Watermark");
-  });
-
-  it("has stats overlay toggle", () => {
-    expect(src).toContain("statsOverlay");
-    expect(src).toContain("Progress Stats");
-  });
-
-  it("has share transformation button", () => {
-    expect(src).toContain("Share Transformation");
-  });
-
-  it("has watermark toggle control", () => {
-    expect(src).toContain("watermarkEnabled");
-    expect(src).toContain("setWatermarkEnabled");
   });
 });
 

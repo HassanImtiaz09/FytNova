@@ -43,11 +43,9 @@ export const DESTINATIONS: Destination[] = [
   { title: "All food tools", route: "/nutrition-hub", icon: "apps", words: "nutrition hub" },
 
   { title: "Body trends", route: "/progress-dashboard", icon: "monitor-weight", words: "weight body fat chart measurements" },
-  { title: "Add a check-in", route: "/progress-checkin", icon: "add-a-photo", words: "weight photo progress" },
-  { title: "Daily check-in", route: "/daily-checkin", icon: "check-circle-outline", words: "mood weight today" },
-  { title: "Progress photos", route: "/progress-photos", icon: "photo-camera", words: "before after pictures" },
+  { title: "Add a check-in", route: "/progress-checkin", icon: "add-a-photo", words: "daily weight body fat photo note progress" },
+  { title: "Progress photos", route: "/progress-photos", icon: "photo-camera", words: "before after pictures compare scans" },
   { title: "Body scan", route: "/(tabs)/scan", icon: "center-focus-weak", words: "photo estimate composition" },
-  { title: "Compare scans", route: "/body-scan-compare", icon: "compare", words: "side by side body" },
   { title: "Weekly report", route: "/weekly-report", icon: "summarize", words: "week review recap summary" },
   { title: "Weekly goals", route: "/weekly-goals", icon: "flag", words: "targets week" },
   { title: "Health trends", route: "/health-trends", icon: "favorite-border", words: "sleep steps heart rate" },
@@ -62,10 +60,8 @@ export const DESTINATIONS: Destination[] = [
   { title: "Rest timer", route: "/rest-timer-settings", icon: "timer", words: "seconds between sets" },
   { title: "Rest timer sounds", route: "/rest-timer-sounds", icon: "volume-up", words: "chime alert" },
   { title: "Watches and health apps", route: "/wearable-sync", icon: "watch", words: "wearable sync apple health connect garmin fitbit" },
-  { title: "Membership", route: "/subscription", icon: "workspace-premium", words: "subscription upgrade premium pro billing price cancel" },
+  { title: "Membership", route: "/subscription", icon: "workspace-premium", words: "subscription billing invoice card cancel basic pro" },
   { title: "User guide", route: "/user-guide", icon: "help-outline", words: "help how to support" },
-  { title: "Send feedback", route: "/feedback", icon: "rate-review", words: "bug problem idea contact" },
-  { title: "Invite a friend", route: "/referral", icon: "card-giftcard", words: "referral share code" },
 ];
 
 /** Best matches first: titles that start with the text, then any title, then other words. */

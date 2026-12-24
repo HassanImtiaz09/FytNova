@@ -1,9 +1,10 @@
 /**
- * Workouts done on this phone before signing in.
+ * Workouts and check-ins made on this phone before signing in.
  *
  * They are only added to an account when the person says they are theirs,
  * because the phone may have been someone else's.
  */
+import { loadBodyLog, moveGuestBodyLog } from "@/lib/progress/body-log";
 import { historyChanged, loadPastWorkouts } from "./history";
 import { readPlan, type PlanStore } from "./plan-store";
 import { planStore, trainingStorage } from "./runtime";
@@ -14,12 +15,18 @@ type Account = `user:${number}`;
 const GUEST_PREFIX = "@training/v1/guest/";
 const leftAloneKey = (account: Account) => `@training/v1/${account}/guest-left-alone`;
 
-/** How many guest workouts could be added. Zero once the person has said they are not theirs. */
-export async function countGuestWorkouts(account: Account, storage: KeyValueStorage = trainingStorage): Promise<number> {
-  if (await storage.getItem(leftAloneKey(account))) return 0;
+export interface GuestCounts {
+  workouts: number;
+  checkIns: number;
+}
+
+/** What a guest made that could be added. Nothing once the person has said it is not theirs. */
+export async function countGuestWorkouts(account: Account, storage: KeyValueStorage = trainingStorage): Promise<GuestCounts> {
+  if (await storage.getItem(leftAloneKey(account))) return { workouts: 0, checkIns: 0 };
   // Settle who the earlier data belongs to first, so that counting never hands it to the guest.
   await ownsEarlierData(storage, account);
-  return (await loadPastWorkouts("guest", storage)).length;
+  const [workouts, checkIns] = await Promise.all([loadPastWorkouts("guest", storage), loadBodyLog(storage, "guest")]);
+  return { workouts: workouts.length, checkIns: checkIns.length };
 }
 
 export async function leaveGuestWorkouts(account: Account, storage: KeyValueStorage = trainingStorage): Promise<void> {
@@ -27,7 +34,7 @@ export async function leaveGuestWorkouts(account: Account, storage: KeyValueStor
 }
 
 /**
- * Adds the guest's workouts, own workouts and plan to the account. The account's
+ * Adds the guest's workouts, own workouts, check-ins and plan to the account. The account's
  * own plan wins. Everything is copied before anything is removed, so stopping
  * halfway repeats instead of losing.
  */
@@ -50,6 +57,7 @@ export async function addGuestWorkouts(
   const known = new Set(custom.map((workout) => JSON.stringify(workout.day)));
   for (const { day } of guest.custom) if (!known.has(JSON.stringify(day))) await plans.addCustom(day);
 
+  await moveGuestBodyLog(storage, account);
   await moveEarlierData(storage, "guest", account);
   await storage.multiRemove([...typed, `${GUEST_PREFIX}plan`, `${GUEST_PREFIX}custom`]);
   historyChanged();

@@ -5,7 +5,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useToday } from "@/hooks/use-today";
-import { incrementCounter } from "@/lib/achievements";
 import { recordMealLogged } from "@/lib/feature-discovery";
 import { localDateOf, shiftDate } from "@/lib/local-date";
 import { diary, getHistoricalMeals, type MealEntry, type NewMeal } from "@/lib/nutrition/diary";
@@ -149,7 +148,6 @@ export function CalorieProvider({ children }: { children: React.ReactNode }) {
   const addMeal = useCallback(async (meal: NewMeal) => {
     const entry = await diary.add(meal);
     recordMealLogged().catch(() => {});
-    incrementCounter("meals_logged").catch(() => {});
     return entry;
   }, []);
 

@@ -385,32 +385,6 @@ describe("generateHighlights", () => {
     expect(highlights.some((h) => h.includes("Volume up 15%"))).toBe(true);
   });
 
-  it("includes calorie adherence highlight", () => {
-    const highlights = generateHighlights(baseReport);
-    expect(highlights.some((h) => h.includes("calorie target"))).toBe(true);
-  });
-
-  it("includes weight change highlight when within cap", () => {
-    // Weight highlight is 7th in order for baseReport, so use a slimmer report
-    const slimReport: Omit<WeeklyProgressReport, "highlights" | "generatedAt"> = {
-      ...baseReport,
-      workout: { ...baseReport.workout, volumeChange: null, totalVolumeKg: 0 },
-      nutrition: { ...baseReport.nutrition, daysLogged: 2, adherencePercent: null, avgProtein: 0 },
-    };
-    const highlights = generateHighlights(slimReport);
-    expect(highlights.some((h) => h.includes("Weight down 1kg"))).toBe(true);
-  });
-
-  it("includes body fat decrease highlight when within cap", () => {
-    const slimReport: Omit<WeeklyProgressReport, "highlights" | "generatedAt"> = {
-      ...baseReport,
-      workout: { ...baseReport.workout, volumeChange: null, totalVolumeKg: 0 },
-      nutrition: { ...baseReport.nutrition, daysLogged: 2, adherencePercent: null, avgProtein: 0 },
-    };
-    const highlights = generateHighlights(slimReport);
-    expect(highlights.some((h) => h.includes("Body fat decreased"))).toBe(true);
-  });
-
   it("includes XP earned highlight when within cap", () => {
     const slimReport: Omit<WeeklyProgressReport, "highlights" | "generatedAt"> = {
       ...baseReport,

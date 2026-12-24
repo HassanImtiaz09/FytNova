@@ -177,12 +177,6 @@ export async function likePost(userId: number, postId: number) {
   return { success: true, postId, userId };
 }
 
-export async function getUserSubscription(userId: number) {
-  // Subscription management via Stripe webhooks would update this
-  // For now return free plan
-  return { plan: "free" as const, expiresAt: null };
-}
-
 // ── AI Usage Metering ─────────────────────────────────────────────────────────
 
 /** Monthly AI call limits per subscription tier */
@@ -391,6 +385,12 @@ export async function deleteProgressEntry(id: number, userId: number) {
   await db
     .delete(progressEntries)
     .where(and(eq(progressEntries.id, id), eq(progressEntries.userId, userId)));
+}
+
+export async function deleteProgressCheckin(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(progressCheckins).where(and(eq(progressCheckins.id, id), eq(progressCheckins.userId, userId)));
 }
 
 /**

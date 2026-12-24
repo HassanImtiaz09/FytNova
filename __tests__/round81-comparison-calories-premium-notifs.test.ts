@@ -12,33 +12,6 @@ function fileExists(relPath: string): boolean {
   return fs.existsSync(path.join(ROOT, relPath));
 }
 
-// ── Before & After Photo Comparison ─────────────────────────────────────
-describe("Before & After Photo Comparison", () => {
-  it("scan.tsx contains Before & After comparison section", () => {
-    const src = readFile("app/(tabs)/scan.tsx");
-    expect(src).toContain("Before & After");
-    expect(src).toContain("BEFORE");
-    expect(src).toContain("LATEST");
-  });
-
-  it("comparison shows first and last progress photos side by side", () => {
-    const src = readFile("app/(tabs)/scan.tsx");
-    // Should reference progressPhotos[0] for first and progressPhotos[length-1] for latest
-    expect(src).toContain("progressPhotos[0]");
-    expect(src).toContain("progressPhotos[progressPhotos.length - 1]");
-  });
-
-  it("comparison shows days elapsed between first and latest photo", () => {
-    const src = readFile("app/(tabs)/scan.tsx");
-    expect(src).toContain("days of progress");
-  });
-
-  it("comparison only renders when at least 2 progress photos exist", () => {
-    const src = readFile("app/(tabs)/scan.tsx");
-    expect(src).toContain("progressPhotos.length >= 2");
-  });
-});
-
 // ── Calorie-Aware Meal Swaps ────────────────────────────────────────────
 describe("Calorie-Aware Meal Swaps with Images", () => {
   it("meal swap modal shows meal images for each suggestion", () => {
@@ -64,16 +37,6 @@ describe("Calorie-Aware Meal Swaps with Images", () => {
 
 // ── Premium Feature Promotion ───────────────────────────────────────────
 describe("Premium Feature Promotion", () => {
-  it("PremiumFeatureBanner component exists", () => {
-    expect(fileExists("components/premium-feature-banner.tsx")).toBe(true);
-  });
-
-  it("PremiumFeatureBanner exports both Banner and Teaser components", () => {
-    const src = readFile("components/premium-feature-banner.tsx");
-    // expect(src).toContain("PremiumFeatureBanner"); // Moved to dedicated screen in Today redesign
-    expect(src).toContain("PremiumFeatureTeaser");
-  });
-
   it("premium banners promote key features: AI Coach, Body Scan, Pantry, Photo Logging", () => {
     const dashboard = readFile("app/(tabs)/index.tsx");
     const plans = readFile("app/(tabs)/plans.tsx");

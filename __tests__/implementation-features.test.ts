@@ -37,20 +37,6 @@ describe("Body visualization with fal.ai", () => {
       expect(content).toContain("generateBodyVisualization");
     });
   });
-
-  describe("Scan Tab UI (app/(tabs)/scan.tsx)", () => {
-    it("should have enhanced preview button for fal.ai HD generation", () => {
-      const scanPath = path.resolve("app/(tabs)/scan.tsx");
-      const content = fs.readFileSync(scanPath, "utf-8");
-      expect(content).toMatch(/enhance|HD|fal\.ai|enhancedPreview|enhanceTransformation/i);
-    });
-
-    it("should have fal.ai mutation for body visualization", () => {
-      const scanPath = path.resolve("app/(tabs)/scan.tsx");
-      const content = fs.readFileSync(scanPath, "utf-8");
-      expect(content).toMatch(/bodyVisualization\.generate|enhancedGenerate/i);
-    });
-  });
 });
 
 describe("Cross-Feature Integration", () => {

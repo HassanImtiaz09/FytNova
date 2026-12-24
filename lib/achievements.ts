@@ -107,6 +107,9 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
   { id: "scan_10",          name: "Data Driven",        description: "Complete 10 body scans",          emoji: "📈", category: "fitness",   tier: "silver",   counterKey: "body_scans",         threshold: 10,  xpReward: 75 },
 ];
 
+/** Food, weight and photos earn nothing any more. What someone already earned stays theirs. */
+const RETIRED_COUNTERS = new Set(["meals_logged", "protein_target_days", "checkins_completed", "progress_photos", "body_scans"]);
+
 // ── Storage Keys ─────────────────────────────────────────────────────────
 
 const COUNTERS_KEY = "@achievement_counters";
@@ -124,6 +127,7 @@ export function checkUnlocks(
   previousCount: number,
   alreadyUnlocked: Set<string>,
 ): AchievementDef[] {
+  if (RETIRED_COUNTERS.has(counterKey)) return [];
   const relevant = ACHIEVEMENT_DEFS.filter((a) => a.counterKey === counterKey);
   const newlyUnlocked: AchievementDef[] = [];
 
@@ -144,7 +148,7 @@ export function buildAchievementList(
   counters: Record<string, number>,
   unlocks: Record<string, string>, // id -> ISO date
 ): AchievementWithProgress[] {
-  return ACHIEVEMENT_DEFS.map((def) => {
+  return ACHIEVEMENT_DEFS.filter((def) => !RETIRED_COUNTERS.has(def.counterKey) || unlocks[def.id]).map((def) => {
     const currentCount = counters[def.counterKey] ?? 0;
     const unlockedAt = unlocks[def.id] ?? null;
     const unlocked = !!unlockedAt;

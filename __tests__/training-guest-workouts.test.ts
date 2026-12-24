@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: {} }));
 
+import { loadBodyLog } from "@/lib/progress/body-log";
 import { addGuestWorkouts, countGuestWorkouts, leaveGuestWorkouts } from "@/lib/training/guest-workouts";
 import { loadPastWorkouts } from "@/lib/training/history";
 import { PlanStore } from "@/lib/training/plan-store";
@@ -19,6 +20,8 @@ const done = {
 };
 const typed = { id: "run", loggedAt: "2026-12-20T09:00:00.000Z", workout: { type: "running", title: "Run", startDate: "2026-12-20T09:00:00.000Z", durationMinutes: 25 } };
 
+const weighed = { id: "b1", at: "2026-12-21T07:00:00.000Z", weightKg: 78.4 };
+
 let data: Map<string, string>;
 /** How many more writes work before the app "dies". */
 let writesLeft: number;
@@ -32,6 +35,7 @@ beforeEach(() => {
     ["@training/v1/guest/typed/run", JSON.stringify(typed)],
     ["@training/v1/guest/plan", JSON.stringify({ id: null, schedule: [monday], insight: null, savedAt: "2026-12-19T09:00:00.000Z" })],
     ["@training/v1/guest/custom", JSON.stringify([{ id: "own-1", day: own }])],
+    ["@progress/v1/guest/body", JSON.stringify([weighed])],
   ]);
   const write = async (apply: () => void) => {
     if (writesLeft-- <= 0) throw new Error("the app was closed");
@@ -57,14 +61,14 @@ const ids = async (owner: "guest" | typeof ME) => (await loadPastWorkouts(owner,
 
 describe("workouts done before signing in", () => {
   it("stay the guest's until the person says they are theirs", async () => {
-    expect(await countGuestWorkouts(ME, storage)).toBe(2);
+    expect(await countGuestWorkouts(ME, storage)).toEqual({ workouts: 2, checkIns: 1 });
     expect(await ids(ME)).toEqual([]);
   });
 
   it("are not asked about again after saying no, but another account still is", async () => {
     await leaveGuestWorkouts(ME, storage);
-    expect(await countGuestWorkouts(ME, storage)).toBe(0);
-    expect(await countGuestWorkouts(SOMEONE_ELSE, storage)).toBe(2);
+    expect(await countGuestWorkouts(ME, storage)).toEqual({ workouts: 0, checkIns: 0 });
+    expect(await countGuestWorkouts(SOMEONE_ELSE, storage)).toEqual({ workouts: 2, checkIns: 1 });
     expect(await ids("guest")).toEqual(["w1", "run"]);
   });
 
@@ -77,7 +81,7 @@ describe("workouts done before signing in", () => {
     const { plan, custom } = plans.getState();
     expect(plan?.schedule.map((day) => day.focus)).toEqual(["Push"]);
     expect(custom.map((workout) => workout.day.day)).toEqual(["Hotel room"]);
-    expect(await countGuestWorkouts(ME, storage)).toBe(0);
+    expect(await countGuestWorkouts(ME, storage)).toEqual({ workouts: 0, checkIns: 0 });
   });
 
   it("do not replace a plan the account already has", async () => {
@@ -89,7 +93,7 @@ describe("workouts done before signing in", () => {
 
   it("are never lost or doubled when the app is closed halfway", async () => {
     const before = new Map(data);
-    for (let writes = 0; writes < 12; writes++) {
+    for (let writes = 0; writes < 14; writes++) {
       data.clear();
       before.forEach((value, key) => data.set(key, value));
       writesLeft = Infinity;
@@ -102,6 +106,7 @@ describe("workouts done before signing in", () => {
       await addGuestWorkouts(ME, storage, again);
       expect(await ids(ME), `closed after ${writes} writes`).toEqual(["w1", "run"]);
       expect(again.getState().custom, `closed after ${writes} writes`).toHaveLength(1);
+      expect(await loadBodyLog(storage, ME), `closed after ${writes} writes`).toEqual([weighed]);
     }
   });
 });

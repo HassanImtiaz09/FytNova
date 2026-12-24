@@ -215,7 +215,7 @@ export default function AchievementsScreen() {
 
             {/* Category Tabs */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catBar} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {CATEGORIES.map((cat) => (
+              {CATEGORIES.filter(({ id }) => id === "all" || achievements.some((a) => a.category === id)).map((cat) => (
                 <TouchableOpacity
                   key={cat.id}
                   style={[styles.catTab, activeCategory === cat.id && styles.catTabActive]}
