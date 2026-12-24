@@ -1,26 +1,37 @@
 import { z } from "zod";
 import { invokeLLM, uploadVideoToGeminiFileAPI } from "./_core/llm";
 import { generateImage } from "./_core/imageGeneration";
+import { guestOrUserProcedure } from "./_core/trpc";
 import { storagePut } from "./storage";
 import * as db from "./db";
 import { getSubscriptionStatus } from "./stripe";
 
 function randomSuffix() { return Math.random().toString(36).slice(2, 8); }
 
-/** Enforce AI limit for a user. Throws TRPCError if limit exceeded. */
-async function checkAiLimit(userId: number | undefined, endpoint: string): Promise<void> {
-  if (!userId) return; // guests bypass metering (limited by auth anyway)
+async function takeAiRequest(userId: number, endpoint: string): Promise<number | null> {
   const { plan } = await getSubscriptionStatus(userId);
   try {
-    await db.enforceAiLimit(userId, plan, endpoint);
-  } catch (err: any) {
-    if (typeof err?.message === "string" && err.message.startsWith("AI_LIMIT_EXCEEDED")) {
-      const [, , limit] = err.message.split(":");
-      throw new Error(`AI_LIMIT_EXCEEDED:You have used this month's ${limit} AI answers. You get new ones on the first of next month.`);
-    }
-    throw err;
+    return await db.takeAiRequest(userId, plan, endpoint);
+  } catch (error) {
+    const [code, , limit] = error instanceof Error ? error.message.split(":") : [];
+    if (code !== "AI_LIMIT_EXCEEDED") throw error;
+    throw new Error(`AI_LIMIT_EXCEEDED:You have used this month's ${limit} AI answers. You get new ones on the first of next month.`);
   }
 }
+
+/**
+ * A request that is answered by an AI. It uses up one of the person's answers
+ * for the month, and gives it back when no answer comes. Guests are not counted.
+ */
+const aiProcedure = (endpoint: string) =>
+  guestOrUserProcedure.use(async ({ ctx, next }) => {
+    const taken = ctx.user ? await takeAiRequest(ctx.user.id, endpoint) : null;
+    const result = await next();
+    if (!result.ok && taken !== null) {
+      await db.forgetAiRequest(taken).catch((error: Error) => console.warn("[AI usage] could not be given back:", error.message));
+    }
+    return result;
+  });
 
 function getBFDescription(bf: number): string {
   const descriptions: Record<number, string> = {
@@ -134,5 +145,5 @@ function getDietaryRestrictions(preference: string): string {
 }
 
 
-export { randomSuffix, checkAiLimit, getBFDescription, getFaceTransformationDesc, getDietaryRestrictions };
+export { randomSuffix, aiProcedure, getBFDescription, getFaceTransformationDesc, getDietaryRestrictions };
 export { db, invokeLLM, uploadVideoToGeminiFileAPI, generateImage, storagePut };

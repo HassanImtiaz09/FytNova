@@ -1,37 +1,40 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
+import { ACTIVITIES, estimateTarget } from "../lib/nutrition/food-target.js";
 import { isFilledList, readAiJson, unreadableAnswer } from "./ai-json";
 import { persistGuestImport } from "./guest-import";
-import { db, invokeLLM, generateImage, storagePut, checkAiLimit, getDietaryRestrictions, randomSuffix } from "./helpers";
+import { db, invokeLLM, generateImage, storagePut, aiProcedure, getDietaryRestrictions, randomSuffix } from "./helpers";
+
+/** Kilocalories in an ordinary day for an adult, for when we know too little to estimate it. */
+const TYPICAL_DAY = 2000;
+
+/** What the person has set as their target. Missing when they have none. */
+const dailyTargets = {
+  calorieGoal: z.number().optional(),
+  proteinGoal: z.number().optional(),
+  carbsGoal: z.number().optional(),
+  fatGoal: z.number().optional(),
+};
+
+function targetsNote({ calorieGoal, proteinGoal, carbsGoal, fatGoal }: { [K in keyof typeof dailyTargets]?: number }): string {
+  if (!calorieGoal) return "They have not set a daily target, so plan for an ordinary day of an adult.";
+  const macros = proteinGoal && carbsGoal && fatGoal ? `, ${proteinGoal}g protein, ${carbsGoal}g carbs, ${fatGoal}g fat` : "";
+  return `Their daily targets: ${calorieGoal} kcal${macros}.`;
+}
 
 export const nutritionRouter = router({
   mealPlan: router({
     // AI generation — works for guests (no DB save for guests)
-    generate: guestOrUserProcedure
+    generate: aiProcedure("mealPlan.generate")
       .input(z.object({ goal: z.string(), dietaryPreference: z.string(), dailyCalories: z.number().optional(), weightKg: z.number().optional(), heightCm: z.number().optional(), age: z.number().optional(), gender: z.string().optional(), activityLevel: z.string().optional(), ramadanMode: z.boolean().optional(), region: z.string().optional(), cuisinePrefs: z.array(z.string()).optional(), preferenceHint: z.string().optional(), favouriteFoods: z.array(z.object({ name: z.string(), calories: z.number(), protein: z.number(), carbs: z.number(), fat: z.number() })).optional(), pastMealNames: z.array(z.string()).optional() }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "mealPlan.generate");
-        // Personalised TDEE via Mifflin-St Jeor if body metrics are provided
-        function calcTDEE(w: number, h: number, a: number, g: string, activity: string, goal: string): number {
-          const bmr = g === 'female' ? (10*w + 6.25*h - 5*a - 161) : (10*w + 6.25*h - 5*a + 5);
-          const mult: Record<string,number> = { sedentary:1.2, light:1.375, moderate:1.55, very_active:1.725, extra:1.9 };
-          const tdee = bmr * (mult[activity] ?? 1.55);
-          let adjusted: number;
-          if (goal === 'lose_fat') adjusted = tdee * 0.80;
-          else if (goal === 'build_muscle') adjusted = tdee * 1.15;
-          else if (goal === 'athletic') adjusted = tdee * 0.92;
-          else adjusted = tdee;
-          const minCal = g === 'female' ? 1200 : 1500;
-          return Math.round(Math.max(adjusted, minCal));
-        }
-        let calories: number;
-        if (input.dailyCalories) {
-          calories = input.dailyCalories;
-        } else if (input.weightKg && input.heightCm && input.age) {
-          calories = calcTDEE(input.weightKg, input.heightCm, input.age, input.gender ?? 'male', input.activityLevel ?? 'moderate', input.goal);
-        } else {
-          calories = 2000; // fallback only when no metrics available
-        }
+        const calories = input.dailyCalories ?? estimateTarget({
+          weightKg: input.weightKg ?? null,
+          heightCm: input.heightCm ?? null,
+          age: input.age ?? null,
+          sex: input.gender === "female" || input.gender === "male" ? input.gender : null,
+          activity: ACTIVITIES.find(({ key }) => key === input.activityLevel)?.key ?? "light",
+        }, input.goal)?.calories ?? TYPICAL_DAY;
         const isRamadan = input.ramadanMode === true;
         const ramadanNote = isRamadan ? `IMPORTANT: This is a Ramadan meal plan. Structure meals as: Suhoor (pre-dawn meal, ~30% calories), Iftar (fast-breaking meal, ~40% calories), and Isha/Evening snack (~30% calories). All meals must be halal. Include dates for Iftar. Suhoor should be slow-digesting foods for sustained energy during the fast. Iftar should start light (dates + water) then a proper meal. Avoid fried/heavy foods.` : "";
         const favFoodsNote = input.favouriteFoods && input.favouriteFoods.length > 0
@@ -148,7 +151,7 @@ Format: {"dailyCalories":${calories},"days":[{"day":"Monday","meals":[{"name":"E
       return { id: plan.id, ...data, insight: plan.insight };
     }),
     // Regenerate a single day's meals without touching the rest of the week
-    regenerateDay: guestOrUserProcedure
+    regenerateDay: aiProcedure("mealPlan.regenerateDay")
       .input(z.object({
         dayName: z.string(),
         theme: z.string().optional(),
@@ -161,7 +164,6 @@ Format: {"dailyCalories":${calories},"days":[{"day":"Monday","meals":[{"name":"E
         pastMealNames: z.array(z.string()).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "mealPlan.regenerateDay");
         const calories = input.dailyCalories ?? 2000;
         const isRamadan = input.ramadanMode === true;
         const dietaryRules = getDietaryRestrictions(input.dietaryPreference);
@@ -275,10 +277,9 @@ Return ONLY this structure: {"day":"${input.dayName}","meals":[{"name":"Meal Nam
   }),
   mealLog: router({
     // Photo calorie analysis — works for guests
-    analyzePhoto: guestOrUserProcedure
+    analyzePhoto: aiProcedure("mealLog.analyzePhoto")
       .input(z.object({ photoUrl: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "mealLog.analyzePhoto");
         const response = await invokeLLM({
           messages: [
             { role: "system", content: `You are an expert nutritionist AI with food recognition capabilities. Analyze this food photo carefully.\n\nIdentify every distinct food item visible. For each item, estimate realistic portion size, calories, protein (g), carbs (g), and fat (g).\n\nReturn JSON:\n{\n  "foods": [{ "name": "string", "portion": "string (e.g. 1 cup, 200g)", "calories": number, "protein": number, "carbs": number, "fat": number }],\n  "totalCalories": number,\n  "totalProtein": number,\n  "totalCarbs": number,\n  "totalFat": number,\n  "confidence": "low" | "medium" | "high",\n  "mealType": "breakfast" | "lunch" | "dinner" | "snack",\n  "healthScore": number (1-10, where 10 is very healthy),\n  "suggestion": "string (one short actionable tip to make this meal healthier)",\n  "notes": "string (brief description of what you see)"\n}\n\nBe accurate with portions. Use conservative estimates when uncertain. The healthScore should reflect nutritional balance, whole food content, and macro distribution.` },
@@ -429,22 +430,20 @@ Return JSON:
   }),
   pantry: router({
     // AI meal suggestions based on pantry items
-    suggestMeals: guestOrUserProcedure
+    suggestMeals: aiProcedure("pantry.suggestMeals")
       .input(z.object({
         pantryItems: z.string(),
-        calorieGoal: z.number().default(2000),
-        proteinGoal: z.number().default(150),
-        carbsGoal: z.number().default(250),
-        fatGoal: z.number().default(65),
+        ...dailyTargets,
         dietaryPreference: z.string().default("omnivore"),
         fitnessGoal: z.string().default("build_muscle"),
+        /** What goes off soon. */
+        prioritizeItems: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "pantry.suggestMeals");
         const dietNote = input.dietaryPreference !== "omnivore"
           ? `All meals MUST strictly comply with ${input.dietaryPreference} dietary requirements.`
           : "";
-        const prompt = `You are an expert nutritionist and chef. The user has these items in their pantry/fridge:\n${input.pantryItems}\n\nTheir daily targets: ${input.calorieGoal} kcal, ${input.proteinGoal}g protein, ${input.carbsGoal}g carbs, ${input.fatGoal}g fat. Fitness goal: ${input.fitnessGoal.replace(/_/g, " ")}. ${dietNote}\n\nGenerate 4-6 practical, delicious meals they can make primarily from these ingredients. For each meal, clearly mark which ingredients come from their pantry and which they would need to buy. Prioritise meals that use the most pantry items. If their pantry is limited, suggest meals that need minimal extra ingredients.\n\nReturn this exact JSON:\n{"meals":[{"name":"Meal Name","description":"Brief appetising description","ingredients":[{"name":"Chicken Breast","fromPantry":true,"quantity":"150g"},{"name":"Lemon","fromPantry":false,"quantity":"1"}],"missingIngredients":["Lemon"],"estimatedCalories":450,"estimatedProtein":35,"estimatedCarbs":40,"estimatedFat":15,"prepTime":"20 min","instructions":["Step 1","Step 2","Step 3"]}]}`;
+        const prompt = `You are an expert nutritionist and chef. The user has these items in their pantry/fridge:\n${input.pantryItems}\n\n${targetsNote(input)} Fitness goal: ${input.fitnessGoal.replace(/_/g, " ")}. ${dietNote}\n\nGenerate 4-6 practical, delicious meals they can make primarily from these ingredients. For each meal, clearly mark which ingredients come from their pantry and which they would need to buy. Prioritise meals that use the most pantry items.${input.prioritizeItems ? ` Use these first, because they go off soon: ${input.prioritizeItems}.` : ""} If their pantry is limited, suggest meals that need minimal extra ingredients.\n\nReturn this exact JSON:\n{"meals":[{"name":"Meal Name","description":"Brief appetising description","ingredients":[{"name":"Chicken Breast","fromPantry":true,"quantity":"150g"},{"name":"Lemon","fromPantry":false,"quantity":"1"}],"missingIngredients":["Lemon"],"estimatedCalories":450,"estimatedProtein":35,"estimatedCarbs":40,"estimatedFat":15,"prepTime":"20 min","instructions":["Step 1","Step 2","Step 3"]}]}`;
         const response = await invokeLLM({
           messages: [
             { role: "system", content: "You are an expert chef and nutritionist. Always respond with valid JSON only, no markdown." },
@@ -456,10 +455,9 @@ Return JSON:
       }),
 
     // AI scan pantry/fridge photo to identify items
-    scanPhoto: guestOrUserProcedure
+    scanPhoto: aiProcedure("pantry.scanPhoto")
       .input(z.object({ photoUrl: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "pantry.scanPhoto");
         const prompt = `Look at this photo of a pantry, fridge, or kitchen counter. Identify all visible food items and ingredients. For each item, determine the most appropriate category from: Proteins, Dairy, Grains & Carbs, Vegetables, Fruits, Condiments & Spices, Oils & Fats, Beverages, Other.\n\nReturn this exact JSON:\n{"items":[{"name":"Chicken Breast","category":"Proteins"},{"name":"Milk","category":"Dairy"}]}`;
         const response = await invokeLLM({
           messages: [
@@ -475,22 +473,18 @@ Return JSON:
       }),
 
     // Smart shopping suggestions based on nutritional gaps
-    suggestShopping: guestOrUserProcedure
+    suggestShopping: aiProcedure("pantry.suggestShopping")
       .input(z.object({
         pantryItems: z.string(),
-        calorieGoal: z.number().default(2000),
-        proteinGoal: z.number().default(150),
-        carbsGoal: z.number().default(250),
-        fatGoal: z.number().default(65),
+        ...dailyTargets,
         dietaryPreference: z.string().default("omnivore"),
         fitnessGoal: z.string().default("build_muscle"),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "pantry.suggestShopping");
         const dietNote = input.dietaryPreference !== "omnivore"
           ? `All suggestions MUST comply with ${input.dietaryPreference} dietary requirements.`
           : "";
-        const prompt = `You are a budget-conscious nutritionist. The user has these items in their pantry:\n${input.pantryItems}\n\nTheir daily targets: ${input.calorieGoal} kcal, ${input.proteinGoal}g protein, ${input.carbsGoal}g carbs, ${input.fatGoal}g fat. Fitness goal: ${input.fitnessGoal.replace(/_/g, " ")}. ${dietNote}\n\nAnalyse what's missing from their pantry to meet their nutritional needs. Suggest 5-8 items they should buy, prioritised by:\n1. Nutritional impact (fills the biggest gaps)\n2. Versatility (enables the most meals)\n3. Cost-effectiveness (cheapest items first)\n\nFor each item, estimate the cost and list 2-3 meals it would enable when combined with their existing pantry items.\n\nReturn this exact JSON:\n{"suggestions":[{"name":"Item Name","category":"Proteins","reason":"Why they need this item","estimatedCost":"$3-5","mealsItEnables":["Meal 1","Meal 2","Meal 3"],"priority":"essential"}]}\n\nPriority must be one of: essential, recommended, nice-to-have`;
+        const prompt = `You are a budget-conscious nutritionist. The user has these items in their pantry:\n${input.pantryItems}\n\n${targetsNote(input)} Fitness goal: ${input.fitnessGoal.replace(/_/g, " ")}. ${dietNote}\n\nAnalyse what's missing from their pantry to meet their nutritional needs. Suggest 5-8 items they should buy, prioritised by:\n1. Nutritional impact (fills the biggest gaps)\n2. Versatility (enables the most meals)\n3. Cost-effectiveness (cheapest items first)\n\nFor each item, estimate the cost and list 2-3 meals it would enable when combined with their existing pantry items.\n\nReturn this exact JSON:\n{"suggestions":[{"name":"Item Name","category":"Proteins","reason":"Why they need this item","estimatedCost":"$3-5","mealsItEnables":["Meal 1","Meal 2","Meal 3"],"priority":"essential"}]}\n\nPriority must be one of: essential, recommended, nice-to-have`;
         const response = await invokeLLM({
           messages: [
             { role: "system", content: "You are a budget-conscious nutritionist. Always respond with valid JSON only, no markdown." },
@@ -502,20 +496,16 @@ Return JSON:
       }),
 
     // Generate a full daily meal plan from pantry items, respecting caloric/macro targets
-    generateDailyPlan: guestOrUserProcedure
+    generateDailyPlan: aiProcedure("pantry.generateDailyPlan")
       .input(z.object({
         pantryItems: z.string(),
-        calorieGoal: z.number().default(2000),
-        proteinGoal: z.number().default(150),
-        carbsGoal: z.number().default(250),
-        fatGoal: z.number().default(65),
+        ...dailyTargets,
         dietaryPreference: z.string().default("omnivore"),
         fitnessGoal: z.string().default("build_muscle"),
         region: z.string().optional(),
         cuisinePrefs: z.array(z.string()).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "pantry.generateDailyPlan");
         const dietNote = input.dietaryPreference !== "omnivore"
           ? `All meals MUST strictly comply with ${input.dietaryPreference} dietary requirements.`
           : "";
@@ -523,7 +513,7 @@ Return JSON:
         const cuisineNote = input.cuisinePrefs?.length
           ? `They prefer these cuisines: ${input.cuisinePrefs.join(", ")}. Incorporate dishes and flavours from these cuisines where possible.`
           : "";
-        const prompt = `You are an expert nutritionist and chef. The user has these items in their pantry/fridge:\n${input.pantryItems}\n\nTheir DAILY nutritional targets:\n- Calories: ${input.calorieGoal} kcal\n- Protein: ${input.proteinGoal}g\n- Carbs: ${input.carbsGoal}g\n- Fat: ${input.fatGoal}g\nFitness goal: ${input.fitnessGoal.replace(/_/g, " ")}.\n${dietNote}\n${regionNote}\n${cuisineNote}\n\nGenerate a COMPLETE daily meal plan (breakfast, lunch, dinner, and 1 snack) that:\n1. MAXIMISES use of pantry items — use as many as possible\n2. Meets the daily caloric and macro targets (total across all 4 meals should be close to the targets)\n3. Clearly marks which ingredients are FROM THE PANTRY and which NEED TO BE BOUGHT\n4. If the pantry is too limited for a full day, suggest meals that need minimal extra ingredients\n5. Provide accurate calorie and macro estimates for each meal\n6. Include practical cooking instructions\n\nReturn this exact JSON:\n{"dailyPlan":{"totalCalories":0,"totalProtein":0,"totalCarbs":0,"totalFat":0,"pantryItemsUsed":["item1","item2"],"additionalItemsNeeded":["item1","item2"],"meals":[{"mealType":"breakfast","name":"Meal Name","description":"Brief description","ingredients":[{"name":"Chicken Breast","fromPantry":true,"quantity":"150g"}],"calories":450,"protein":35,"carbs":40,"fat":15,"prepTime":"20 min","instructions":["Step 1","Step 2"]}]},"tips":"One practical tip about using their pantry items efficiently"}`;
+        const prompt = `You are an expert nutritionist and chef. The user has these items in their pantry/fridge:\n${input.pantryItems}\n\n${targetsNote(input)}\nFitness goal: ${input.fitnessGoal.replace(/_/g, " ")}.\n${dietNote}\n${regionNote}\n${cuisineNote}\n\nGenerate a COMPLETE daily meal plan (breakfast, lunch, dinner, and 1 snack) that:\n1. MAXIMISES use of pantry items — use as many as possible\n2. ${input.calorieGoal ? "Meets the daily caloric and macro targets (total across all 4 meals should be close to the targets)" : "Is a balanced day of food for an adult"}\n3. Clearly marks which ingredients are FROM THE PANTRY and which NEED TO BE BOUGHT\n4. If the pantry is too limited for a full day, suggest meals that need minimal extra ingredients\n5. Provide accurate calorie and macro estimates for each meal\n6. Include practical cooking instructions\n\nReturn this exact JSON:\n{"dailyPlan":{"totalCalories":0,"totalProtein":0,"totalCarbs":0,"totalFat":0,"pantryItemsUsed":["item1","item2"],"additionalItemsNeeded":["item1","item2"],"meals":[{"mealType":"breakfast","name":"Meal Name","description":"Brief description","ingredients":[{"name":"Chicken Breast","fromPantry":true,"quantity":"150g"}],"calories":450,"protein":35,"carbs":40,"fat":15,"prepTime":"20 min","instructions":["Step 1","Step 2"]}]},"tips":"One practical tip about using their pantry items efficiently"}`;
         const response = await invokeLLM({
           messages: [
             { role: "system", content: "You are an expert chef and nutritionist. Always respond with valid JSON only, no markdown. Be precise with calorie and macro estimates." },
@@ -537,10 +527,9 @@ Return JSON:
   }),
   receipt: router({
     /** Scan a grocery receipt photo and extract items using built-in LLM */
-    scan: guestOrUserProcedure
+    scan: aiProcedure("receipt.scan")
       .input(z.object({ photoUrl: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "receipt.scan");
         const response = await invokeLLM({
           messages: [
             {

@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
-import { db, invokeLLM, checkAiLimit, uploadVideoToGeminiFileAPI } from "./helpers";
+import { db, invokeLLM, aiProcedure, uploadVideoToGeminiFileAPI } from "./helpers";
 import { isFilledList, isNumber, readAiJson } from "./ai-json";
 import { workoutRecordSchema } from "../shared/workout-record.js";
 import { logWorkoutSession } from "./workout-sessions";
@@ -9,10 +9,9 @@ import { logWorkoutSession } from "./workout-sessions";
 export const workoutRouter = router({
   workoutPlan: router({
     // AI generation — works for guests (no DB save for guests)
-    generate: guestOrUserProcedure
+    generate: aiProcedure("workoutPlan.generate")
       .input(z.object({ goal: z.string(), workoutStyle: z.string(), daysPerWeek: z.number().default(4), fitnessLevel: z.string().default("intermediate") }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "workoutPlan.generate");
         const prompt = `Generate a complete 7-day workout plan as JSON for: Goal: ${input.goal.replace(/_/g," ")}, Style: ${input.workoutStyle}, Days/week: ${input.daysPerWeek}, Level: ${input.fitnessLevel}. Return: {"schedule":[{"day":"Monday","focus":"Push Day","isRest":false,"exercises":[{"name":"Bench Press","sets":"4x8","rest":"90s","notes":""}]}],"insight":"coaching tip"}`;
         const response = await invokeLLM({ messages: [{ role: "system", content: "You are an expert personal trainer. Always respond with valid JSON." }, { role: "user", content: prompt }], response_format: { type: "json_object" } });
         const planData = readAiJson(response, (a) => isFilledList(a.schedule));
@@ -40,7 +39,7 @@ export const workoutRouter = router({
   }),
   workout: router({
     /** Looks at a video of one exercise. Without a video it can read, it says so: it never scores an exercise it has not seen. */
-    analyzeForm: guestOrUserProcedure
+    analyzeForm: aiProcedure("workout.analyzeForm")
       .input(z.object({
         exerciseName: z.string(),
         videoBase64: z.string().optional(),
@@ -49,7 +48,6 @@ export const workoutRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         if (!input.videoBase64) throw new TRPCError({ code: "BAD_REQUEST", message: "The video did not arrive. Please record it again." });
-        await checkAiLimit(ctx.user?.id, "workout.analyzeForm");
         const { fileUri, mimeType } = await uploadVideoToGeminiFileAPI(
           Buffer.from(input.videoBase64, "base64"),
           "video/mp4",
@@ -104,10 +102,9 @@ Return JSON:
   }),
   dailyCheckIn: router({
     // AI body fat assessment from photo
-    assessPhoto: guestOrUserProcedure
+    assessPhoto: aiProcedure("dailyCheckIn.assessPhoto")
       .input(z.object({ photoUrl: z.string(), previousBF: z.number().optional(), goal: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "dailyCheckIn.assessPhoto");
         const prompt = `You are a fitness coach and body composition expert. Analyse this progress photo and provide an assessment. Describe only what is visible. If you can't tell, use null. Return JSON: {"estimatedBF": number or null, "trend": "improving"|"steady"|null, "bfChange": number or null, "motivationalMessage": string, "tips": string[], "bodyComposition": {"muscleDefinition": string or null, "visibleProgress": boolean or null, "areasImproving": string[], "areasToFocus": string[]}}. ${input.previousBF ? `The estimate before this one was ${input.previousBF}%. ` : ""}Be kind and plain. Goal: ${input.goal ?? "general fitness"}.`;
         const messages: any[] = [{ role: "system", content: "You are a supportive fitness coach. Always respond with valid JSON." }, { role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: input.photoUrl } }] }];
         const response = await invokeLLM({ messages, response_format: { type: "json_object" } });

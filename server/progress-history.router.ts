@@ -18,7 +18,7 @@ export const progressHistoryRouter = {
         z.object({
           weightKg: z.number().positive().optional(),
           bodyFatPercent: z.number().min(1).max(60).optional(),
-          note: z.string().max(500).optional(),
+          note: z.string().max(5000).optional(), // The app asks for 500 at most. Earlier versions had no limit.
           recordedAt: z.string().datetime().optional(),
         }),
       )

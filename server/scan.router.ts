@@ -1,16 +1,15 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
-import { db, invokeLLM, generateImage, storagePut, checkAiLimit, getBFDescription, getFaceTransformationDesc, randomSuffix } from "./helpers";
+import { db, invokeLLM, generateImage, storagePut, aiProcedure, getBFDescription, getFaceTransformationDesc, randomSuffix } from "./helpers";
 import { isNumber, isText, readAiJson } from "./ai-json";
 import { generateBodyVisualization, generateTransformationImage } from "./fal-ai";
 
 export const scanRouter = router({
   bodyScan: router({
     // AI analysis — works for guests (no DB save for guests)
-    analyze: guestOrUserProcedure
+    analyze: aiProcedure("bodyScan.analyze")
       .input(z.object({ photoUrl: z.string(), weightKg: z.number().optional(), heightCm: z.number().optional(), age: z.number().optional(), gender: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "bodyScan.analyze");
         const metricsNote = (input.weightKg && input.heightCm && input.age)
           ? `User body metrics: weight ${input.weightKg}kg, height ${input.heightCm}cm, age ${input.age}, gender ${input.gender ?? 'male'}. Use these metrics alongside the photo to compute a more accurate body fat estimate using the BMI-based Deurenberg formula as a cross-check: BF% = (1.20 × BMI) + (0.23 × age) − (10.8 × (gender=male?1:0)) − 5.4. Reconcile the formula result with the visual assessment from the photo and report the best estimate.`
           : 'No body metrics provided — estimate from photo only.';
@@ -213,7 +212,7 @@ ${input.baselinePhotoUrl ? "The first image is the BASELINE photo from their ini
   /** Enhanced body visualization using fal.ai Flux Schnell */
   bodyVisualization: router({
     /** Generate a high-quality body transformation preview using fal.ai */
-    generate: guestOrUserProcedure
+    generate: aiProcedure("bodyVisualization.generate")
       .input(z.object({
         photoUrl: z.string(),
         currentBF: z.number(),
@@ -222,7 +221,6 @@ ${input.baselinePhotoUrl ? "The first image is the BASELINE photo from their ini
         additionalContext: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "bodyVisualization.generate");
         const result = await generateTransformationImage(
           input.photoUrl,
           input.currentBF,
@@ -233,7 +231,7 @@ ${input.baselinePhotoUrl ? "The first image is the BASELINE photo from their ini
         return { imageUrl: result.imageUrl, source: result.source };
       }),
     /** Generate a custom body visualization from a text prompt */
-    generateCustom: guestOrUserProcedure
+    generateCustom: aiProcedure("bodyVisualization.generateCustom")
       .input(z.object({
         prompt: z.string(),
         imageUrl: z.string().optional(),
@@ -241,7 +239,6 @@ ${input.baselinePhotoUrl ? "The first image is the BASELINE photo from their ini
         height: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "bodyVisualization.generateCustom");
         const result = await generateBodyVisualization({
           prompt: input.prompt,
           imageUrl: input.imageUrl,

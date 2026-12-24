@@ -1,13 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ status: vi.fn(), enforce: vi.fn() }));
-vi.mock("../server/stripe", () => ({ getSubscriptionStatus: mocks.status }));
-vi.mock("../server/db", () => ({ enforceAiLimit: mocks.enforce }));
-vi.mock("../server/_core/llm", () => ({ invokeLLM: vi.fn(), uploadVideoToGeminiFileAPI: vi.fn() }));
-vi.mock("../server/storage", () => ({ storagePut: vi.fn() }));
-vi.mock("../server/_core/imageGeneration", () => ({ generateImage: vi.fn() }));
-
-import { checkAiLimit } from "../server/helpers";
 import { describeMembership, type Membership } from "../lib/account/membership";
 import { buildAchievementList, checkUnlocks } from "../lib/achievements";
 
@@ -24,22 +16,6 @@ describe("what the membership page says", () => {
 
   it("has nothing to say without a paid membership", () => {
     expect(describeMembership(member({ plan: "free" }))).toBeNull();
-  });
-});
-
-describe("the monthly AI allowance", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("goes by the membership the person really has", async () => {
-    mocks.status.mockResolvedValue({ plan: "basic" });
-    await checkAiLimit(7, "aiCoach.chat");
-    expect(mocks.enforce).toHaveBeenCalledWith(7, "basic", "aiCoach.chat");
-  });
-
-  it("explains itself without selling anything", async () => {
-    mocks.status.mockResolvedValue({ plan: "free" });
-    mocks.enforce.mockRejectedValue(new Error("AI_LIMIT_EXCEEDED:free:10:10"));
-    await expect(checkAiLimit(7, "aiCoach.chat")).rejects.toThrow("AI_LIMIT_EXCEEDED:You have used this month's 10 AI answers. You get new ones on the first of next month.");
   });
 });
 

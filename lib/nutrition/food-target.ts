@@ -81,6 +81,12 @@ export function estimateTarget(details: BodyDetails, goal: string): FoodTarget |
   };
 }
 
+/** What an AI request says about the daily target: nothing as long as the person has none. */
+export function targetForAi({ hasTarget, calorieGoal, macroTargets }: { hasTarget: boolean; calorieGoal: number; macroTargets: Macros }) {
+  const { protein, carbs, fat } = macroTargets;
+  return hasTarget ? { calorieGoal, proteinGoal: protein, carbsGoal: carbs, fatGoal: fat } : {};
+}
+
 /** The same target with a number of the person's own. */
 export function withCalories(target: FoodTarget, calories: number): FoodTarget {
   return { ...target, calories, ...macrosFor(calories, target.details.weightKg ?? 0, target.goal) };

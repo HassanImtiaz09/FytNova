@@ -64,7 +64,7 @@ describe("when the AI's answer can't be used", () => {
   });
 
   it("saves no plan for a signed-in person either", async () => {
-    vi.spyOn(db, "enforceAiLimit").mockResolvedValue();
+    vi.spyOn(db, "takeAiRequest").mockResolvedValue(null);
     const save = vi.spyOn(db, "createFitnessPlan").mockResolvedValue(1 as never);
     const member = appRouter.createCaller({ user: { id: 7 }, req: {}, res: {} } as never);
     mocks.invokeLLM.mockResolvedValue(says('{"schedule": []}'));

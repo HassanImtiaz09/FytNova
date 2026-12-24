@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { API_VERSION } from "../../shared/api-version.js";
 import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
 
@@ -11,6 +12,7 @@ export const systemRouter = router({
     )
     .query(() => ({
       ok: true,
+      api: API_VERSION,
     })),
 
   notifyOwner: adminProcedure

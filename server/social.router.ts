@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { router, protectedProcedure, publicProcedure, guestOrUserProcedure } from "./_core/trpc";
-import { db, checkAiLimit, randomSuffix, storagePut } from "./helpers";
+import { db, aiProcedure, randomSuffix, storagePut } from "./helpers";
 import { askCoach } from "./claude";
 import {
   synthesizeSpeech,
@@ -18,6 +18,9 @@ import {
   cancelSubscription,
   reactivateSubscription,
 } from "./stripe";
+
+/** Text the app adds by itself. Too much of it is cut, because refusing would leave the person without an answer. */
+const upTo = (length: number) => z.string().transform((text) => text.slice(0, length));
 
 export const socialRouter = router({
   social: router({
@@ -93,14 +96,13 @@ export const socialRouter = router({
   }),
   aiCoach: router({
     /** One answer in the coach chat. */
-    chat: guestOrUserProcedure
+    chat: aiProcedure("aiCoach.chat")
       .input(z.object({
         message: z.string().trim().min(1).max(2000),
-        history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) })).max(40).default([]),
-        profile: z.object({ goal: z.string().max(100).optional(), training: z.string().max(4000).optional() }).default({}),
+        history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: upTo(8000) })).max(40).default([]),
+        profile: z.object({ goal: upTo(100).optional(), training: upTo(4000).optional() }).default({}),
       }))
       .mutation(async ({ ctx, input }) => {
-        await checkAiLimit(ctx.user?.id, "aiCoach.chat");
         return askCoach(input.message, input.history, input.profile);
       }),
   }),

@@ -8,7 +8,7 @@
  *   - nutrition.router.ts â mealPlan, mealImages, mealPrep, mealLog, mealSwap, etc.
  *   - social.router.ts   â social, subscription, aiCoach
  *
- * Shared helpers (checkAiLimit, etc.) are in helpers.ts.
+ * Shared helpers (aiProcedure, etc.) are in helpers.ts.
  */
 import { router, publicProcedure } from "./_core/trpc";
 import { systemRouter } from "./_core/systemRouter";

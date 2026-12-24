@@ -64,8 +64,8 @@ export async function upsertUserProfile(userId: number, data: Partial<InsertUser
     await db.update(userProfiles).set({ ...data, updatedAt: new Date() }).where(eq(userProfiles.userId, userId));
     return existing.id;
   } else {
-    const result = await db.insert(userProfiles).values({ userId, ...data } as InsertUserProfile);
-    return (result as any).insertId;
+    const [result] = await db.insert(userProfiles).values({ userId, ...data } as InsertUserProfile);
+    return result.insertId;
   }
 }
 
@@ -75,8 +75,8 @@ export async function createBodyScan(userId: number, data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(bodyScans).values({ userId, ...data });
-  return (result as any).insertId;
+  const [result] = await db.insert(bodyScans).values({ userId, ...data });
+  return result.insertId;
 }
 
 export async function getLatestBodyScan(userId: number) {
@@ -100,8 +100,8 @@ export async function createFitnessPlan(userId: number, data: {
   if (!db) throw new Error("Database not available");
   await db.update(fitnessPlans).set({ status: "archived" })
     .where(and(eq(fitnessPlans.userId, userId), eq(fitnessPlans.planType, data.planType), eq(fitnessPlans.status, "active")));
-  const result = await db.insert(fitnessPlans).values({ userId, ...data, status: "active" });
-  return (result as any).insertId;
+  const [result] = await db.insert(fitnessPlans).values({ userId, ...data, status: "active" });
+  return result.insertId;
 }
 
 export async function getActiveFitnessPlan(userId: number, planType: "workout" | "meal") {
@@ -118,8 +118,8 @@ export async function createProgressPhoto(userId: number, data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(progressPhotos).values({ userId, ...data });
-  return (result as any).insertId;
+  const [result] = await db.insert(progressPhotos).values({ userId, ...data });
+  return result.insertId;
 }
 
 export async function getProgressPhotos(userId: number) {
@@ -139,8 +139,8 @@ export async function createMealLog(userId: number, data: {
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(mealLogs).values({ userId, ...data });
-  return (result as any).insertId;
+  const [result] = await db.insert(mealLogs).values({ userId, ...data });
+  return result.insertId;
 }
 
 export async function getTodayMealLogs(userId: number) {
@@ -169,8 +169,8 @@ export async function createSocialPost(userId: number, data: {
   const db = await getDb();
   if (!db) return { id: Date.now(), ...data, userId, createdAt: new Date() };
   const note = JSON.stringify({ socialType: data.type, caption: data.caption, achievement: data.achievement });
-  const result = await db.insert(progressPhotos).values({ userId, photoUrl: data.photoUrl ?? "", note });
-  return { id: (result as any).insertId, ...data, userId, createdAt: new Date() };
+  const [result] = await db.insert(progressPhotos).values({ userId, photoUrl: data.photoUrl ?? "", note });
+  return { id: result.insertId, ...data, userId, createdAt: new Date() };
 }
 
 export async function likePost(userId: number, postId: number) {
@@ -191,12 +191,17 @@ function currentMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/** One row per call: the table has no unique key to add up on. */
-export async function incrementAiUsage(userId: number, endpoint: string): Promise<void> {
+/** One row per request: the table has no unique key to add up on. */
+async function countAiRequest(userId: number, endpoint: string): Promise<number | null> {
   const db = await getDb();
-  if (!db) return;
-  const month = currentMonth();
-  await db.insert(aiUsage).values({ userId, endpoint, month, callCount: 1 });
+  if (!db) return null;
+  const [result] = await db.insert(aiUsage).values({ userId, endpoint, month: currentMonth(), callCount: 1 });
+  return result.insertId;
+}
+
+export async function forgetAiRequest(id: number): Promise<void> {
+  const db = await getDb();
+  await db?.delete(aiUsage).where(eq(aiUsage.id, id));
 }
 
 export async function getMonthlyAiCallCount(userId: number): Promise<number> {
@@ -211,23 +216,17 @@ export async function getMonthlyAiCallCount(userId: number): Promise<number> {
 }
 
 /**
- * Checks the user's monthly AI call count against their plan limit.
- * Increments the counter if allowed; throws with code AI_LIMIT_EXCEEDED if not.
+ * Counts one AI request. Throws AI_LIMIT_EXCEEDED when the month's are used up.
+ * Returns what `forgetAiRequest` needs in case no answer comes.
  */
-export async function enforceAiLimit(userId: number, plan: string, endpoint: string): Promise<void> {
+export async function takeAiRequest(userId: number, plan: string, endpoint: string): Promise<number | null> {
   const limit = AI_CALL_LIMITS[plan] ?? AI_CALL_LIMITS.free;
-  if (!isFinite(limit)) {
-    // Advanced = unlimited; still track for analytics
-    await incrementAiUsage(userId, endpoint);
-    return;
+  if (isFinite(limit)) {
+    const count = await getMonthlyAiCallCount(userId);
+    if (count >= limit) throw new Error(`AI_LIMIT_EXCEEDED:${plan}:${limit}:${count}`);
   }
-  const count = await getMonthlyAiCallCount(userId);
-  if (count >= limit) {
-    throw new Error(`AI_LIMIT_EXCEEDED:${plan}:${limit}:${count}`);
-  }
-  await incrementAiUsage(userId, endpoint);
+  return countAiRequest(userId, endpoint);
 }
-
 
 
 // ─── User Goals (Target Transformation) ──────────────────────────────────────
@@ -357,7 +356,7 @@ export async function saveProgressEntry(
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(progressEntries).values({
+  const [result] = await db.insert(progressEntries).values({
     userId,
     weightKg: data.weightKg ?? null,
     bodyFatPercent: data.bodyFatPercent ?? null,
@@ -365,7 +364,7 @@ export async function saveProgressEntry(
     source: data.source ?? "manual",
     recordedAt: data.recordedAt ?? new Date(),
   });
-  return result[0].insertId;
+  return result.insertId;
 }
 
 export async function getProgressEntries(userId: number, limit = 100) {

@@ -109,24 +109,18 @@ describe("Round 45 — Pantry Inventory Feature", () => {
     const src = readFile("server/nutrition.router.ts");
 
     it("has pantry.suggestMeals endpoint", () => {
-      expect(src).toContain("suggestMeals: guestOrUserProcedure");
+      expect(src).toContain('suggestMeals: aiProcedure("pantry.suggestMeals")');
       expect(src).toContain("pantryItems: z.string()");
     });
 
     it("has pantry.scanPhoto endpoint for AI photo scanning", () => {
-      expect(src).toContain("scanPhoto: guestOrUserProcedure");
+      expect(src).toContain('scanPhoto: aiProcedure("pantry.scanPhoto")');
       expect(src).toContain("photoUrl: z.string()");
     });
 
     it("has pantry.suggestShopping endpoint for budget shopping suggestions", () => {
-      expect(src).toContain("suggestShopping: guestOrUserProcedure");
+      expect(src).toContain('suggestShopping: aiProcedure("pantry.suggestShopping")');
       expect(src).toContain("estimatedCost");
-    });
-
-    it("respects AI rate limits for all pantry endpoints", () => {
-      expect(src).toContain('checkAiLimit(ctx.user?.id, "pantry.suggestMeals")');
-      expect(src).toContain('checkAiLimit(ctx.user?.id, "pantry.scanPhoto")');
-      expect(src).toContain('checkAiLimit(ctx.user?.id, "pantry.suggestShopping")');
     });
 
     it("uses JSON response format for all pantry AI calls", () => {
