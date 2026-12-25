@@ -31,6 +31,9 @@ export interface BackupState {
 
 type SourceKind = WorkoutSession["source"]["kind"];
 
+/** How often the phone notes that the app is still open. That much time at most is lost when it closes without warning. */
+const SEEN_EVERY_MS = 15_000;
+
 /** `Omit` on its own would merge every event into one shape. */
 type WithoutTime<T> = T extends unknown ? Omit<T, "at"> : never;
 export type SessionAction = WithoutTime<SessionEvent>;
@@ -143,11 +146,27 @@ export function TrainingProvider({ children }: { children: React.ReactNode }) {
     keepAccountWorkouts(trainingStorage, owner, serverWorkouts).catch(() => {}); // They are asked for again next time.
   }, [serverWorkouts, owner, user]);
 
+  // Time with the app closed is not workout time, so keep track of when it was open.
+  const running = state.session?.status === "active";
+  useEffect(() => trainingStore.reopened(), []);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === "active") trainingStore.seen(Date.now());
+    }, SEEN_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [running]);
+
   // Try again when the app comes forward or the connection returns.
   useEffect(() => {
     const appState = AppState.addEventListener("change", (next) => {
-      if (next === "active") open();
-      else trainingStore.flush().catch(() => {});
+      if (next === "active") {
+        trainingStore.cameBack(Date.now());
+        open();
+      } else {
+        trainingStore.seen(Date.now());
+        trainingStore.flush().catch(() => {});
+      }
     });
     let online = true;
     const network = NetInfo.addEventListener(({ isConnected }) => {

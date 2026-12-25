@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeSession } from "@/lib/training/plan-parser";
-import { countLoggedSets, createSession, type SessionEvent, type WorkoutSession } from "@/lib/training/session";
+import { countLoggedSets, createSession, elapsedMs, type SessionEvent, type WorkoutSession } from "@/lib/training/session";
 import {
+  AWAY_WORTH_ASKING_MS,
   TrainingStore,
   activeKey,
   claimGuestWorkouts,
@@ -144,6 +145,80 @@ describe("an open workout", () => {
     await store.flush();
     expect(store.getState()).toMatchObject({ ready: true, session: null });
     expect(storage.data.get(`${activeKey(ALICE)}.unreadable`)).toBe('{"schemaVersion":99}');
+  });
+});
+
+describe("the clock of an open workout", () => {
+  const MIN = 60_000;
+
+  it("stops when the app closes: at the last sign of life, or at the last change without one", async () => {
+    const store = await launch(ALICE);
+    store.start(workout());
+    store.dispatch(log(1)); // a minute in
+    await store.flush();
+    expect(elapsedMs((await launch(ALICE)).getState().session!, T0 + 60 * MIN)).toBe(MIN);
+
+    store.seen(T0 + 4 * MIN);
+    await store.flush();
+    const next = await launch(ALICE);
+    expect(next.getState().session).toMatchObject({ status: "paused", closed: true });
+    expect(elapsedMs(next.getState().session!, T0 + 60 * MIN)).toBe(4 * MIN);
+
+    // Looking in without going on, and closing again, changes nothing.
+    next.seen(T0 + 20 * MIN);
+    await next.flush();
+    expect(elapsedMs((await launch(ALICE)).getState().session!, T0 + 60 * MIN)).toBe(4 * MIN);
+
+    next.dispatch({ type: "resume", at: T0 + 30 * MIN });
+    expect(elapsedMs(next.getState().session!, T0 + 35 * MIN)).toBe(9 * MIN);
+  });
+
+  it("ignores a sign of life that belongs to another workout", async () => {
+    const store = await launch(ALICE);
+    store.start(workout("w1"));
+    store.seen(T0 + 50 * MIN);
+    await store.discard();
+    store.start(workout("w2", T0 + MIN));
+    await store.flush();
+    expect(elapsedMs((await launch(ALICE)).getState().session!, T0 + 60 * MIN)).toBe(0);
+  });
+
+  it("goes on while the phone is locked, and asks after a long time out of sight", async () => {
+    const store = await launch(ALICE);
+    store.start(workout());
+    store.seen(T0 + 2 * MIN);
+    store.cameBack(T0 + 2 * MIN + AWAY_WORTH_ASKING_MS - 1);
+    expect(store.getState().awayMs).toBeNull();
+    store.cameBack(T0 + 14 * MIN);
+    expect(store.getState().awayMs).toBe(12 * MIN);
+    expect(elapsedMs(store.getState().session!, T0 + 14 * MIN)).toBe(14 * MIN);
+
+    store.dispatch({ type: "leaveOut", at: T0 + 15 * MIN, ms: 12 * MIN });
+    expect(store.getState().awayMs).toBeNull();
+    expect(elapsedMs(store.getState().session!, T0 + 15 * MIN)).toBe(3 * MIN);
+  });
+
+  it("does not ask during a timed set, or once the person has gone on", async () => {
+    const store = await launch(ALICE);
+    store.start(workout());
+    store.seen(T0 + 2 * MIN);
+    store.cameBack(T0 + 14 * MIN);
+    store.dispatch(log(1));
+    expect(store.getState().awayMs).toBeNull();
+
+    store.dispatch({ type: "startTiming", at: T0 + 15 * MIN, exercise: "e1", set: "e1:2" });
+    store.seen(T0 + 16 * MIN);
+    store.cameBack(T0 + 40 * MIN);
+    expect(store.getState().awayMs).toBeNull();
+  });
+
+  it("stops as well when Android only takes the pages down", async () => {
+    const store = await launch(ALICE);
+    store.start(workout());
+    store.seen(T0 + 5 * MIN);
+    store.reopened();
+    expect(store.getState().session).toMatchObject({ status: "paused", closed: true });
+    expect(elapsedMs(store.getState().session!, T0 + 60 * MIN)).toBe(5 * MIN);
   });
 });
 

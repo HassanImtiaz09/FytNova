@@ -3,8 +3,9 @@
  * workout, from the first set to the finished record.
  *
  * Rules it guarantees:
- * - Time comes from the clock, never from counting ticks, so backgrounding or
- *   closing the app cannot drift the rest timer or the elapsed time.
+ * - Time comes from the clock, never from counting ticks, so a locked phone
+ *   cannot drift the rest timer or the elapsed time.
+ * - Time with the app closed is not workout time, unless the person says it was.
  * - Events name the set they act on, so a double tap edits the same set
  *   instead of logging two.
  * - A passed rest deadline only means "ready". It never logs a set.
@@ -83,6 +84,8 @@ export interface WorkoutSession {
   status: "active" | "paused" | "completed";
   pausedAt: number | null;
   pausedMs: number;
+  /** Paused because the app was closed, not because the person asked for it. Missing in older workouts. */
+  closed?: boolean;
   currentExercise: number;
   exercises: SessionExercise[];
   rest: RestState | null;
@@ -116,7 +119,11 @@ export type SessionEvent =
   | { type: "resumeRest"; at: number }
   | { type: "endRest"; at: number }
   | { type: "pause"; at: number }
-  | { type: "resume"; at: number }
+  /** The app was closed. `at` is when it was last known to be open. */
+  | { type: "appClosed"; at: number }
+  | { type: "resume"; at: number; countAway?: boolean }
+  /** Takes time that was not training back out of a running workout. */
+  | { type: "leaveOut"; at: number; ms: number }
   | { type: "undo"; at: number }
   | { type: "finish"; at: number };
 
@@ -465,8 +472,17 @@ function apply(session: WorkoutSession, event: SessionEvent): WorkoutSession {
       return { ...paused, status: "paused", pausedAt: event.at };
     }
 
+    case "appClosed":
+      // The rest timer goes on: a body recovers whether the app is open or not.
+      return session.status === "paused" ? session : { ...session, status: "paused", pausedAt: event.at, closed: true };
+
+    case "leaveOut": {
+      const ms = Math.min(Math.max(0, event.ms), elapsedMs(session, event.at));
+      return ms > 0 ? { ...session, pausedMs: session.pausedMs + ms } : session;
+    }
+
     case "resume": {
-      if (session.status === "paused") return resume(session, event.at);
+      if (session.status === "paused") return resume(session, event.at, event.countAway);
       // Coming back to a workout that was left running: the time away was not training.
       if (!isForgotten(session, event.at)) return session;
       return { ...session, pausedMs: session.pausedMs + event.at - lastTouchedAt(session), rest: null };
@@ -498,15 +514,18 @@ function apply(session: WorkoutSession, event: SessionEvent): WorkoutSession {
   }
 }
 
-function resume(session: WorkoutSession, at: number): WorkoutSession {
+function resume(session: WorkoutSession, at: number, countAway = false): WorkoutSession {
   if (session.status !== "paused" || session.pausedAt === null) return session;
   const running: WorkoutSession = {
     ...session,
     status: "active",
-    pausedMs: session.pausedMs + Math.max(0, at - session.pausedAt),
+    pausedMs: session.pausedMs + (countAway ? 0 : Math.max(0, at - session.pausedAt)),
     pausedAt: null,
+    closed: false,
   };
-  return apply(running, { type: "resumeRest", at });
+  if (!session.closed) return apply(running, { type: "resumeRest", at });
+  // Nobody was looking when the rest ended, so there is nothing left to announce.
+  return restPhase(running, at) === "ready" ? { ...running, rest: null } : running;
 }
 
 function logSet(session: WorkoutSession, event: Extract<SessionEvent, { type: "logSet" }>): WorkoutSession {

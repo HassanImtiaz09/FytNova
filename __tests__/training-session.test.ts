@@ -259,6 +259,44 @@ describe("time", () => {
     expect(toCompletedWorkout(s).durationMinutes).toBe(12);
   });
 
+  it("stops the clock when the app is closed, and lets the person count that time after all", () => {
+    const closed = run(start(), log("e1", 1, START + 10 * MIN), { type: "appClosed", at: START + 12 * MIN });
+    expect(closed).toMatchObject({ status: "paused", closed: true });
+    expect(elapsedMs(closed, START + 25 * MIN)).toBe(12 * MIN);
+
+    const goesOn = run(closed, { type: "resume", at: START + 25 * MIN });
+    expect(goesOn).toMatchObject({ status: "active", closed: false });
+    expect(elapsedMs(goesOn, START + 30 * MIN)).toBe(17 * MIN);
+
+    const counted = run(closed, { type: "resume", at: START + 25 * MIN, countAway: true });
+    expect(elapsedMs(counted, START + 30 * MIN)).toBe(30 * MIN);
+  });
+
+  it("lets the rest go on while the app is closed, and drops it once it is over", () => {
+    const closed = run(start(), log("e1", 1, START), { type: "appClosed", at: START + 10 * SEC });
+    const soon = run(closed, { type: "resume", at: START + 40 * SEC });
+    expect(restRemainingMs(soon, START + 40 * SEC)).toBe(50 * SEC);
+    expect(restPhase(run(closed, { type: "resume", at: START + 2 * MIN }), START + 2 * MIN)).toBe("none");
+  });
+
+  it("keeps a pause the person chose as it was when the app closes", () => {
+    const paused = run(start(), log("e1", 1, START), { type: "pause", at: START + 30 * SEC });
+    expect(run(paused, { type: "appClosed", at: START + 5 * MIN })).toBe(paused);
+    const resting = run(start(), log("e1", 1, START), { type: "pauseRest", at: START + 30 * SEC }, { type: "appClosed", at: START + MIN });
+    expect(restPhase(run(resting, { type: "resume", at: START + 9 * MIN }), START + 9 * MIN)).toBe("paused");
+  });
+
+  it("ends a workout that is finished after closing the app where the app was closed", () => {
+    const s = run(start(), log("e1", 1, START + 10 * MIN), { type: "appClosed", at: START + 12 * MIN });
+    for (const at of [START + 20 * MIN, START + 9 * 60 * MIN]) expect(toCompletedWorkout(run(s, { type: "finish", at })).durationMinutes).toBe(12);
+  });
+
+  it("takes time out of a running workout, but never more than there is", () => {
+    const at = START + 20 * MIN;
+    expect(elapsedMs(run(start(), { type: "leaveOut", at, ms: 8 * MIN }), at)).toBe(12 * MIN);
+    expect(elapsedMs(run(start(), { type: "leaveOut", at, ms: 80 * MIN }), at)).toBe(0);
+  });
+
   it("does not call a long timed set forgotten", () => {
     const run45 = normalizeSession({ exercises: [{ name: "Easy run", sets: "45min" }] })!;
     const s = start({ plan: run45 });
@@ -305,10 +343,17 @@ describe("timing a set", () => {
     expect(logged.timing).toBeNull();
   });
 
-  it("keeps running when the app is closed and opened again", () => {
-    const reopened = JSON.parse(JSON.stringify(run(start(), begin))) as WorkoutSession;
-    expect(timedMs(reopened, START + 26 * MIN)).toBe(25 * MIN);
-    expect(isForgotten(reopened, START + 26 * MIN)).toBe(false);
+  it("keeps running with the phone locked", () => {
+    const s = run(start(), begin);
+    expect(timedMs(s, START + 26 * MIN)).toBe(25 * MIN);
+    expect(isForgotten(s, START + 26 * MIN)).toBe(false);
+  });
+
+  it("stops when the app is closed, and has the whole run when the person counts it", () => {
+    const closed = run(start(), begin, { type: "appClosed", at: START + 3 * MIN });
+    const at = START + 26 * MIN;
+    expect(timedMs(run(closed, { type: "resume", at }), at)).toBe(2 * MIN);
+    expect(timedMs(run(closed, { type: "resume", at, countAway: true }), at)).toBe(25 * MIN);
   });
 
   it("fills in the time when stopped, and uses a typed time over the clock", () => {
@@ -367,7 +412,10 @@ describe("any order of taps", () => {
           { type: "resumeRest", at },
           { type: "endRest", at },
           { type: "pause", at },
+          { type: "appClosed", at },
           { type: "resume", at },
+          { type: "resume", at, countAway: true },
+          { type: "leaveOut", at, ms: next() * 6 * MIN },
           { type: "undo", at },
         ]);
         const before = s;

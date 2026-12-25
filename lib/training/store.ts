@@ -6,9 +6,12 @@
  *   never sees, continues or uploads someone else's workout.
  * - A finished workout is saved before the open one is cleared. Whichever moment
  *   the app dies, it is found exactly once afterwards.
+ * - While a workout runs, the phone keeps noting that the app is open. A workout
+ *   found running after a restart stopped at the last of those notes.
  */
 import {
   countLoggedSets,
+  isForgotten,
   reduceSession,
   toCompletedWorkout,
   type CompletedWorkout,
@@ -31,6 +34,7 @@ export interface KeyValueStorage {
 
 const ROOT = "@training/v1";
 export const activeKey = (owner: Owner) => `${ROOT}/${owner}/active`;
+export const seenKey = (owner: Owner) => `${ROOT}/${owner}/seen`;
 export const discardedKey = (owner: Owner) => `${ROOT}/${owner}/discarded`;
 export const donePrefix = (owner: Owner) => `${ROOT}/${owner}/done/`;
 export const outboxPrefix = (owner: Owner) => `${ROOT}/${owner}/outbox/`;
@@ -48,7 +52,14 @@ export interface TrainingState {
   session: WorkoutSession | null;
   /** True while the latest change could not be saved to the phone. */
   saveFailed: boolean;
+  /** How long the person has just been out of the app, when that is long enough to ask about. */
+  awayMs: number | null;
 }
+
+/** Longer than any rest between sets, so a locked phone or a change of song raises no question. */
+export const AWAY_WORTH_ASKING_MS = 5 * 60 * 1000;
+
+const NOTHING_OPEN = { session: null, saveFailed: false, awayMs: null };
 
 /** Data from before V5 is not tied to an account, so exactly one person may see it. */
 export const EARLIER_OWNER_KEY = `${ROOT}/earlier-owner`;
@@ -97,14 +108,23 @@ function isSession(value: unknown): value is WorkoutSession {
   return s?.schemaVersion === 1 && typeof s.id === "string" && Array.isArray(s.exercises) && typeof s.startedAt === "number";
 }
 
+/** A workout that was still running when the app closed stopped then, not now. */
+async function stoppedWhenClosed(storage: KeyValueStorage, owner: Owner, session: WorkoutSession): Promise<WorkoutSession> {
+  if (session.status !== "active") return session;
+  const seen = parse<{ id: string; at: number }>(await storage.getItem(seenKey(owner)).catch(() => null));
+  const lastSeen = seen?.id === session.id && Number.isFinite(seen.at) ? seen.at : 0;
+  return reduceSession(session, { type: "appClosed", at: Math.max(lastSeen, session.updatedAt) });
+}
+
 /** The workout someone left open, if there is one. */
 export async function readOpenWorkout(storage: KeyValueStorage, owner: Owner): Promise<WorkoutSession | null> {
   const saved = parse<unknown>(await storage.getItem(activeKey(owner)));
-  return isSession(saved) && !(await storage.getItem(donePrefix(owner) + saved.id)) ? saved : null;
+  return isSession(saved) && !(await storage.getItem(donePrefix(owner) + saved.id)) ? stoppedWhenClosed(storage, owner, saved) : null;
 }
 
 export class TrainingStore {
-  private state: TrainingState = { owner: null, ready: false, session: null, saveFailed: false };
+  private state: TrainingState = { owner: null, ready: false, ...NOTHING_OPEN };
+  private seenAt = 0;
   private listeners = new Set<() => void>();
   private opening: Promise<void> = Promise.resolve();
   private finishing: Promise<CompletedWorkout | null> | null = null;
@@ -129,7 +149,7 @@ export class TrainingStore {
   /** Switches to a person's own workout. Safe to call again with the same owner. Rejects when it can't be read. */
   open(owner: Owner): Promise<void> {
     if (this.state.owner === owner) return this.opening;
-    this.set({ owner, ready: false, session: null, saveFailed: false });
+    this.set({ owner, ready: false, ...NOTHING_OPEN });
     this.opening = this.read(owner).catch((error) => {
       if (this.state.owner === owner) this.set({ owner: null }); // The next call reads it again.
       throw error;
@@ -140,7 +160,7 @@ export class TrainingStore {
   /** Nobody is signed in: put the open workout away until its owner is back. */
   close(): void {
     if (this.state.owner === null) return;
-    this.set({ owner: null, ready: false, session: null, saveFailed: false });
+    this.set({ owner: null, ready: false, ...NOTHING_OPEN });
     this.opening = this.flush();
   }
 
@@ -153,7 +173,7 @@ export class TrainingStore {
       if (isSession(saved)) {
         const alreadyDone = await this.storage.getItem(donePrefix(owner) + saved.id).catch(() => null);
         if (alreadyDone) this.save(activeKey(owner), null);
-        else session = saved;
+        else session = await stoppedWhenClosed(this.storage, owner, saved);
       } else {
         // Unreadable, perhaps from a newer version. Set it aside instead of deleting it.
         await this.storage.setItem(`${activeKey(owner)}.unreadable`, raw).catch(() => {});
@@ -177,9 +197,33 @@ export class TrainingStore {
     if (!owner || !session || this.finishing || event.type === "finish") return;
     const next = reduceSession(session, event);
     if (next === session) return;
-    this.set({ session: next });
+    this.set({ session: next, awayMs: null });
     this.save(activeKey(owner), JSON.stringify(next));
   };
+
+  // ── Time with the app closed or out of sight ──────────────────────────────
+
+  /** Notes that the app is open. Called every few seconds during a workout, and on leaving the app. */
+  seen(at: number): void {
+    const { owner, session } = this.state;
+    if (!owner || session?.status !== "active") return;
+    this.seenAt = at;
+    this.save(seenKey(owner), JSON.stringify({ id: session.id, at }));
+  }
+
+  /** The app is in front again. It was only out of sight, so the clock went on: people train with a locked phone. */
+  cameBack(at: number): void {
+    const { session } = this.state;
+    if (session?.status !== "active" || session.timing || this.seenAt < session.startedAt || isForgotten(session, at)) return;
+    const awayMs = at - Math.max(this.seenAt, session.updatedAt);
+    if (awayMs >= AWAY_WORTH_ASKING_MS) this.set({ awayMs });
+  }
+
+  /** Android can take the pages down and keep the code in memory. To the person the app was closed all the same. */
+  reopened(): void {
+    const { session } = this.state;
+    if (session?.status === "active") this.dispatch({ type: "appClosed", at: Math.max(this.seenAt, session.updatedAt) });
+  }
 
   /**
    * Saves the workout to history and closes it. Resolves to null when nothing
@@ -198,7 +242,7 @@ export class TrainingStore {
     const record = toCompletedWorkout(reduceSession(session, { type: "finish", at }));
     await writeCompleted(this.storage, owner, [record]);
     this.save(activeKey(owner), null);
-    if (this.state.owner === owner) this.set({ session: null });
+    if (this.state.owner === owner) this.set(NOTHING_OPEN);
     return record;
   }
 
@@ -208,7 +252,7 @@ export class TrainingStore {
     if (!owner || !session || this.finishing) return;
     await this.storage.setItem(discardedKey(owner), JSON.stringify(session));
     this.save(activeKey(owner), null);
-    if (this.state.owner === owner) this.set({ session: null });
+    if (this.state.owner === owner) this.set(NOTHING_OPEN);
   }
 
   async restoreDiscarded(): Promise<boolean> {

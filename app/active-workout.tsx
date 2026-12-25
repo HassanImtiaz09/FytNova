@@ -29,9 +29,11 @@ import { useNow, useTraining } from "@/lib/training/training-provider";
 
 type Ending = "finish" | "discard";
 
+const minutes = (ms: number) => `${Math.round(ms / 60_000)} min`;
+
 function WorkoutScreen() {
   const router = useRouter();
-  const { ready, session, act, finish, discard, restoreDiscarded, saveFailed, waiting, keepOpenWorkout, replaceOpenWorkout } = useTraining();
+  const { ready, session, act, finish, discard, restoreDiscarded, saveFailed, awayMs, waiting, keepOpenWorkout, replaceOpenWorkout } = useTraining();
   const now = useNow(session !== null, 30_000);
   const [finished, setFinished] = useState<FinishedWorkout | null>(null);
   const [discarded, setDiscarded] = useState(false);
@@ -118,9 +120,23 @@ function WorkoutScreen() {
           onBack={leave}
         />
       ) : session.status === "paused" ? (
-        <Paused session={session} onResume={() => act({ type: "resume" })} onFinish={() => askToEnd("finish")} onBack={leave} />
+        <Paused session={session} now={now} onResume={(countAway) => act({ type: "resume", countAway })} onFinish={() => askToEnd("finish")} onBack={leave} />
       ) : (
-        <Running session={session} notice={couldNotSave} onEnd={askToEnd} onBack={leave} />
+        <Running
+          session={session}
+          notice={
+            couldNotSave ??
+            (awayMs === null ? null : (
+              <Notice
+                title={`You were away for ${minutes(awayMs)}`}
+                body="It counts as workout time."
+                action={{ label: "Leave it out", onPress: () => act({ type: "leaveOut", ms: awayMs }) }}
+              />
+            ))
+          }
+          onEnd={askToEnd}
+          onBack={leave}
+        />
       )}
       <EndSheet session={session} ending={ending} notice={couldNotSave} onClose={() => setEnding(null)} onConfirm={end} />
     </>
@@ -202,19 +218,29 @@ function Running({ session, notice, onEnd, onBack }: { session: WorkoutSession; 
   );
 }
 
-function Paused({ session, onResume, onFinish, onBack }: { session: WorkoutSession; onResume: () => void; onFinish: () => void; onBack: () => void }) {
+interface PausedProps {
+  session: WorkoutSession;
+  now: number;
+  onResume: (countAway: boolean) => void;
+  onFinish: () => void;
+  onBack: () => void;
+}
+
+function Paused({ session, now, onResume, onFinish, onBack }: PausedProps) {
+  const away = now - (session.pausedAt ?? now);
   return (
     <Screen
       header={<Header back onBack={onBack} title={session.title} />}
       footer={
         <>
-          <Button label="Resume workout" trailingIcon="chevron-right" onPress={onResume} fullWidth />
-          <Button label="Finish workout" variant="secondary" onPress={onFinish} fullWidth />
+          <Button label="Resume workout" trailingIcon="chevron-right" onPress={() => onResume(false)} fullWidth />
+          {session.closed && away >= 60_000 ? <Button label={`Resume and count the ${minutes(away)} away`} variant="secondary" onPress={() => onResume(true)} fullWidth /> : null}
+          <Button label="Finish workout" variant={session.closed ? "ghost" : "secondary"} onPress={onFinish} fullWidth />
         </>
       }
     >
       <Heading level="hero">Paused.</Heading>
-      <Text tone="muted">Take the time you need. The clock has stopped.</Text>
+      <Text tone="muted">{session.closed ? "The clock stopped when the app was closed." : "Take the time you need. The clock has stopped."}</Text>
       <DotTimer ms={elapsedMs(session, session.pausedAt ?? session.updatedAt)} size={88} label="Workout time" dimmed />
       <Text align="center">{`${countLoggedSets(session)} of ${countAllSets(session)} sets logged`}</Text>
     </Screen>
