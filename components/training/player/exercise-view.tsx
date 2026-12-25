@@ -89,7 +89,7 @@ function NextSet({ session, exercise, set, act }: ExerciseViewProps & { set: Set
   return (
     <View style={{ gap: space.sm }}>
       {before ? <Text variant="label" tone="muted" align="center">{`Last time: ${before}`}</Text> : null}
-      <SetInputs key={set.id} exercise={exercise} set={set} unit={session.unit} onChange={(values) => act({ type: "editSet", exercise: exercise.id, set: set.id, values })} />
+      <SetInputs key={`${exercise.exerciseId} ${set.id}`} exercise={exercise} set={set} unit={session.unit} onChange={(values) => act({ type: "editSet", exercise: exercise.id, set: set.id, values })} />
     </View>
   );
 }

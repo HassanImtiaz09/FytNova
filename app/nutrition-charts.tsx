@@ -8,7 +8,7 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Platform, ImageBackground} from "react-native";
+  Platform} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -17,7 +17,6 @@ import { getHistoricalMeals, type MealEntry } from "@/lib/calorie-context";
 import { localDateOf } from "@/lib/local-date";
 import { useCalories } from "@/lib/calorie-context";
 
-import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
@@ -308,7 +307,6 @@ export default function NutritionChartsScreen() {
                         ];
 
                         return (
-                          <ImageBackground source={{ uri: GOLDEN_PANTRY }} style={{ flex: 1 }} resizeMode="cover">
                           <>
                             {slices.map((s, idx) => {
                               if (s.angle < 0.5) { start += s.angle; return null; }
@@ -326,7 +324,6 @@ export default function NutritionChartsScreen() {
                               kcal
                             </SvgText>
                           </>
-                          </ImageBackground>
                         );
                       })()
                     ) : (

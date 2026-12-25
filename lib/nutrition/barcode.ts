@@ -1,5 +1,6 @@
 /** Finds food by its barcode in Open Food Facts, a free public database, and remembers what was scanned. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { roundTo } from "@/components/ds/format";
 import type { Amount, Food } from "./diary";
 
 const DATABASE = "https://world.openfoodfacts.org/api/v2/product";
@@ -40,7 +41,7 @@ export function readProduct(barcode: string, answer: unknown): Product | null {
     };
   };
 
-  const serving = numberIn(product.serving_quantity) || undefined;
+  const serving = roundTo(numberIn(product.serving_quantity) ?? 0, 1) || undefined;
   const unit = (serving ? product.serving_quantity_unit : product.product_quantity_unit) === "ml" ? "ml" : "g";
   const hundred = numbersPer("100g");
   const portion = numbersPer("serving");
@@ -95,10 +96,19 @@ export interface Scan {
   name?: string;
 }
 
+/** Earlier versions also kept what was typed in by hand. Those numbers are for what was eaten, so they can be used again. */
+function readScan(scan: Scan & Partial<Food> & { servingSize?: string; brand?: string; imageUrl?: string | null }): Scan {
+  const { barcode, scannedAt, name } = scan;
+  const typedByHand = scan.servingSize === "1 serving" && !scan.brand && !scan.imageUrl;
+  if (scan.food || !name || !typedByHand) return scan;
+  const [calories, protein, carbs, fat] = [scan.calories, scan.protein, scan.carbs, scan.fat].map((value) => numberIn(value) ?? 0);
+  return { barcode, scannedAt, food: { name, amount: { value: 1, unit: "portion" }, calories, protein, carbs, fat } };
+}
+
 export async function loadScans(): Promise<Scan[]> {
   try {
     const list: unknown = JSON.parse((await AsyncStorage.getItem(HISTORY_KEY)) ?? "[]");
-    return Array.isArray(list) ? list.filter((scan) => typeof scan?.barcode === "string") : [];
+    return Array.isArray(list) ? list.filter((scan) => typeof scan?.barcode === "string").map(readScan) : [];
   } catch {
     return [];
   }

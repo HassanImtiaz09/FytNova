@@ -57,7 +57,8 @@ export function TargetSummary({ target, onChangeCalories }: { target: FoodTarget
         <Stepper
           label="Calories a day"
           value={target.calories}
-          onChange={(calories) => calories !== null && onChangeCalories(calories)}
+          onChange={(calories) => calories && onChangeCalories(calories)}
+          required
           step={50}
           min={LOWEST_TARGET[target.details.sex ?? "female"]}
           max={6000}

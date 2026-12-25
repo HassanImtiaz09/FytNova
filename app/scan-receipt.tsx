@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { View, Text, FlatList, TouchableOpacity, Alert, Platform, TextInput, Modal, ScrollView, ImageBackground} from "react-native";
+import { View, Text, FlatList, TouchableOpacity, Alert, Platform, TextInput, Modal, ScrollView} from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
@@ -9,7 +9,6 @@ import { ScreenContainer } from "@/components/screen-container";
 import { usePantry, type PantryCategory } from "@/lib/pantry-context";
 import { trpc } from "@/lib/trpc";
 
-import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { useAiProblem } from "@/components/ai-problem";
@@ -239,7 +238,6 @@ export default function ScanReceiptScreen() {
   }, [editingIndex, editName, items]);
 
   return (
-    <ImageBackground source={{ uri: GOLDEN_PANTRY }} style={{ flex: 1 }} resizeMode="cover">
     <ScreenContainer edges={["top", "left", "right"]} containerClassName="bg-background">
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
@@ -370,7 +368,6 @@ export default function ScanReceiptScreen() {
         </TouchableOpacity>
       </Modal>
     </ScreenContainer>
-    </ImageBackground>
   );
 }
 

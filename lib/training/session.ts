@@ -367,14 +367,17 @@ function apply(session: WorkoutSession, event: SessionEvent): WorkoutSession {
     case "logSet":
       return logSet(session, event);
 
-    case "editSet":
+    case "editSet": {
+      const key = `edit:${event.set}`;
+      const last = session.undo[session.undo.length - 1];
       return changeExercise(
         session,
         event.exercise,
         "Set edited",
-        (ex) => writeSet(ex, event.set, event.values),
-        `edit:${event.set}`,
+        (ex) => writeSet(ex, event.set, event.values, undefined, last?.key === key ? last.before : ex),
+        key,
       );
+    }
 
     case "unlogSet": {
       const next = changeExercise(session, event.exercise, "Set reopened", (ex) =>
@@ -559,12 +562,15 @@ function logSet(session: WorkoutSession, event: Extract<SessionEvent, { type: "l
 /**
  * Writes values to one set. A new weight also moves the later planned sets that
  * had the same weight, so straight sets follow and pyramids are left alone.
+ * What they had is read from `start`, the exercise before the first keystroke:
+ * on the way from 80 to 75 the box says 8, nothing and 7.
  */
 function writeSet(
   exercise: SessionExercise,
   setId: string,
   values: SetValues,
   state?: Pick<SetRecord, "status" | "loggedAt">,
+  start = exercise,
 ): SessionExercise {
   const index = exercise.sets.findIndex((s) => s.id === setId);
   if (index < 0) return exercise;
@@ -572,11 +578,13 @@ function writeSet(
   const after: SetRecord = { ...before, ...cleanValues(values, before), ...state };
   const unchanged = (Object.keys(after) as (keyof SetRecord)[]).every((key) => after[key] === before[key]);
   if (unchanged) return exercise;
-  const follows = (s: SetRecord, i: number) =>
-    i > index && s.status === "planned" && s.weight === before.weight && after.weight !== null && after.weight !== before.weight;
+  const weightAtStart = (id: string) => start.sets.find((s) => s.id === id)?.weight;
+  const had = weightAtStart(setId) ?? null;
+  const follows = (s: SetRecord, i: number) => i > index && s.status === "planned" && weightAtStart(s.id) === had;
   return {
     ...exercise,
-    sets: exercise.sets.map((s, i) => (i === index ? after : follows(s, i) ? { ...s, weight: after.weight } : s)),
+    // An empty box says nothing about the sets after it.
+    sets: exercise.sets.map((s, i) => (i === index ? after : follows(s, i) ? { ...s, weight: after.weight ?? had } : s)),
   };
 }
 

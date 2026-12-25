@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { View, Text, FlatList, TouchableOpacity, Dimensions, ImageBackground} from "react-native";
+import React, { useState, useCallback, useMemo } from "react";
+import { View, Text, FlatList, TouchableOpacity, Dimensions} from "react-native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Svg, { Rect, Line, Text as SvgText, Path } from "react-native-svg";
 import { ScreenContainer } from "@/components/screen-container";
@@ -10,7 +10,6 @@ import { hasCalories } from "@/lib/nutrition/diary";
 import { nameWithAmount } from "@/lib/nutrition/food-entry";
 import { localDateOf } from "@/lib/local-date";
 
-import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
@@ -45,7 +44,6 @@ export default function MealTimelineScreen() {
   const [showChart, setShowChart] = useState(true);
 
   const loadMeals = useCallback(async () => {
-    setLoading(true);
     try {
       const history = await getHistoricalMeals(daysToLoad);
       const all: TimelineEntry[] = [];
@@ -58,7 +56,7 @@ export default function MealTimelineScreen() {
     setLoading(false);
   }, [daysToLoad]);
 
-  useEffect(() => { loadMeals(); }, [loadMeals]);
+  useFocusEffect(useCallback(() => { loadMeals(); }, [loadMeals]));
 
   const grouped = entries.reduce<Record<string, TimelineEntry[]>>((acc, e) => {
     if (!acc[e.date]) acc[e.date] = [];
@@ -313,7 +311,6 @@ export default function MealTimelineScreen() {
   };
 
   return (
-    <ImageBackground source={{ uri: GOLDEN_MEALS }} style={{ flex: 1 }} resizeMode="cover">
     <ScreenContainer edges={["top", "left", "right"]} containerClassName="bg-background">
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
@@ -354,7 +351,6 @@ export default function MealTimelineScreen() {
         />
       )}
     </ScreenContainer>
-    </ImageBackground>
   );
 }
 

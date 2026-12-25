@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<Props, { broken: boolean }> {
   componentDidCatch(error: Error) {
     const { screenName, fallbackScreen = "root" } = this.props;
     lastSteps.note(`${screenName ?? fallbackScreen} could not be shown`);
-    lastSteps.failed(error);
+    void lastSteps.pageFailed(error);
   }
 
   render() {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, Alert, Platform, ImageBackground, Switch} from "react-native";
+  ScrollView, Text, View, TouchableOpacity, Alert, Platform, Switch} from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -12,7 +12,6 @@ import {
   loadRestTimerSettings,
   saveRestTimerSettings,
 } from "@/lib/rest-timer-settings";
-import { GOLDEN_WORKOUT, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { isRestTimerSoundEnabled, setRestTimerSoundEnabled, playRestTimerChime } from "@/lib/rest-timer-audio";
@@ -121,7 +120,6 @@ export default function RestTimerSettingsScreen() {
   }
 
   return (
-    <ImageBackground source={{ uri: GOLDEN_WORKOUT }} style={{ flex: 1 }} resizeMode="cover">
     <ScreenContainer edges={["top", "left", "right"]} containerClassName="bg-background">
       <ScrollView style={{ flex: 1, backgroundColor: SF.bg }} contentContainerStyle={{ paddingBottom: 100 }}>
         {/* Header */}
@@ -269,6 +267,5 @@ export default function RestTimerSettingsScreen() {
         </View>
       </ScrollView>
     </ScreenContainer>
-    </ImageBackground>
   );
 }

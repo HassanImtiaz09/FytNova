@@ -1,7 +1,7 @@
 /** Builds the weekly plan: ready-made on the phone, or written by AI. */
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { Button, Chip, Header, Notice, Screen, Text } from "@/components/ds";
 import { DayPicker } from "@/components/training/day-picker";
 import { space } from "@/design/tokens";
@@ -18,6 +18,7 @@ const DAYS_FOR: Record<number, number[]> = { 3: DEFAULT_DAYS, 4: [0, 1, 3, 4], 5
 
 export default function PlanSetupScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { plan, ready } = usePlan();
   const preferences = usePreferences();
   const generate = trpc.workoutPlan.generate.useMutation();
@@ -32,7 +33,11 @@ export default function PlanSetupScreen() {
   const weekdays = choice.weekdays ?? (current.length > 0 ? current.slice(0, MAX_DAYS) : DAYS_FOR[preferences?.daysPerWeek ?? 3] ?? DEFAULT_DAYS);
 
   /** Back to Home or Train, wherever the person came from. Both show the new plan. */
-  const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/plans" as never));
+  const leave = () => {
+    if (!navigation.isFocused()) return; // They went on to something else while the plan was being written.
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/plans" as never);
+  };
 
   /** Saving on the phone takes a moment too short to show, so the page stays as it is until it closes. */
   const saveReadyMade = async () => {
@@ -42,8 +47,9 @@ export default function PlanSetupScreen() {
       await planStore.savePlan({ schedule: buildStarterPlan({ goal, place, weekdays }) });
       leave();
     } catch {
-      saving.current = false;
       setProblem({ title: "The plan was not saved", body: "Please try again." });
+    } finally {
+      saving.current = false;
     }
   };
   const askAi = async () => {

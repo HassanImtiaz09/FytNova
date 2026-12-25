@@ -5,8 +5,8 @@ import { useTypedNumber, type TypedNumberProps } from "./use-typed-number";
 export interface NumberFieldProps extends TypedNumberProps, Pick<TextFieldProps, "label" | "placeholder" | "accessibilityHint"> {}
 
 /** A box for one number. */
-export function NumberField({ value, onChange, min, max, decimals = 0, ...field }: NumberFieldProps) {
-  const entry = useTypedNumber({ value, onChange, min, max, decimals });
+export function NumberField({ value, onChange, required, min, max, decimals = 0, ...field }: NumberFieldProps) {
+  const entry = useTypedNumber({ value, onChange, required, min, max, decimals });
   return (
     <TextField
       {...field}

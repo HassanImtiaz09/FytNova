@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, Alert, Linking, Platform, ImageBackground} from "react-native";
+  ScrollView, Text, View, TouchableOpacity, Alert, Linking, Platform} from "react-native";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 
-import { GOLDEN_PRIMARY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 import { UI } from "@/constants/ui-colors";
@@ -140,7 +139,6 @@ export default function GymFinderScreen() {
 
   return (
     <ScreenErrorBoundary screenName="gym-finder">
-    <ImageBackground source={{ uri: GOLDEN_PRIMARY }} style={{ flex: 1 }} resizeMode="cover">
     <ScreenContainer edges={["top", "left", "right"]}>
       {/* Header */}
       <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -299,7 +297,6 @@ export default function GymFinderScreen() {
         )}
       </ScrollView>
     </ScreenContainer>
-    </ImageBackground>
     </ScreenErrorBoundary>
   );
 }

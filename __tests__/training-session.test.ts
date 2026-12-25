@@ -112,6 +112,28 @@ describe("logging sets", () => {
     expect(pyramid.exercises[0].sets.map((x) => x.weight)).toEqual([62.5, 70, 80]);
   });
 
+  it("follows what is typed in the end, not the numbers on the way there", () => {
+    const typed = (weights: number[], ...boxes: (number | null)[]) => {
+      const previous = { "ex:bench-press": { unit: "kg" as const, sets: weights.map((weight) => ({ weight, reps: 8, seconds: null })) } };
+      const keys: SessionEvent[] = boxes.map((weight) => ({ type: "editSet", at: START, exercise: "e1", set: "e1:1", values: { weight } }));
+      return run(start({ previous }), ...keys).exercises[0].sets.map((x) => x.weight);
+    };
+    expect(typed([80, 80, 80], 8, null, 7, 75)).toEqual([75, 75, 75]);
+    expect(typed([80, 80, 80], null, 8, 82, 82.5)).toEqual([82.5, 82.5, 82.5]);
+    expect(typed([100, 100, 100], 10, 1, null, 9, 95)).toEqual([95, 95, 95]);
+    // The second set happens to weigh what the first one says half-way.
+    expect(typed([60, 10, 60], 1, 10, 100)).toEqual([100, 10, 100]);
+    // Emptied and left empty: the next sets keep their weight.
+    expect(typed([80, 80, 80], 8, null)).toEqual([null, 80, 80]);
+  });
+
+  it("starts from what is there when an earlier set is typed over again later", () => {
+    const edit = (set: number, weight: number): SessionEvent => ({ type: "editSet", at: START, exercise: "e1", set: `e1:${set}`, values: { weight } });
+    const s = run(start(), edit(1, 6), edit(1, 60), edit(3, 5), edit(3, 50), edit(1, 7), edit(1, 70));
+    expect(s.exercises[0].sets.map((x) => x.weight)).toEqual([70, 70, 50]);
+    expect(run(s, { type: "undo", at: START }).exercises[0].sets.map((x) => x.weight)).toEqual([60, 60, 50]);
+  });
+
   it("moves to the next exercise after the last set, and back to anything left open", () => {
     let s = run(start(), { type: "goTo", at: START, exercise: "e2" }, log("e2", 1, START), log("e2", 2, START));
     expect(s.currentExercise).toBe(2);

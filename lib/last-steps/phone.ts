@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { AppState, Dimensions, Platform } from "react-native";
-import { forgetProblem, lastSteps, readProblem, type Run } from "./last-steps";
+import { forgetProblems, lastSteps, readProblems, type Run } from "./last-steps";
 
 function describeApp(): string {
   const { width, height, scale, fontScale } = Dimensions.get("window");
@@ -35,13 +35,18 @@ export function writeDownSteps(): void {
 /** Starts the app again, for an update or after erasing everything. */
 export async function restartApp(): Promise<void> {
   await lastSteps.stop();
-  await Updates.reloadAsync();
+  try {
+    await Updates.reloadAsync();
+  } catch (error) {
+    await lastSteps.start(AsyncStorage, describeApp());
+    throw error;
+  }
 }
 
-/** What an earlier run left behind when it went wrong. */
-export async function lastProblem(): Promise<Run | null> {
+/** What earlier runs left behind when they went wrong. */
+export async function lastProblems(): Promise<Run[]> {
   await started;
-  return readProblem(AsyncStorage);
+  return readProblems(AsyncStorage);
 }
 
-export const deleteProblem = () => forgetProblem(AsyncStorage);
+export const deleteProblems = () => forgetProblems(AsyncStorage);

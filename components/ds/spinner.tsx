@@ -37,11 +37,13 @@ export function Spinner({ size = "small", color, label = "Loading", style }: Spi
     <View
       accessible={label !== ""}
       accessibilityLabel={label || undefined}
-      style={[{ width: side, height: side, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, style]}
+      style={[{ alignItems: "center", justifyContent: "center" }, style]}
     >
-      {DOTS.map((i) => (
-        <View key={i} style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color ?? UI.selected, opacity: still || i === lit ? 1 : 0.3 }} />
-      ))}
+      <View style={{ width: side, height: side, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        {DOTS.map((i) => (
+          <View key={i} style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: color ?? UI.selected, opacity: still || i === lit ? 1 : 0.3 }} />
+        ))}
+      </View>
     </View>
   );
 }

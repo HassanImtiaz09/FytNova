@@ -8,13 +8,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, Modal,
-  ImageBackground, Platform, Share,
+  Platform, Share,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
-import { GOLDEN_SOCIAL, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, C } from "@/constants/ui-colors";
 import {
@@ -127,183 +126,175 @@ export default function AchievementsScreen() {
 
   if (loading) {
     return (
-      <ImageBackground source={{ uri: GOLDEN_SOCIAL }} style={{ flex: 1 }} resizeMode="cover">
-        <View style={GOLDEN_OVERLAY_STYLE}>
-          <ScreenContainer edges={["top", "left", "right"]}>
-            <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-              <Spinner size="large" color={C.gold} />
-              <Text style={{ color: C.muted, marginTop: 12, fontSize: 14 }}>Loading achievements...</Text>
-            </View>
-          </ScreenContainer>
+      <ScreenContainer edges={["top", "left", "right"]}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <Spinner size="large" color={C.gold} />
+          <Text style={{ color: C.muted, marginTop: 12, fontSize: 14 }}>Loading achievements...</Text>
         </View>
-      </ImageBackground>
+      </ScreenContainer>
     );
   }
 
   return (
-    <ImageBackground source={{ uri: GOLDEN_SOCIAL }} style={{ flex: 1 }} resizeMode="cover">
-      <View style={GOLDEN_OVERLAY_STYLE}>
-        <ScreenContainer edges={["top", "left", "right"]}>
-          {/* Header */}
-          <View style={styles.header}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-              <MaterialIcons name="arrow-back" size={22} color={C.fg} />
-            </TouchableOpacity>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.headerTitle}>Achievements</Text>
-              <Text style={styles.headerSub}>{stats.unlocked}/{stats.total} unlocked · {stats.totalXPEarned} XP earned</Text>
+    <ScreenContainer edges={["top", "left", "right"]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <MaterialIcons name="arrow-back" size={22} color={C.fg} />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>Achievements</Text>
+          <Text style={styles.headerSub}>{stats.unlocked}/{stats.total} unlocked · {stats.totalXPEarned} XP earned</Text>
+        </View>
+        <TouchableOpacity onPress={handleShare} style={styles.shareBtn}>
+          <MaterialIcons name="share" size={20} color={C.gold} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        {/* Overall Progress */}
+        <View style={styles.progressCard}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <View style={styles.progressCircle}>
+              <Text style={styles.progressPct}>{stats.pct}%</Text>
             </View>
-            <TouchableOpacity onPress={handleShare} style={styles.shareBtn}>
-              <MaterialIcons name="share" size={20} color={C.gold} />
-            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.progressTitle}>Achievement Progress</Text>
+              <Text style={styles.progressSub}>{stats.unlocked} of {stats.total} achievements earned</Text>
+              <View style={styles.overallBarBg}>
+                <View style={[styles.overallBarFill, { width: `${stats.pct}%` }]} />
+              </View>
+            </View>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-            {/* Overall Progress */}
-            <View style={styles.progressCard}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-                <View style={styles.progressCircle}>
-                  <Text style={styles.progressPct}>{stats.pct}%</Text>
+          {/* Tier Breakdown */}
+          <View style={styles.tierRow}>
+            {(["bronze", "silver", "gold", "platinum", "diamond"] as AchievementTier[]).map((t) => {
+              const count = achievements.filter((a) => a.tier === t && a.unlocked).length;
+              const total = achievements.filter((a) => a.tier === t).length;
+              return (
+                <View key={t} style={styles.tierItem}>
+                  <View style={[styles.tierColorDot, { backgroundColor: TIER_COLORS[t] }]} />
+                  <Text style={styles.tierLabel}>{TIER_LABELS[t]}</Text>
+                  <Text style={styles.tierCount}>{count}/{total}</Text>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.progressTitle}>Achievement Progress</Text>
-                  <Text style={styles.progressSub}>{stats.unlocked} of {stats.total} achievements earned</Text>
-                  <View style={styles.overallBarBg}>
-                    <View style={[styles.overallBarFill, { width: `${stats.pct}%` }]} />
-                  </View>
-                </View>
-              </View>
+              );
+            })}
+          </View>
+        </View>
 
-              {/* Tier Breakdown */}
-              <View style={styles.tierRow}>
-                {(["bronze", "silver", "gold", "platinum", "diamond"] as AchievementTier[]).map((t) => {
-                  const count = achievements.filter((a) => a.tier === t && a.unlocked).length;
-                  const total = achievements.filter((a) => a.tier === t).length;
-                  return (
-                    <View key={t} style={styles.tierItem}>
-                      <View style={[styles.tierColorDot, { backgroundColor: TIER_COLORS[t] }]} />
-                      <Text style={styles.tierLabel}>{TIER_LABELS[t]}</Text>
-                      <Text style={styles.tierCount}>{count}/{total}</Text>
-                    </View>
-                  );
-                })}
+        {/* Next to Unlock */}
+        {stats.nextToUnlock && (
+          <View style={styles.nextCard}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Text style={{ fontSize: 28 }}>{stats.nextToUnlock.emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.gold, fontSize: 10, fontWeight: "700", letterSpacing: 1 }}>NEXT ACHIEVEMENT</Text>
+                <Text style={{ color: C.fg, fontSize: 14, fontWeight: "700", marginTop: 2 }}>{stats.nextToUnlock.name}</Text>
+                <Text style={{ color: C.muted, fontSize: 11, marginTop: 1 }}>{stats.nextToUnlock.description}</Text>
               </View>
             </View>
-
-            {/* Next to Unlock */}
-            {stats.nextToUnlock && (
-              <View style={styles.nextCard}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <Text style={{ fontSize: 28 }}>{stats.nextToUnlock.emoji}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.gold, fontSize: 10, fontWeight: "700", letterSpacing: 1 }}>NEXT ACHIEVEMENT</Text>
-                    <Text style={{ color: C.fg, fontSize: 14, fontWeight: "700", marginTop: 2 }}>{stats.nextToUnlock.name}</Text>
-                    <Text style={{ color: C.muted, fontSize: 11, marginTop: 1 }}>{stats.nextToUnlock.description}</Text>
-                  </View>
-                </View>
-                <View style={{ marginTop: 10 }}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-                    <Text style={{ color: C.muted, fontSize: 11 }}>Progress</Text>
-                    <Text style={{ color: C.fg, fontSize: 11, fontWeight: "700" }}>
-                      {getProgressLabel(stats.nextToUnlock.currentCount, stats.nextToUnlock.threshold)}
-                    </Text>
-                  </View>
-                  <View style={styles.nextBarBg}>
-                    <View style={[styles.nextBarFill, { width: `${stats.nextToUnlock.progressPct * 100}%`, backgroundColor: tierColor(stats.nextToUnlock.tier) }]} />
-                  </View>
-                </View>
+            <View style={{ marginTop: 10 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
+                <Text style={{ color: C.muted, fontSize: 11 }}>Progress</Text>
+                <Text style={{ color: C.fg, fontSize: 11, fontWeight: "700" }}>
+                  {getProgressLabel(stats.nextToUnlock.currentCount, stats.nextToUnlock.threshold)}
+                </Text>
               </View>
-            )}
-
-            {/* Category Tabs */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catBar} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {CATEGORIES.filter(({ id }) => id === "all" || achievements.some((a) => a.category === id)).map((cat) => (
-                <TouchableOpacity
-                  key={cat.id}
-                  style={[styles.catTab, activeCategory === cat.id && styles.catTabActive]}
-                  onPress={() => setActiveCategory(cat.id)}
-                >
-                  <Text style={{ fontSize: 14 }}>{cat.emoji}</Text>
-                  <Text style={[styles.catTabText, activeCategory === cat.id && styles.catTabTextActive]}>{cat.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            {/* Badge Grid */}
-            <View style={styles.badgeGrid}>
-              {sortedAchievements.map(renderAchievement)}
+              <View style={styles.nextBarBg}>
+                <View style={[styles.nextBarFill, { width: `${stats.nextToUnlock.progressPct * 100}%`, backgroundColor: tierColor(stats.nextToUnlock.tier) }]} />
+              </View>
             </View>
-          </ScrollView>
+          </View>
+        )}
 
-          {/* Achievement Detail Modal */}
-          <Modal visible={!!selectedAchievement} transparent animationType="fade" onRequestClose={() => setSelectedAchievement(null)}>
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalContent}>
-                {selectedAchievement && (
-                  <>
-                    <View style={[styles.modalEmojiBox, { borderColor: tierColor(selectedAchievement.tier) }]}>
-                      <Text style={{ fontSize: 48 }}>{selectedAchievement.emoji}</Text>
-                    </View>
-                    <Text style={styles.modalName}>{selectedAchievement.name}</Text>
-                    <View style={[styles.modalTierBadge, { backgroundColor: tierColor(selectedAchievement.tier) + "20" }]}>
-                      <Text style={styles.modalTierText}>
-                        {TIER_LABELS[selectedAchievement.tier]}
+        {/* Category Tabs */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catBar} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          {CATEGORIES.filter(({ id }) => id === "all" || achievements.some((a) => a.category === id)).map((cat) => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[styles.catTab, activeCategory === cat.id && styles.catTabActive]}
+              onPress={() => setActiveCategory(cat.id)}
+            >
+              <Text style={{ fontSize: 14 }}>{cat.emoji}</Text>
+              <Text style={[styles.catTabText, activeCategory === cat.id && styles.catTabTextActive]}>{cat.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Badge Grid */}
+        <View style={styles.badgeGrid}>
+          {sortedAchievements.map(renderAchievement)}
+        </View>
+      </ScrollView>
+
+      {/* Achievement Detail Modal */}
+      <Modal visible={!!selectedAchievement} transparent animationType="fade" onRequestClose={() => setSelectedAchievement(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            {selectedAchievement && (
+              <>
+                <View style={[styles.modalEmojiBox, { borderColor: tierColor(selectedAchievement.tier) }]}>
+                  <Text style={{ fontSize: 48 }}>{selectedAchievement.emoji}</Text>
+                </View>
+                <Text style={styles.modalName}>{selectedAchievement.name}</Text>
+                <View style={[styles.modalTierBadge, { backgroundColor: tierColor(selectedAchievement.tier) + "20" }]}>
+                  <Text style={styles.modalTierText}>
+                    {TIER_LABELS[selectedAchievement.tier]}
+                  </Text>
+                </View>
+                <Text style={styles.modalDesc}>{selectedAchievement.description}</Text>
+
+                {/* XP Reward */}
+                <View style={styles.xpRow}>
+                  <MaterialIcons name="bolt" size={16} color={UI.gold2} />
+                  <Text style={styles.xpText}>+{selectedAchievement.xpReward} XP</Text>
+                </View>
+
+                {selectedAchievement.unlocked ? (
+                  <View style={{ alignItems: "center", gap: 10, marginTop: 12 }}>
+                    <View style={styles.modalUnlockedBadge}>
+                      <MaterialIcons name="check-circle" size={16} color={C.green} />
+                      <Text style={{ color: C.green, fontSize: 13, fontWeight: "600" }}>
+                        Unlocked {selectedAchievement.unlockedAt ? new Date(selectedAchievement.unlockedAt).toLocaleDateString() : ""}
                       </Text>
                     </View>
-                    <Text style={styles.modalDesc}>{selectedAchievement.description}</Text>
-
-                    {/* XP Reward */}
-                    <View style={styles.xpRow}>
-                      <MaterialIcons name="bolt" size={16} color={UI.gold2} />
-                      <Text style={styles.xpText}>+{selectedAchievement.xpReward} XP</Text>
+                    <ShareMilestoneButton
+                      data={{
+                        type: "achievement",
+                        title: selectedAchievement.name,
+                        subtitle: selectedAchievement.description,
+                        totalXP: selectedAchievement.xpReward,
+                        streakDays: 0,
+                        badgeIcon: selectedAchievement.emoji,
+                      }}
+                      compact
+                      label="Share"
+                    />
+                  </View>
+                ) : (
+                  <View style={{ width: "100%", marginTop: 16 }}>
+                    <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
+                      <Text style={{ color: C.muted, fontSize: 12 }}>Progress</Text>
+                      <Text style={{ color: C.fg, fontSize: 12, fontWeight: "700" }}>
+                        {getProgressLabel(selectedAchievement.currentCount, selectedAchievement.threshold)}
+                      </Text>
                     </View>
-
-                    {selectedAchievement.unlocked ? (
-                      <View style={{ alignItems: "center", gap: 10, marginTop: 12 }}>
-                        <View style={styles.modalUnlockedBadge}>
-                          <MaterialIcons name="check-circle" size={16} color={C.green} />
-                          <Text style={{ color: C.green, fontSize: 13, fontWeight: "600" }}>
-                            Unlocked {selectedAchievement.unlockedAt ? new Date(selectedAchievement.unlockedAt).toLocaleDateString() : ""}
-                          </Text>
-                        </View>
-                        <ShareMilestoneButton
-                          data={{
-                            type: "achievement",
-                            title: selectedAchievement.name,
-                            subtitle: selectedAchievement.description,
-                            totalXP: selectedAchievement.xpReward,
-                            streakDays: 0,
-                            badgeIcon: selectedAchievement.emoji,
-                          }}
-                          compact
-                          label="Share"
-                        />
-                      </View>
-                    ) : (
-                      <View style={{ width: "100%", marginTop: 16 }}>
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
-                          <Text style={{ color: C.muted, fontSize: 12 }}>Progress</Text>
-                          <Text style={{ color: C.fg, fontSize: 12, fontWeight: "700" }}>
-                            {getProgressLabel(selectedAchievement.currentCount, selectedAchievement.threshold)}
-                          </Text>
-                        </View>
-                        <View style={styles.modalProgressBg}>
-                          <View style={[styles.modalProgressFill, { width: `${selectedAchievement.progressPct * 100}%`, backgroundColor: tierColor(selectedAchievement.tier) }]} />
-                        </View>
-                      </View>
-                    )}
-
-                    <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setSelectedAchievement(null)}>
-                      <Text style={styles.modalCloseBtnText}>Close</Text>
-                    </TouchableOpacity>
-                  </>
+                    <View style={styles.modalProgressBg}>
+                      <View style={[styles.modalProgressFill, { width: `${selectedAchievement.progressPct * 100}%`, backgroundColor: tierColor(selectedAchievement.tier) }]} />
+                    </View>
+                  </View>
                 )}
-              </View>
-            </View>
-          </Modal>
-        </ScreenContainer>
-      </View>
-    </ImageBackground>
+
+                <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setSelectedAchievement(null)}>
+                  <Text style={styles.modalCloseBtnText}>Close</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
+    </ScreenContainer>
   );
 }
 

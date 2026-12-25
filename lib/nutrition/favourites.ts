@@ -1,5 +1,6 @@
 /** Food someone saved, to log again without typing it. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { roundTo } from "@/components/ds/format";
 import type { Food } from "./diary";
 
 const KEY = "@favourite_foods";
@@ -34,7 +35,8 @@ export async function addFavourite(food: Food & Pick<FavouriteFood, "mealType" |
   const saved = await read();
   if (isFavourite(saved, food.name)) return saved;
   const id = `fav_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const next = [{ ...food, id, addedAt: Date.now(), logCount: 0 }, ...saved];
+  const numbers = { calories: Math.round(food.calories), protein: roundTo(food.protein, 1), carbs: roundTo(food.carbs, 1), fat: roundTo(food.fat, 1) };
+  const next = [{ ...food, ...numbers, id, addedAt: Date.now(), logCount: 0 }, ...saved];
   await AsyncStorage.setItem(KEY, JSON.stringify(next));
   return next;
 }

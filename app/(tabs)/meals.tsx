@@ -898,7 +898,7 @@ function MealsScreenContent() {
         setChartData(data);
       } catch {}
     })();
-  }, [meals.length]);
+  }, [meals]);
 
   const removeFromFavourites = React.useCallback((id: string) => {
     setFavourites(prev => {
@@ -909,8 +909,8 @@ function MealsScreenContent() {
   }, []);
 
   const logFromFavourite = React.useCallback(async (fav: FavouriteFood) => {
-    const { name, mealType, amount, calories, protein, carbs, fat, calorieFree } = fav;
-    await addMeal({ name, mealType, amount, calories, protein, carbs, fat, calorieFree });
+    const { name, mealType, amount, calories, protein, carbs, fat, calorieFree, estimated } = fav;
+    await addMeal({ name, mealType, amount, calories, protein, carbs, fat, calorieFree, estimated });
     if (isAuthenticated) dbLogMeal.mutate({ name: nameWithAmount(fav), mealType, calories, protein, carbs, fat });
     setFavourites(prev => {
       const updated = prev.map(f => f.id === fav.id ? { ...f, logCount: f.logCount + 1 } : f);
@@ -920,7 +920,7 @@ function MealsScreenContent() {
     if (Platform.OS !== "web") {
       try { const H = require("expo-haptics"); H.notificationAsync(H.NotificationFeedbackType.Success); } catch {}
     }
-    Alert.alert("\u2705 Logged!", `${fav.name} \u2014 ${fav.calories} kcal`);
+    Alert.alert("\u2705 Logged!", hasCalories(fav) ? `${fav.name} \u2014 ${fav.calories} kcal` : fav.name);
   }, [addMeal, isAuthenticated]);
 
   // Water intake tracker
@@ -1788,18 +1788,12 @@ function MealsScreenContent() {
           />
         ) : null}
         {/* ── Today's food ── */}
-        <View style={{ gap: space.md, marginBottom: space.lg }}>
+        <View style={{ gap: space.md, marginBottom: space.md }}>
           <Button label="Log a meal" icon="add" onPress={() => router.push("/log-meal" as never)} fullWidth />
           <ButtonRow>
             <Button label="From a photo" icon="photo-camera" variant="secondary" onPress={() => setScanningPhoto(true)} fullWidth />
             <Button label="Scan a barcode" icon="qr-code-scanner" variant="secondary" onPress={() => router.push("/barcode-scanner")} fullWidth />
           </ButtonRow>
-          {removedMeal ? <Notice title={`${removedMeal.name} removed`} action={{ label: "Undo", onPress: () => saveMeal(removedMeal) }} /> : null}
-          {meals.length > 0 ? (
-            <MealList meals={meals} onOpen={(meal) => router.push({ pathname: "/log-meal", params: { id: meal.id } } as never)} />
-          ) : removedMeal ? null : (
-            <DSText tone="muted" align="center" style={{ paddingVertical: space.md }}>Nothing logged today.</DSText>
-          )}
         </View>
 
         {/* ── AI Scan Panel ── */}
@@ -1807,7 +1801,7 @@ function MealsScreenContent() {
           <View style={{ backgroundColor: UI.surface, borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: UI.goldAlpha10 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <Text style={{ color: UI.fg, fontSize: 15, fontFamily: "DMSans_700Bold" }}>AI Food Scanner</Text>
-              <TouchableOpacity onPress={() => { setScanningPhoto(false); setSelectedImage(null); setSelectedBase64(null); setAnalysisResult(null); }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={14} onPress={() => { setScanningPhoto(false); setSelectedImage(null); setSelectedBase64(null); setAnalysisResult(null); }}>
                 <MaterialIcons name="close" size={20} color={UI.muted} />
               </TouchableOpacity>
             </View>
@@ -1820,6 +1814,9 @@ function MealsScreenContent() {
               <View style={{ marginBottom: 12 }}>
                 <Image source={{ uri: selectedImage }} style={{ width: "100%", height: 200, borderRadius: 14, backgroundColor: UI.surface }} resizeMode="cover" />
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove the photo"
+                  hitSlop={10}
                   style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(132,152,181,0.56)", borderRadius: 16, width: 28, height: 28, alignItems: "center", justifyContent: "center" }}
                   onPress={() => { setSelectedImage(null); setSelectedBase64(null); setAnalysisResult(null); }}
                 >
@@ -1993,6 +1990,15 @@ function MealsScreenContent() {
           </View>
         )}
 
+        <View style={{ gap: space.md, marginBottom: space.lg }}>
+          {removedMeal ? <Notice title={`${removedMeal.name} removed`} action={{ label: "Undo", onPress: () => saveMeal(removedMeal) }} /> : null}
+          {meals.length > 0 ? (
+            <MealList meals={meals} onOpen={(meal) => router.push({ pathname: "/log-meal", params: { id: meal.id } } as never)} />
+          ) : removedMeal ? null : (
+            <DSText tone="muted" align="center" style={{ paddingVertical: space.md }}>Nothing logged today.</DSText>
+          )}
+        </View>
+
         {/* ── Day Meal Tiles (Breakfast, Lunch, Dinner, Snack) ── */}
         <View style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
@@ -2137,7 +2143,7 @@ function MealsScreenContent() {
                   onPress={() => logFromFavourite(fav)}
                 >
                   <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 11 }} numberOfLines={1}>{fav.name}</Text>
-                  <Text style={{ color: UI.gold, fontSize: 9, marginTop: 2 }}>{fav.calories} kcal</Text>
+                  <Text style={{ color: UI.gold, fontSize: 9, marginTop: 2 }}>{hasCalories(fav) ? `${fav.calories} kcal` : "No calories entered"}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -2181,10 +2187,10 @@ function MealsScreenContent() {
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: UI.fg, fontFamily: "DMSans_700Bold", fontSize: 13 }} numberOfLines={1}>{fav.name}</Text>
                     <View style={{ flexDirection: "row", gap: 6, marginTop: 3 }}>
-                      <Text style={{ color: UI.gold, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{fav.calories} kcal</Text>
-                      <Text style={{ color: UI.sky, fontSize: 10 }}>P:{fav.protein}g</Text>
-                      <Text style={{ color: UI.gold3, fontSize: 10 }}>C:{fav.carbs}g</Text>
-                      <Text style={{ color: UI.gold2, fontSize: 10 }}>F:{fav.fat}g</Text>
+                      <Text style={{ color: UI.gold, fontSize: 10, fontFamily: "DMSans_700Bold" }}>{hasCalories(fav) ? `${fav.calories} kcal` : "No calories entered"}</Text>
+                      {fav.protein > 0 ? <Text style={{ color: UI.sky, fontSize: 10 }}>P:{fav.protein}g</Text> : null}
+                      {fav.carbs > 0 ? <Text style={{ color: UI.gold3, fontSize: 10 }}>C:{fav.carbs}g</Text> : null}
+                      {fav.fat > 0 ? <Text style={{ color: UI.gold2, fontSize: 10 }}>F:{fav.fat}g</Text> : null}
                     </View>
                   </View>
                   <TouchableOpacity

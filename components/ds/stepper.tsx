@@ -20,11 +20,11 @@ export interface StepperProps extends TypedNumberProps {
 }
 
 /** A number with − and + buttons that can also be typed. */
-export function Stepper({ label, value, onChange, step = 1, min = 0, max = 9999, startAt, decimals = 0, disabled }: StepperProps) {
+export function Stepper({ label, value, onChange, required, step = 1, min = 0, max = 9999, startAt, decimals = 0, disabled }: StepperProps) {
   "use no memo"; // colours come from a mutable palette, so skip compiler caching
   useThemeScheme(); // re-render with the new palette when the theme changes
   const focus = useFieldFocus();
-  const entry = useTypedNumber({ value, onChange, min, max, decimals });
+  const entry = useTypedNumber({ value, onChange, required, min, max, decimals });
   const nudge = (direction: 1 | -1) => {
     entry.finish();
     onChange(within(value === null ? (startAt ?? min) : value + direction * step, { min, max, decimals }));

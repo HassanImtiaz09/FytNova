@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { View, Text, TouchableOpacity, ScrollView, Alert, Platform, TextInput, ImageBackground} from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, Alert, Platform, TextInput} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
@@ -10,7 +10,6 @@ import { trpc } from "@/lib/trpc";
 
 import * as Haptics from "expo-haptics";
 
-import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { useAiProblem } from "@/components/ai-problem";
@@ -659,13 +658,11 @@ export default function MealPrepScreen() {
                   {expiringItems.slice(0, 12).map(item => {
                     const days = getDaysUntilExpiry(item.expiresAt!);
                     return (
-                      <ImageBackground source={{ uri: GOLDEN_MEALS }} style={{ flex: 1 }} resizeMode="cover">
                       <View key={item.id} style={[styles.chip, { borderColor: getUrgencyColor(days) + "40" }]}>
                         <View style={[styles.chipDot, { backgroundColor: getUrgencyColor(days) }]} />
                         <Text style={styles.chipText} numberOfLines={1}>{item.name}</Text>
                         <Text style={[styles.chipDays, { color: getUrgencyColor(days) }]}>{days}d</Text>
                       </View>
-                      </ImageBackground>
                     );
                   })}
                   {expiringItems.length > 12 && <Text style={styles.moreText}>+{expiringItems.length - 12} more</Text>}

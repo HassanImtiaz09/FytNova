@@ -141,7 +141,7 @@ export function IconButton({ icon, label, onPress, disabled, tone = "default", c
   useThemeScheme();
   return (
     <PressableScale
-      onPress={noted(label, onPress)}
+      onPress={noted(icon, onPress)} // The label can be private, such as "Delete the check-in of 24 December".
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}

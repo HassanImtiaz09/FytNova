@@ -63,6 +63,13 @@ describe("reading a product", () => {
     expect(food.carbs).toBeCloseTo(35.97);
   });
 
+  it("does not show a serving of one ounce as 28.3495231 g", () => {
+    const food = readProduct("1", change(nutella, { serving_quantity: 28.3495231 }))!.food;
+    expect(food.amount).toEqual({ value: 28.3, unit: "g" });
+    expect(food.calories).toBeCloseTo(28.3 * 5.39);
+    expect(readProduct("1", change(nutella, { serving_quantity: 0 }))!.food.amount).toEqual({ value: 100, unit: "g" });
+  });
+
   it("does not turn missing calories into 0", () => {
     expect(hasCalories(readProduct("1", water)!.food)).toBe(false);
     expect(hasCalories(readProduct("1", change(water, { nutriments: { "energy-kcal_100g": 0 } }))!.food)).toBe(true);
@@ -115,6 +122,14 @@ describe("the scan history", () => {
     stored.set("@barcode_scan_history", "{broken");
     expect(await loadScans()).toEqual([]);
   });
+
+  it("can log what was typed by hand in an earlier version", async () => {
+    const typed = { barcode: "8", name: "Market soup", brand: "", calories: 210, protein: 9, carbs: 0, fat: 0, servingSize: "1 serving", imageUrl: null, scannedAt: 1 };
+    stored.set("@barcode_scan_history", JSON.stringify([typed, { ...typed, barcode: "9", brand: "From the database" }]));
+    const [soup, lookedUp] = await loadScans();
+    expect(soup).toEqual({ barcode: "8", scannedAt: 1, food: { name: "Market soup", amount: { value: 1, unit: "portion" }, calories: 210, protein: 9, carbs: 0, fat: 0 } });
+    expect(lookedUp.food).toBeUndefined();
+  });
 });
 
 describe("favourites", () => {
@@ -127,6 +142,11 @@ describe("favourites", () => {
     expect((await loadFavourites())[0]).toMatchObject({ name: "Nutella (Ferrero)", amount: { value: 100, unit: "g" }, source: "barcode", logCount: 0 });
     expect(isFavourite(again, "nutella (ferrero)")).toBe(true);
     expect(isFavourite(again, "Nutella")).toBe(false);
+  });
+
+  it("rounds the way a logged meal does", async () => {
+    const [saved] = await addFavourite({ ...bar, calories: 168.396167214, protein: 6.2085455589, carbs: 0.04, fat: 11 });
+    expect(saved).toMatchObject({ calories: 168, protein: 6.2, carbs: 0, fat: 11 });
   });
 
   it("copes with a damaged list", async () => {

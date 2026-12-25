@@ -92,15 +92,15 @@ export default function CreateWorkoutScreen() {
             </View>
             {ex.notes ? <Text variant="label" tone="muted">{ex.notes}</Text> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-              <Field><Stepper label="Sets" value={ex.sets} min={1} max={10} onChange={(sets) => change(ex.name, { sets: sets ?? 1 })} /></Field>
+              <Field><Stepper label="Sets" value={ex.sets} min={1} max={10} required onChange={(sets) => sets && change(ex.name, { sets })} /></Field>
               <Field>
                 {ex.timed ? (
-                  <Stepper label="Seconds" value={ex.amount} min={5} max={3600} step={5} onChange={(amount) => change(ex.name, { amount: amount ?? 30 })} />
+                  <Stepper label="Seconds" value={ex.amount} min={5} max={3600} step={5} required onChange={(amount) => amount && change(ex.name, { amount })} />
                 ) : (
-                  <Stepper label="Reps" value={ex.amount} min={1} max={100} onChange={(amount) => change(ex.name, { amount: amount ?? 10 })} />
+                  <Stepper label="Reps" value={ex.amount} min={1} max={100} required onChange={(amount) => amount && change(ex.name, { amount })} />
                 )}
               </Field>
-              <Field><Stepper label="Rest in seconds" value={ex.restSeconds} min={15} max={600} step={15} onChange={(restSeconds) => change(ex.name, { restSeconds: restSeconds ?? 60 })} /></Field>
+              <Field><Stepper label="Rest in seconds" value={ex.restSeconds} min={15} max={600} step={15} required onChange={(restSeconds) => restSeconds && change(ex.name, { restSeconds })} /></Field>
             </View>
           </Surface>
         ))}

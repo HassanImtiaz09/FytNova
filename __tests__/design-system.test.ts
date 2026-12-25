@@ -72,6 +72,17 @@ describe("parts that are left out on purpose", () => {
   it("describes on-and-off choices as selected buttons, not as tick boxes", () => {
     expect(containing(/["']checkbox["']/)).toEqual([]);
   });
+
+  it("puts no ordinary view inside a drawing, which Android cannot draw", () => {
+    expect(containing(/<Svg\b(?:(?!<\/Svg>)[^])*<(View|ImageBackground|Image|Pressable|TouchableOpacity)\b/)).toEqual([]);
+  });
+
+  it("puts words straight on a photo only when the photo is faint", () => {
+    // Nobody can open these. They go when the owner agrees.
+    const retired = /chat|feedback|form-compare|notification-|onboarding-summary|transformation-reminder|weekly-summary|xp-leaderboard/;
+    const wholePage = /<ImageBackground\b(?=[^>]*flex: 1)(?![^>]*opacity: 0\.(0\d|10?\b))/;
+    expect(containing(wholePage).filter((name) => !retired.test(name))).toEqual([]);
+  });
 });
 
 describe("times and typed numbers", () => {

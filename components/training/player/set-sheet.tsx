@@ -34,7 +34,7 @@ export function SetSheet({ exercise, set, unit, act, onClose }: { exercise: Sess
   };
   return (
     <Sheet visible onClose={onClose} title={`Set ${exercise.sets.indexOf(set) + 1} · ${exercise.name}`}>
-      <SetInputs exercise={exercise} set={set} unit={unit} onChange={(values) => act({ type: "editSet", ...at, values })} />
+      <SetInputs key={set.id} exercise={exercise} set={set} unit={unit} onChange={(values) => act({ type: "editSet", ...at, values })} />
       {logged ? (
         <>
           <Text variant="label" tone="muted">How did it feel? Optional.</Text>

@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState, useCallback } from "react";
 import {
-  View, Text, TouchableOpacity, FlatList, Image, Modal, Dimensions, Platform, Alert, TextInput, ImageBackground} from "react-native";
+  View, Text, TouchableOpacity, FlatList, Image, Modal, Dimensions, Platform, Alert, TextInput} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -15,7 +15,6 @@ import {
   getFavouriteMeals, addFavouriteMeal, removeFavouriteMeal,
   type FavouriteMeal, purgeArchivedMealPhotos,
 } from "@/lib/calorie-context";
-import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { themedStyles } from "@/design/themed-styles";
 import { PALETTES, UI } from "@/constants/ui-colors";
@@ -219,7 +218,6 @@ export default function MealPhotoGalleryScreen() {
   );
 
   return (
-    <ImageBackground source={{ uri: GOLDEN_MEALS }} style={{ flex: 1 }} resizeMode="cover">
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
@@ -403,7 +401,6 @@ export default function MealPhotoGalleryScreen() {
         </View>
       </Modal>
     </View>
-    </ImageBackground>
   );
 }
 
