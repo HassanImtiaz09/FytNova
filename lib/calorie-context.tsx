@@ -25,9 +25,11 @@ interface CalorieState {
   macroTargets: Macros;
   waterMl: number;
   addMeal: (meal: NewMeal) => Promise<MealEntry>;
-  /** Returns the meal, so it can be put back with `restoreMeal`. */
-  removeMeal: (id: string) => Promise<MealEntry | null>;
-  restoreMeal: (meal: MealEntry) => Promise<void>;
+  /** Saves a change to a meal, or puts back one that was removed. */
+  saveMeal: (meal: MealEntry) => Promise<void>;
+  removeMeal: (id: string) => Promise<void>;
+  /** The meal removed last, while it can still be put back. */
+  removedMeal: MealEntry | null;
   addWater: (ml: number) => Promise<void>;
   /** Null removes the target. */
   saveTarget: (target: FoodTarget | null) => Promise<void>;
@@ -122,6 +124,8 @@ export function CalorieProvider({ children }: { children: React.ReactNode }) {
   const [waterMl, setWaterMl] = useState(0);
   const [goal, setGoal] = useState<number | null>(null);
   const [macroTargets, setMacroTargets] = useState<Macros>(NO_MACROS);
+  const [removed, setRemoved] = useState<{ meal: MealEntry | null; day: string } | null>(null);
+  const removedMeal = removed?.day === today ? removed.meal : null;
 
   const readDiary = useCallback(async () => {
     const [saved, water] = await Promise.all([diary.meals(today), diary.water(today)]);
@@ -147,13 +151,19 @@ export function CalorieProvider({ children }: { children: React.ReactNode }) {
 
   const addMeal = useCallback(async (meal: NewMeal) => {
     const entry = await diary.add(meal);
+    setRemoved(null);
     recordMealLogged().catch(() => {});
     return entry;
   }, []);
 
-  const restoreMeal = useCallback(async (meal: MealEntry) => {
+  const saveMeal = useCallback(async (meal: MealEntry) => {
     await diary.put(meal);
+    setRemoved(null);
   }, []);
+
+  const removeMeal = useCallback(async (id: string) => {
+    setRemoved({ meal: await diary.remove(id), day: today });
+  }, [today]);
 
   const addWater = useCallback(async (ml: number) => {
     await diary.addWater(ml);
@@ -190,13 +200,14 @@ export function CalorieProvider({ children }: { children: React.ReactNode }) {
       macroTargets,
       waterMl,
       addMeal,
-      removeMeal: (id) => diary.remove(id),
-      restoreMeal,
+      saveMeal,
+      removeMeal,
+      removedMeal,
       addWater,
       saveTarget,
       refreshFromStorage,
     };
-  }, [meals, waterMl, goal, macroTargets, addMeal, restoreMeal, addWater, saveTarget, refreshFromStorage]);
+  }, [meals, waterMl, goal, macroTargets, removedMeal, addMeal, saveMeal, removeMeal, addWater, saveTarget, refreshFromStorage]);
 
   return <CalorieContext.Provider value={value}>{children}</CalorieContext.Provider>;
 }

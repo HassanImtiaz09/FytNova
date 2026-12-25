@@ -8,20 +8,40 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { localDateOf, shiftDate } from "@/lib/local-date";
 
-export interface MealEntry {
-  id: string;
+export type Unit = "portion" | "piece" | "g" | "ml";
+
+export interface Amount {
+  value: number;
+  unit: Unit;
+}
+
+/** Something to eat, with the numbers for that amount of it. */
+export interface Food {
   name: string;
-  mealType: string;
+  /** Missing in meals from earlier versions. */
+  amount?: Amount;
+  /** 0 when nobody entered any, so that a day still adds up. Ask `hasCalories` before showing it. */
   calories: number;
   protein: number;
   carbs: number;
   fat: number;
+  /** Really 0 calories, such as water. */
+  calorieFree?: boolean;
+  /** Worked out from a photo, not read from a label. */
+  estimated?: boolean;
+}
+
+export interface MealEntry extends Food {
+  id: string;
+  mealType: string;
   photoUri?: string;
   /** ISO time. */
   loggedAt: string;
 }
 
 export type NewMeal = Omit<MealEntry, "id" | "loggedAt">;
+
+export const hasCalories = (food: Pick<Food, "calories" | "calorieFree">) => food.calories > 0 || !!food.calorieFree;
 
 type Storage = Pick<typeof AsyncStorage, "getItem" | "setItem">;
 
@@ -88,12 +108,16 @@ export class Diary {
     return this.put({ ...meal, id, loggedAt: now.toISOString() });
   }
 
-  /** Puts a meal in the diary as it is. Used to undo a removal. */
+  /** Puts a meal in the diary as it is, instead of any earlier version of it. */
   put(entry: MealEntry): Promise<MealEntry> {
     return this.change(async () => {
-      const key = dayOf(entry, localDateOf(this.clock()));
-      const saved = await this.read(key);
-      await this.write(key, [...saved.filter((meal) => meal.id !== entry.id), entry]);
+      const day = dayOf(entry, localDateOf(this.clock()));
+      for (const key of keysAround(day)) {
+        const saved = await this.read(key);
+        const others = saved.filter((meal) => meal.id !== entry.id);
+        if (key === day) await this.write(key, [...others, entry]);
+        else if (others.length < saved.length) await this.write(key, others);
+      }
       return entry;
     });
   }

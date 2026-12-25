@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Text, View, TouchableOpacity, ScrollView, ImageBackground, Platform, Alert, TextInput, ActivityIndicator,
+  Text, View, TouchableOpacity, ScrollView, ImageBackground, Platform, Alert, TextInput,
 } from "react-native";
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -27,6 +27,7 @@ import {
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { useTraining } from "@/lib/training/training-provider";
 import { PALETTES, UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
 
@@ -611,7 +612,7 @@ export default function StreakDetailsScreen() {
                 }}
               >
                 {freezing ? (
-                  <ActivityIndicator size="small" color={UI.sky} />
+                  <Spinner size="small" color={UI.sky} />
                 ) : (
                   <>
                     <Text style={{ fontSize: 16 }}>❄️</Text>

@@ -1,7 +1,7 @@
 /** The AI coach: one chat, kept on this phone. */
 import React, { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, View } from "react-native";
-import { Button, CutBox, Divider, Header, IconButton, ListRow, Notice, Screen, Sheet, Surface, Text, TextField } from "@/components/ds";
+import { View } from "react-native";
+import { Button, CutBox, Divider, Header, IconButton, ListRow, Notice, Screen, Sheet, Spinner, Surface, Text, TextField } from "@/components/ds";
 import { UI } from "@/constants/ui-colors";
 import { cut, space } from "@/design/tokens";
 import type { ChatMessage } from "@/lib/coach/chat-store";
@@ -66,7 +66,7 @@ export default function CoachScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: UI.canvas }}>
+    <>
       <Screen
         header={<Header back title={started ? "Coach" : undefined} right={started ? <IconButton icon="delete-outline" label="Clear this chat" onPress={() => setClearing(true)} /> : null} />}
         title={started ? undefined : "Ask the coach."}
@@ -94,7 +94,7 @@ export default function CoachScreen() {
         {messages?.map((message, index) => <Bubble key={index} {...message} />)}
         {waiting ? (
           <View accessible accessibilityLiveRegion="polite" accessibilityLabel="The coach is thinking" style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-            <ActivityIndicator color={UI.selected} />
+            <Spinner color={UI.selected} />
             <Text tone="muted">Thinking</Text>
           </View>
         ) : null}
@@ -112,6 +112,6 @@ export default function CoachScreen() {
         />
         <Button label="Keep it" variant="ghost" onPress={() => setClearing(false)} />
       </Sheet>
-    </KeyboardAvoidingView>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Text, View, TouchableOpacity, ScrollView, ImageBackground,
-  ActivityIndicator, Dimensions, Platform, TextInput,
+ Dimensions, Platform, TextInput,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
@@ -18,7 +18,7 @@ import {
 } from "@/lib/health-report-generator";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
-import { Notice } from "@/components/ds";
+import { Notice, Spinner } from "@/components/ds";
 import { PALETTES, UI } from "@/constants/ui-colors";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
@@ -489,7 +489,7 @@ export default function HealthTrendsScreen() {
           {/* Chart */}
           {loading ? (
             <View style={{ height: 200, alignItems: "center", justifyContent: "center" }}>
-              <ActivityIndicator color={currentConfig.color} size="large" />
+              <Spinner color={currentConfig.color} size="large" />
               <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 8 }}>
                 Loading health data...
               </Text>
@@ -698,7 +698,7 @@ export default function HealthTrendsScreen() {
               onPress={() => handleExport("share")}
             >
               {exporting ? (
-                <ActivityIndicator color={UI.bg} size="small" />
+                <Spinner color={UI.bg} size="small" />
               ) : (
                 <MaterialIcons name="share" size={16} color={UI.bg} />
               )}

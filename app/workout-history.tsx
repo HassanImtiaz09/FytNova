@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Text, View, TouchableOpacity, FlatList, ImageBackground,
-  Platform, TextInput, ActivityIndicator, Alert,
+  Platform, TextInput, Alert,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
@@ -13,6 +13,7 @@ import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { useTraining } from "@/lib/training/training-provider";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
 
@@ -412,7 +413,7 @@ export default function WorkoutHistoryScreen() {
           {/* ═══ Workout List ═══ */}
           {loading ? (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-              <ActivityIndicator color={UI.gold} size="large" />
+              <Spinner color={UI.gold} size="large" />
             </View>
           ) : filteredEntries.length === 0 ? (
             <EmptyState

@@ -168,8 +168,8 @@ function PickRow({ exercise, place, onPress }: { exercise: ExerciseInfo; place: 
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: place > 0 }}
+      accessibilityRole="button"
+      accessibilityState={{ selected: place > 0 }}
       accessibilityLabel={`${exercise.name}. ${detail}${place > 0 ? `. Number ${place}` : ""}`}
       style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: size.primaryButton, paddingVertical: space.sm }}
     >

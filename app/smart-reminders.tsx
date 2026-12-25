@@ -7,7 +7,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   Text, View, TouchableOpacity, ScrollView, StyleSheet,
-  Switch, ActivityIndicator, Alert, Platform,
+  Switch, Alert, Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -23,6 +23,7 @@ import {
 } from "@/lib/smart-reminders";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -71,7 +72,7 @@ export default function SmartRemindersScreen() {
     return (
       <ScreenContainer edges={["top", "left", "right", "bottom"]}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <Spinner size="large" color={colors.primary} />
         </View>
       </ScreenContainer>
     );
@@ -92,7 +93,7 @@ export default function SmartRemindersScreen() {
             <MaterialIcons name="arrow-back" size={24} color={colors.foreground} />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: colors.foreground }]}>Smart Reminders</Text>
-          {saving && <ActivityIndicator size="small" color={colors.primary} />}
+          {saving && <Spinner size="small" color={colors.primary} />}
         </View>
 
         {/* Description */}

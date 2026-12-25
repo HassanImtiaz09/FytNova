@@ -7,7 +7,6 @@ import {
   TextInput,
   Image,
   Alert,
-  ActivityIndicator,
   ImageBackground,
   StyleSheet,
   FlatList,
@@ -23,6 +22,7 @@ import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const HERO_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/golden-social-bg-6XESYMXaHwooBovbKXUgYi.webp";
 
@@ -252,7 +252,7 @@ export default function SocialFeedScreen() {
 
           {feedQuery.isLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator color={UI.recovery} size="large" />
+              <Spinner color={UI.recovery} size="large" />
               <Text style={styles.loadingText}>Loading community feed...</Text>
             </View>
           ) : (
@@ -365,7 +365,7 @@ export default function SocialFeedScreen() {
             <Text style={styles.modalTitle}>Share Progress</Text>
             <TouchableOpacity onPress={handlePost} disabled={posting}>
               {posting ? (
-                <ActivityIndicator color={UI.recovery} size="small" />
+                <Spinner color={UI.recovery} size="small" />
               ) : (
                 <Text style={styles.modalPost}>Post</Text>
               )}

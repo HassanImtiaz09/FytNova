@@ -1,8 +1,9 @@
 import React, { useEffect } from "react";
 import { UI } from "@/constants/ui-colors";
-import { View, ActivityIndicator } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
+import { Spinner } from "@/components/ds";
 
 export default function LogoutScreen() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function LogoutScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: UI.canvas, alignItems: "center", justifyContent: "center" }}>
-      <ActivityIndicator size="large" color={UI.recovery} />
+      <Spinner size="large" color={UI.recovery} />
     </View>
   );
 }

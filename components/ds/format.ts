@@ -20,12 +20,31 @@ export function spokenTime(ms: number): string {
   return parts.join(" ");
 }
 
+export function roundTo(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
 /** Reads "12,5" and "12.5" alike. Null for an empty or unusable entry. */
 export function parseEntry(text: string, decimals: number): number | null {
   const cleaned = text.trim().replace(",", ".");
   if (!/^\d*\.?\d*$/.test(cleaned) || !/\d/.test(cleaned)) return null;
-  const factor = 10 ** decimals;
-  return Math.round(Number(cleaned) * factor) / factor;
+  return roundTo(Number(cleaned), decimals);
+}
+
+export interface NumberLimits {
+  min: number;
+  max: number;
+  decimals: number;
+}
+
+export const within = (value: number, { min, max, decimals }: NumberLimits) => Math.min(max, Math.max(min, roundTo(value, decimals)));
+
+/** What someone has typed so far: a number within the limits, null for an empty box, undefined for something that is no number. */
+export function typedNumber(text: string, limits: NumberLimits): number | null | undefined {
+  if (text.trim() === "") return null;
+  const typed = parseEntry(text, limits.decimals);
+  return typed === null ? undefined : within(typed, limits);
 }
 
 /** "1 workout", "3 workouts" */

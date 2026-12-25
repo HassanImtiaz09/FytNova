@@ -1,26 +1,21 @@
-import React, { useState } from "react";
+import React from "react";
 import { TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { UI } from "@/constants/ui-colors";
 import { cut, font, size, space } from "@/design/tokens";
 import { useThemeScheme } from "@/lib/theme-provider";
 import { CutBox } from "./cut-box";
-import { parseEntry } from "./format";
+import { within } from "./format";
 import { PressableScale } from "./pressable-scale";
 import { Text } from "./text";
 import { NO_BROWSER_OUTLINE, useFieldFocus } from "./use-field-focus";
+import { useTypedNumber, type TypedNumberProps } from "./use-typed-number";
 
-export interface StepperProps {
+export interface StepperProps extends TypedNumberProps {
   label: string;
-  /** Null shows an empty box: nothing has been entered yet. */
-  value: number | null;
-  onChange: (value: number | null) => void;
   step?: number;
-  min?: number;
-  max?: number;
   /** Where the + button starts from when the box is empty. */
   startAt?: number;
-  decimals?: number;
   disabled?: boolean;
 }
 
@@ -29,24 +24,11 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, max = 9999,
   "use no memo"; // colours come from a mutable palette, so skip compiler caching
   useThemeScheme(); // re-render with the new palette when the theme changes
   const focus = useFieldFocus();
-  const [draft, setDraft] = useState<string | null>(null);
-  const clamp = (n: number) => Math.min(max, Math.max(min, n));
-  const factor = 10 ** decimals;
-
+  const entry = useTypedNumber({ value, onChange, min, max, decimals });
   const nudge = (direction: 1 | -1) => {
-    const from = draft !== null ? parseEntry(draft, decimals) : value;
-    const next = from === null ? (startAt ?? min) : from + direction * step;
-    setDraft(null);
-    onChange(clamp(Math.round(next * factor) / factor));
+    entry.finish();
+    onChange(within(value === null ? (startAt ?? min) : value + direction * step, { min, max, decimals }));
   };
-  const commit = () => {
-    if (draft === null) return;
-    const typed = parseEntry(draft, decimals);
-    setDraft(null);
-    if (draft.trim() === "") onChange(null);
-    else if (typed !== null) onChange(clamp(typed));
-  };
-  const shown = draft ?? (value === null ? "" : String(value));
 
   const nudgeButton = (direction: 1 | -1) => {
     const blocked = disabled || (value !== null && (direction === 1 ? value >= max : value <= min));
@@ -69,14 +51,14 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, max = 9999,
       <CutBox cut={cut.chip} fill={UI.surface} {...focus.frame()} style={{ flexDirection: "row", alignItems: "center" }}>
         {nudgeButton(-1)}
         <TextInput
-          value={shown}
-          onChangeText={setDraft}
+          value={entry.text}
+          onChangeText={entry.type}
           onFocus={focus.onFocus}
           onBlur={() => {
             focus.onBlur();
-            commit();
+            entry.finish();
           }}
-          onSubmitEditing={commit}
+          onSubmitEditing={entry.finish}
           editable={!disabled}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
           returnKeyType="done"
@@ -85,7 +67,7 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, max = 9999,
           placeholderTextColor={UI.textSecondary}
           accessibilityLabel={label}
           maxFontSizeMultiplier={1.5}
-          style={{ ...NO_BROWSER_OUTLINE, flex: 1, minWidth: 0, minHeight: size.primaryButton, textAlign: "center", color: UI.text, fontFamily: font.bold, fontSize: shown ? 24 : 16, fontVariant: ["tabular-nums"], padding: 0 }}
+          style={{ ...NO_BROWSER_OUTLINE, flex: 1, minWidth: 0, minHeight: size.primaryButton, textAlign: "center", color: UI.text, fontFamily: font.bold, fontSize: entry.text ? 24 : 16, fontVariant: ["tabular-nums"], padding: 0 }}
         />
         {nudgeButton(1)}
       </CutBox>

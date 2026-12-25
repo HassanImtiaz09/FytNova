@@ -41,8 +41,7 @@ import { UI, C } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { trpc } from "@/lib/trpc";
 import { playVoiceAudio, stopVoiceAudio } from "@/lib/voice-playback";
-import { ActivityIndicator } from "react-native";
-
+import { Spinner } from "@/components/ds";
 const VOICE_MODES: VoiceCoachMode[] = [
   "full",
   "cues_only",
@@ -350,7 +349,7 @@ export default function VoiceCoachSettingsScreen() {
                           }}
                         >
                           {previewLoading === voice.voiceId ? (
-                            <ActivityIndicator size="small" color={C.gold} />
+                            <Spinner size="small" color={C.gold} />
                           ) : (
                             <MaterialIcons name="play-arrow" size={20} color={C.gold} />
                           )}

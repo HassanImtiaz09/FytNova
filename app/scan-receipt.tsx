@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { View, Text, FlatList, TouchableOpacity, Alert, ActivityIndicator, Platform, TextInput, Modal, ScrollView, ImageBackground} from "react-native";
+import { View, Text, FlatList, TouchableOpacity, Alert, Platform, TextInput, Modal, ScrollView, ImageBackground} from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
@@ -15,6 +15,7 @@ import { UI, SF } from "@/constants/ui-colors";
 import { useAiProblem } from "@/components/ai-problem";
 import { cameraAllowed } from "@/lib/camera-allowed";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 interface ReceiptItem {
   name: string;
   quantity: number;
@@ -269,7 +270,7 @@ export default function ScanReceiptScreen() {
       {scanning && (
         <View style={styles.scanningSection}>
           {receiptImage && <Image source={{ uri: receiptImage }} style={styles.receiptPreview} contentFit="cover" />}
-          <ActivityIndicator color={SF.orange} size="large" style={{ marginTop: 16 }} />
+          <Spinner color={SF.orange} size="large" style={{ marginTop: 16 }} />
           <Text style={styles.scanningText}>Reading receipt...</Text>
         </View>
       )}

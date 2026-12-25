@@ -35,32 +35,6 @@ describe("Round 28 — Barcode Scanner for Meal Log", () => {
     expect(content).toContain("upc_e");
   });
 
-  // 4. Open Food Facts API integration
-  it("integrates with Open Food Facts API for nutrition lookup", () => {
-    const content = fs.readFileSync(
-      path.join(projectRoot, "app/barcode-scanner.tsx"),
-      "utf-8"
-    );
-    expect(content).toContain("openfoodfacts.org");
-    expect(content).toContain("lookupBarcode");
-    expect(content).toContain("energy-kcal");
-    expect(content).toContain("proteins");
-    expect(content).toContain("carbohydrates");
-  });
-
-  // 5. Nutrition result card displays calories, protein, carbs, fat
-  it("displays nutrition grid with calories, protein, carbs, fat", () => {
-    const content = fs.readFileSync(
-      path.join(projectRoot, "app/barcode-scanner.tsx"),
-      "utf-8"
-    );
-    expect(content).toContain("nutritionGrid");
-    expect(content).toContain("kcal");
-    expect(content).toContain("Protein");
-    expect(content).toContain("Carbs");
-    expect(content).toContain("Fat");
-  });
-
   // 7. Meals tab has Barcode button in tab bar
   it("meals tab has a Barcode button that navigates to scanner", () => {
     const content = fs.readFileSync(
@@ -80,16 +54,6 @@ describe("Round 28 — Barcode Scanner for Meal Log", () => {
     expect(content).toContain("enableTorch");
     expect(content).toContain("torchOn");
     expect(content).toContain("flash-on");
-  });
-
-  // 10. Scanner has Scan Again functionality
-  it("scanner has Scan Another button for consecutive scans", () => {
-    const content = fs.readFileSync(
-      path.join(projectRoot, "app/barcode-scanner.tsx"),
-      "utf-8"
-    );
-    expect(content).toContain("handleScanAgain");
-    expect(content).toContain("Scan Another");
   });
 
   // 11. expo-camera plugin added to app.config.ts

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   Text, View, TouchableOpacity, ScrollView, TextInput,
-  Platform, Alert, ActivityIndicator, ImageBackground,
+  Platform, Alert, ImageBackground,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/goal-tracking";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
 
@@ -66,7 +67,7 @@ export default function WeeklyGoalsScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: SF.bg, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={SF.gold} size="large" />
+        <Spinner color={SF.gold} size="large" />
       </View>
     );
   }
@@ -300,7 +301,7 @@ export default function WeeklyGoalsScreen() {
               }}
             >
               {saving ? (
-                <ActivityIndicator color={SF.bg} size="small" />
+                <Spinner color={SF.bg} size="small" />
               ) : (
                 <MaterialIcons name="check" size={20} color={SF.bg} />
               )}

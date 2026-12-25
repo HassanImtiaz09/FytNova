@@ -7,7 +7,7 @@
 import React, { useState, useEffect } from "react";
 import {
   ScrollView, Text, View, TouchableOpacity,
-  StyleSheet, Platform, ActivityIndicator,
+  StyleSheet, Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -19,6 +19,7 @@ import {
 } from "@/lib/offline-workout-cache";
 import { UI, C } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 
 export default function OfflineCacheScreen() {
   const router = useRouter();
@@ -68,7 +69,7 @@ export default function OfflineCacheScreen() {
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={s.loadingContainer}>
-            <ActivityIndicator size="large" color={C.gold} />
+            <Spinner size="large" color={C.gold} />
           </View>
         ) : status ? (
           <>
@@ -174,7 +175,7 @@ export default function OfflineCacheScreen() {
                 disabled={caching}
               >
                 {caching ? (
-                  <ActivityIndicator size="small" color={C.gold} />
+                  <Spinner size="small" color={C.gold} />
                 ) : (
                   <MaterialIcons name="cached" size={18} color={C.gold} />
                 )}

@@ -24,6 +24,8 @@ export function IconTile({ icon, color, size: side = 44 }: { icon: IconName; col
 
 export interface ListRowProps {
   icon?: IconName;
+  /** Replaces the icon, with a photo for example. */
+  leading?: React.ReactNode;
   title: string;
   subtitle?: string;
   /** Short text at the right, such as "3 × 10". */
@@ -36,12 +38,12 @@ export interface ListRowProps {
 }
 
 /** A row with an icon, title, detail and value. It shows a chevron only when it opens something. */
-export function ListRow({ icon, title, subtitle, value, onPress, accent, disabled, trailing }: ListRowProps) {
+export function ListRow({ icon, leading, title, subtitle, value, onPress, accent, disabled, trailing }: ListRowProps) {
   "use no memo";
   useThemeScheme();
   const content = (
     <>
-      {icon ? <IconTile icon={icon} color={accent} size={40} /> : null}
+      {leading ?? (icon ? <IconTile icon={icon} color={accent} size={40} /> : null)}
       <View style={{ flex: 1 }}>
         <Text variant="bodyStrong">{title}</Text>
         {subtitle ? <Text variant="label" tone="muted">{subtitle}</Text> : null}

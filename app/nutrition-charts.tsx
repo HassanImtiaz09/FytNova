@@ -8,7 +8,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   Platform, ImageBackground} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,6 +21,7 @@ import { GOLDEN_PANTRY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrou
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 type ViewMode = "daily" | "weekly";
 
 interface DaySummary {
@@ -160,7 +160,7 @@ export default function NutritionChartsScreen() {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={UI.gold} size="large" style={{ marginTop: 60 }} />
+          <Spinner color={UI.gold} size="large" style={{ marginTop: 60 }} />
         ) : (
           <>
             {/* Calorie Bar Chart */}

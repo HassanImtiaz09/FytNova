@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cutBoxPath } from "../components/ds/cut-box-path";
-import { clockText, counted, listed, parseEntry, spokenTime } from "../components/ds/format";
+import { clockText, counted, listed, parseEntry, spokenTime, typedNumber, within } from "../components/ds/format";
 import { PALETTES, setUIColorScheme, UI } from "../constants/ui-colors";
 import { contrast } from "../design/contrast";
 import { themeColors } from "../theme.config";
@@ -55,6 +57,23 @@ describe("cut corners", () => {
   });
 });
 
+describe("parts that are left out on purpose", () => {
+  // Both were new on the pages that closed the app on a real phone on 25 December 2026. Neither is proven guilty.
+  const files = ["app", "components"].flatMap((folder) =>
+    readdirSync(join(__dirname, "..", folder), { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".tsx")).map((name) => join(folder, name)),
+  );
+  const containing = (pattern: RegExp) => files.filter((name) => pattern.test(readFileSync(join(__dirname, "..", name), "utf8")));
+
+  it("uses our own spinner instead of the phone's", () => {
+    expect(files.length).toBeGreaterThan(100);
+    expect(containing(/\bActivityIndicator\b/)).toEqual([]);
+  });
+
+  it("describes on-and-off choices as selected buttons, not as tick boxes", () => {
+    expect(containing(/["']checkbox["']/)).toEqual([]);
+  });
+});
+
 describe("times and typed numbers", () => {
   it("writes times the way a clock shows them and the way they are said", () => {
     expect([0, 5_000, 65_999, 3_729_000, -10].map(clockText)).toEqual(["0:00", "0:05", "1:05", "1:02:09", "0:00"]);
@@ -69,5 +88,14 @@ describe("times and typed numbers", () => {
   it("reads commas and points, and refuses what is not a number", () => {
     expect([parseEntry("12,5", 2), parseEntry(" 12.5 ", 2), parseEntry("7.126", 2), parseEntry("8.6", 0), parseEntry(".5", 1)]).toEqual([12.5, 12.5, 7.13, 9, 0.5]);
     for (const text of ["", ".", "-3", "1e5", "ten", "1.2.3"]) expect(parseEntry(text, 2), text).toBeNull();
+  });
+
+  it("counts a number from the first digit, because tapping a button does not leave the box on a phone", () => {
+    const weight = { min: 0, max: 1000, decimals: 2 };
+    expect(["6", "62", "62.", "62.5"].map((text) => typedNumber(text, weight))).toEqual([6, 62, 62, 62.5]);
+    expect([typedNumber("", weight), typedNumber("  ", weight)]).toEqual([null, null]); // Empty is not 0.
+    expect([typedNumber("-", weight), typedNumber("abc", weight)]).toEqual([undefined, undefined]); // Keeps what was there.
+    expect([typedNumber("5000", weight), typedNumber("0", { min: 1, max: 50, decimals: 0 })]).toEqual([1000, 1]);
+    expect([within(0.1 + 0.2, weight), within(2.345, { min: 0, max: 9, decimals: 1 })]).toEqual([0.3, 2.3]);
   });
 });

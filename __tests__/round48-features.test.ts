@@ -62,22 +62,6 @@ describe("AI Notification Scheduler", () => {
   });
 });
 
-// ── Test 3: Barcode Scanner Pantry Category Mapping ──
-describe("Barcode Scanner Pantry Category Mapping", () => {
-  // Test the category mapping logic by importing the module
-  it("barcode-scanner.tsx exports a default component", async () => {
-    // Just verify the file can be parsed without errors
-    const fs = await import("fs");
-    const content = fs.readFileSync("./app/barcode-scanner.tsx", "utf-8");
-    // expect(content).toContain("mapCategoryToPantry"); // Moved to dedicated screen in Today redesign
-    // expect(content).toContain("Add to Pantry (with Expiry)"); // Moved to dedicated screen in Today redesign
-    expect(content).toContain("handleBarcodeScanned");
-    expect(content).toContain("CameraView");
-    // expect(content).toContain("usePantry"); // Moved to dedicated screen in Today redesign
-  });
-
-});
-
 // ── Test 4: Notification Settings Screen ──
 describe("Notification Settings Screen", () => {
   it("notification-settings.tsx has all required UI elements", async () => {

@@ -1,9 +1,9 @@
 /** Where the browser returns to after signing in. */
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { GuestMigrationModal } from "@/components/guest-migration-modal";
-import { Button, Notice, Screen, Text, Wordmark } from "@/components/ds";
+import { Button, Notice, Screen, Spinner, Text, Wordmark } from "@/components/ds";
 import { UI } from "@/constants/ui-colors";
 import { space } from "@/design/tokens";
 import { finishSignIn } from "@/lib/account/sign-in";
@@ -50,7 +50,7 @@ export default function SignInCallback() {
         <Notice tone="warning" title="Sign-in did not finish" body="Nothing on this phone has changed. Check your connection and try again." />
       ) : (
         <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.lg, paddingVertical: space.huge }}>
-          <ActivityIndicator size="large" color={UI.selected} />
+          <Spinner size="large" color={UI.selected} />
           <Text variant="section">Signing you in</Text>
         </View>
       )}

@@ -1,5 +1,5 @@
 /** Builds the weekly plan: ready-made on the phone, or written by AI. */
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button, Chip, Header, Notice, Screen, Text } from "@/components/ds";
@@ -22,7 +22,8 @@ export default function PlanSetupScreen() {
   const preferences = usePreferences();
   const generate = trpc.workoutPlan.generate.useMutation();
   const [choice, setChoice] = useState<{ goal?: Goal; place?: Place; weekdays?: number[] }>({});
-  const [busy, setBusy] = useState<"ready" | "ai" | null>(null);
+  const [writing, setWriting] = useState(false);
+  const saving = useRef(false);
   const [problem, setProblem] = useState<{ title: string; body: string } | null>(null);
 
   const current = (plan?.schedule ?? []).filter((day) => !isRestDay(day)).map((day) => WEEKDAYS.indexOf(day.day as (typeof WEEKDAYS)[number]));
@@ -30,33 +31,38 @@ export default function PlanSetupScreen() {
   const place = choice.place ?? placeFrom(preferences);
   const weekdays = choice.weekdays ?? (current.length > 0 ? current.slice(0, MAX_DAYS) : DAYS_FOR[preferences?.daysPerWeek ?? 3] ?? DEFAULT_DAYS);
 
-  const run = async (how: "ready" | "ai", make: () => Promise<void>) => {
-    setBusy(how);
-    setProblem(null);
+  /** Back to Home or Train, wherever the person came from. Both show the new plan. */
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/plans" as never));
+
+  /** Saving on the phone takes a moment too short to show, so the page stays as it is until it closes. */
+  const saveReadyMade = async () => {
+    if (saving.current) return;
+    saving.current = true;
     try {
-      await make();
-      router.dismissTo("/(tabs)/plans" as never);
-    } catch (error) {
-      setProblem(
-        how === "ai"
-          ? { title: AI_TROUBLE[aiTrouble(error)].title, body: "Your plan has not changed. A ready-made plan works at any time, also without a connection." }
-          : { title: "The plan was not saved", body: "Please try again." },
-      );
-    } finally {
-      setBusy(null);
+      await planStore.savePlan({ schedule: buildStarterPlan({ goal, place, weekdays }) });
+      leave();
+    } catch {
+      saving.current = false;
+      setProblem({ title: "The plan was not saved", body: "Please try again." });
     }
   };
-
-  const saveReadyMade = () => run("ready", () => planStore.savePlan({ schedule: buildStarterPlan({ goal, place, weekdays }) }));
-  const askAi = () =>
-    run("ai", () =>
-      planStore.build(async () => {
+  const askAi = async () => {
+    setWriting(true);
+    setProblem(null);
+    try {
+      await planStore.build(async () => {
         const written = await generate.mutateAsync({ goal, workoutStyle: STYLE_FOR[place], daysPerWeek: weekdays.length });
         const sessions = splitSchedule(written.schedule).days.filter((day) => !isRestDay(day));
         if (sessions.length === 0) throw new Error("The plan came back empty.");
         return { ...written, schedule: placeOnDays(sessions, weekdays) };
-      }),
-    );
+      });
+      leave();
+    } catch (error) {
+      setProblem({ title: AI_TROUBLE[aiTrouble(error)].title, body: "Your plan has not changed. A ready-made plan works at any time, also without a connection." });
+    } finally {
+      setWriting(false);
+    }
+  };
 
   return (
     <Screen
@@ -65,14 +71,14 @@ export default function PlanSetupScreen() {
       subtitle="You can change any of this later."
       footer={
         <>
-          <Button label={plan ? "Replace my plan" : "Create my plan"} onPress={saveReadyMade} loading={busy === "ready"} disabled={!ready || busy === "ai"} fullWidth />
+          <Button label={plan ? "Replace my plan" : "Create my plan"} onPress={saveReadyMade} disabled={!ready || writing} fullWidth />
           <Button
-            label={busy === "ai" ? "Writing your plan" : "Write one with AI"}
+            label={writing ? "Writing your plan" : "Write one with AI"}
             icon="auto-awesome"
             variant="secondary"
             onPress={askAi}
-            loading={busy === "ai"}
-            disabled={!ready || busy === "ready"}
+            loading={writing}
+            disabled={!ready}
             fullWidth
           />
         </>

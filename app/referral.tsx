@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  View, Text, TouchableOpacity, ScrollView, Alert, Clipboard, ImageBackground, ActivityIndicator,
+  View, Text, TouchableOpacity, ScrollView, Alert, Clipboard, ImageBackground,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useGuestAuth } from "@/lib/guest-auth";

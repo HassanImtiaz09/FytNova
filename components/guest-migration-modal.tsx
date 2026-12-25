@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from "react";
 import {
   View, Text, Modal, TouchableOpacity,
-  ActivityIndicator, Dimensions,
+ Dimensions,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
@@ -18,6 +18,7 @@ import {
   type GuestUploadFn,
   type MigrationResult,
 } from "@/lib/guest-data-migration";
+import { Spinner } from "@/components/ds";
 
 const { width: W } = Dimensions.get("window");
 
@@ -69,7 +70,7 @@ export function GuestMigrationModal({ visible, onClose, uploadFn }: Props) {
         <View style={styles.card}>
           {phase === "checking" && (
             <>
-              <ActivityIndicator color={UI.gold} size="large" />
+              <Spinner color={UI.gold} size="large" />
               <Text style={styles.title}>Checking for existing data...</Text>
             </>
           )}
@@ -109,7 +110,7 @@ export function GuestMigrationModal({ visible, onClose, uploadFn }: Props) {
 
           {phase === "migrating" && (
             <>
-              <ActivityIndicator color={UI.gold} size="large" />
+              <Spinner color={UI.gold} size="large" />
               <Text style={styles.title}>Importing your data...</Text>
               <Text style={styles.desc}>This may take a moment.</Text>
             </>

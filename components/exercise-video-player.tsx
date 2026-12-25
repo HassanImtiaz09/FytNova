@@ -22,7 +22,6 @@
  */
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   View,
@@ -30,6 +29,7 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 interface ExerciseVideoPlayerProps {
   /** Animated GIF URL from ExerciseDB CDN (or any public GIF/image URL) */
@@ -62,7 +62,7 @@ export function ExerciseVideoPlayer({
     <View style={[styles.container, { height }, style]}>
       {loading && !hasError && (
         <View style={[StyleSheet.absoluteFill, styles.loadingOverlay]}>
-          <ActivityIndicator color={UI.gold} size="small" />
+          <Spinner color={UI.gold} size="small" />
         </View>
       )}
       {hasError ? (

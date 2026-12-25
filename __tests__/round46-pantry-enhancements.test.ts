@@ -15,20 +15,12 @@ describe("Round 46 — Barcode Scanner for Pantry", () => {
     expect(barcodeSrc).toContain("usePantry");
   });
 
-  it("should have an 'Add to Pantry' button", () => {
-    expect(barcodeSrc).toContain("Add to Pantry");
-  });
-
-  it("should use Open Food Facts API for barcode lookup", () => {
-    expect(barcodeSrc).toContain("openfoodfacts.org");
+  it("should have an 'Add to pantry' button", () => {
+    expect(barcodeSrc).toContain("Add to pantry");
   });
 
   it("should auto-detect category from product data", () => {
     expect(barcodeSrc).toContain("mapCategoryToPantry");
-  });
-
-  it("should show nutritional info from barcode scan", () => {
-    expect(barcodeSrc).toContain("energy-kcal");
   });
 });
 

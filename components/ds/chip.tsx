@@ -2,6 +2,7 @@ import React from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { UI } from "@/constants/ui-colors";
 import { cut, size, space, withAlpha } from "@/design/tokens";
+import { noted } from "@/lib/last-steps/last-steps";
 import { useThemeScheme } from "@/lib/theme-provider";
 import { CutBox } from "./cut-box";
 import { PressableScale } from "./pressable-scale";
@@ -13,8 +14,8 @@ export interface ChipProps {
   onPress?: () => void;
   disabled?: boolean;
   icon?: keyof typeof MaterialIcons.glyphMap;
-  /** `radio` when only one of a group can be chosen. */
-  role?: "radio" | "checkbox" | "button";
+  /** `radio` when only one of a group can be chosen. Otherwise it is read as a button that is selected or not. */
+  role?: "radio" | "button";
 }
 
 /** A choice. Selection shows as an outline and a tick, never colour alone. */
@@ -24,12 +25,12 @@ export function Chip({ label, selected, onPress, disabled, icon, role = "button"
   const ink = disabled ? UI.textSecondary : selected ? UI.selected : UI.text;
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={noted("a choice", onPress)} // Which one can be private, such as an injury.
       disabled={disabled}
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={role === "button" ? { selected: !!selected, disabled: !!disabled } : { checked: !!selected, disabled: !!disabled }}
-      style={{ alignSelf: "flex-start", maxWidth: "100%" }}
+      accessibilityState={{ [role === "radio" ? "checked" : "selected"]: !!selected, ...(disabled ? { disabled } : null) }}
+      style={{ alignSelf: "flex-start", flexShrink: 1 }}
     >
       <CutBox
         cut={cut.chip}

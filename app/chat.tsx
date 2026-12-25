@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView,
-  Platform, StyleSheet, Alert, ImageBackground, ActivityIndicator, Modal,
+  Platform, StyleSheet, Alert, ImageBackground, Modal,
   Image, Dimensions,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -26,6 +26,7 @@ import {
 import { GOLDEN_SOCIAL, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
@@ -499,7 +500,7 @@ export default function ChatScreen() {
           {/* Messages */}
           {loading ? (
             <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-              <ActivityIndicator size="large" color={SF.gold} />
+              <Spinner size="large" color={SF.gold} />
               <Text style={{ color: SF.muted, marginTop: 12, fontSize: 13 }}>Loading messages...</Text>
             </View>
           ) : (
@@ -574,7 +575,7 @@ export default function ChatScreen() {
               disabled={!inputText.trim() || sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color="#000" />
+                <Spinner size="small" color="#000" />
               ) : (
                 <MaterialIcons name="send" size={20} color="#000" />
               )}

@@ -32,6 +32,7 @@ export const DESTINATIONS: Destination[] = [
   { title: "Find a gym", route: "/gym-finder", icon: "place", words: "nearby map location" },
   { title: "Form check", route: "/form-checker", icon: "videocam", words: "technique video camera" },
 
+  { title: "Log a meal", route: "/log-meal", icon: "edit", words: "food eat calories by hand manual diary add" },
   { title: "Scan a barcode", route: "/barcode-scanner", icon: "qr-code-scanner", words: "food label product" },
   { title: "Scan a receipt", route: "/scan-receipt", icon: "receipt-long", words: "groceries shopping" },
   { title: "Pantry", route: "/pantry", icon: "kitchen", words: "ingredients cupboard fridge" },

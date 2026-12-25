@@ -7,7 +7,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, Dimensions, Platform, ActivityIndicator,
+  ScrollView, Text, View, TouchableOpacity, Dimensions, Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -25,6 +25,7 @@ import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { useTraining } from "@/lib/training/training-provider";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
+import { Spinner } from "@/components/ds";
 
 const { width: SCREEN_W } = Dimensions.get("window");
 const CHART_W = SCREEN_W - 48;
@@ -195,7 +196,7 @@ export default function WorkoutAnalyticsScreen() {
       <ScrollView contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={s.loadingContainer}>
-            <ActivityIndicator size="large" color={C.gold} />
+            <Spinner size="large" color={C.gold} />
             <Text style={s.loadingText}>Loading analytics...</Text>
           </View>
         ) : (

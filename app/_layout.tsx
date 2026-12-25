@@ -1,8 +1,8 @@
 import "@/global.css";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
@@ -33,6 +33,8 @@ import { extractReferralCodeFromUrl, storePendingReferralCode } from "@/lib/refe
 import { AiProblemProvider } from "@/components/ai-problem";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { useOtaUpdate } from "@/hooks/use-ota-update";
+import { lastSteps } from "@/lib/last-steps/last-steps";
+import { writeDownSteps } from "@/lib/last-steps/phone";
 import { ReminderSync } from "@/lib/reminders/use-reminders";
 import { defineBackgroundHealthSyncTask, registerBackgroundHealthSync } from "@/lib/background-health-sync";
 
@@ -56,6 +58,8 @@ import { Doto_900Black } from "@expo-google-fonts/doto/900Black";
 defineBackgroundHealthSyncTask();
 
 SplashScreen.preventAutoHideAsync();
+
+writeDownSteps();
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -159,6 +163,13 @@ function Pages() {
   );
 }
 
+/** Writes down which page is open, for when the app closes by itself. */
+function PageNotes() {
+  const page = useSegments().join("/");
+  useLayoutEffect(() => lastSteps.note(`opened ${page || "the first page"}`), [page]);
+  return null;
+}
+
 /** Clock and battery stay readable on both themes. */
 function ThemedStatusBar() {
   return <StatusBar style={useThemeScheme() === "dark" ? "light" : "dark"} />;
@@ -256,6 +267,7 @@ export default function RootLayout() {
           <TrainingProvider>
           <ReminderSync />
           <AiProblemProvider>
+          <PageNotes />
           <Pages />
           <ThemedStatusBar />
           </AiProblemProvider>

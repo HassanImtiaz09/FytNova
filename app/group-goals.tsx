@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, Alert,
-  ActivityIndicator, ImageBackground, StyleSheet, TextInput, Modal,
+ ImageBackground, StyleSheet, TextInput, Modal,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useGuestAuth } from "@/lib/guest-auth";
@@ -29,6 +29,7 @@ import {
 import { loadOrCreateSocialCircle, type FriendProfile } from "@/lib/social-circle";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const HERO_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/golden-social-bg-6XESYMXaHwooBovbKXUgYi.webp";
 
@@ -235,7 +236,7 @@ export default function GroupGoalsScreen() {
 
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={UI.gold} />
+          <Spinner size="large" color={UI.gold} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>

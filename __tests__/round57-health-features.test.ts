@@ -150,7 +150,7 @@ describe("Health Trends Screen", () => {
   });
 
   it("has loading state indicator", () => {
-    expect(trends).toContain("ActivityIndicator");
+    expect(trends).toContain("<Spinner");
     expect(trends).toContain("Loading health data");
   });
 

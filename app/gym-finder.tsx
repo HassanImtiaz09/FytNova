@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, ActivityIndicator, Alert, Linking, Platform, ImageBackground} from "react-native";
+  ScrollView, Text, View, TouchableOpacity, Alert, Linking, Platform, ImageBackground} from "react-native";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -9,6 +9,7 @@ import { GOLDEN_PRIMARY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgro
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 // Lazy-load react-native-maps only on native platforms to avoid web bundling errors
 let MapView: any = null;
 let Marker: any = null;
@@ -157,7 +158,7 @@ export default function GymFinderScreen() {
           onPress={() => location && fetchNearbyGyms(location, radius)}
           disabled={loading}
         >
-          {loading ? <ActivityIndicator size="small" color={UI.gold2} /> : <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12 }}>🔄 Refresh</Text>}
+          {loading ? <Spinner size="small" color={UI.gold2} /> : <Text style={{ color: UI.gold2, fontFamily: "DMSans_700Bold", fontSize: 12 }}>🔄 Refresh</Text>}
         </TouchableOpacity>
       </View>
 
@@ -250,7 +251,7 @@ export default function GymFinderScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         {loading && gyms.length === 0 ? (
           <View style={{ alignItems: "center", paddingTop: 40 }}>
-            <ActivityIndicator size="large" color={UI.gold} />
+            <Spinner size="large" color={UI.gold} />
             <Text style={{ color: UI.secondaryLight, fontSize: 13, marginTop: 12 }}>Finding gyms near you...</Text>
           </View>
         ) : gyms.length === 0 ? (

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet,
-  Platform, Switch, Alert, ActivityIndicator, Modal, ImageBackground} from "react-native";
+  Platform, Switch, Alert, Modal, ImageBackground} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import * as Notifications from "expo-notifications";
@@ -18,6 +18,7 @@ import { requestNotificationPermissions } from "@/lib/notifications";
 import { GOLDEN_PRIMARY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 // ── Time Picker Modal ──
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -265,7 +266,7 @@ export default function NotificationSettingsScreen() {
   if (loading || !prefs) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator color={SF.gold} size="large" />
+        <Spinner color={SF.gold} size="large" />
       </View>
     );
   }
@@ -477,7 +478,7 @@ export default function NotificationSettingsScreen() {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color={SF.bg} size="small" />
+            <Spinner color={SF.bg} size="small" />
           ) : (
             <MaterialIcons name="schedule" size={20} color={SF.bg} />
           )}

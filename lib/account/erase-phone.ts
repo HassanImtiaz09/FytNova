@@ -2,7 +2,7 @@
 import { DevSettings, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
-import * as Updates from "expo-updates";
+import { restartApp } from "@/lib/last-steps/phone";
 import { setReminders } from "@/lib/reminders/phone";
 import { closeTraining } from "@/lib/training/runtime";
 
@@ -19,7 +19,7 @@ async function eraseFiles(): Promise<void> {
 async function restart(): Promise<void> {
   if (Platform.OS === "web") window.location.assign("/");
   else if (__DEV__) DevSettings.reload();
-  else await Updates.reloadAsync();
+  else await restartApp();
 }
 
 /** Erases it all and restarts the app. Sign out first: this only covers the phone. */

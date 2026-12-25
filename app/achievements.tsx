@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, Modal,
-  ImageBackground, Platform, Share, ActivityIndicator,
+  ImageBackground, Platform, Share,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/achievements";
 import { AchievementUnlock } from "@/components/achievement-unlock";
 import { ShareMilestoneButton } from "@/components/share-milestone-button";
+import { Spinner } from "@/components/ds";
 
 // ── Types ────────────────────────────────────────────────────────────
 type FilterCategory = "all" | AchievementCategory;
@@ -130,7 +131,7 @@ export default function AchievementsScreen() {
         <View style={GOLDEN_OVERLAY_STYLE}>
           <ScreenContainer edges={["top", "left", "right"]}>
             <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-              <ActivityIndicator size="large" color={C.gold} />
+              <Spinner size="large" color={C.gold} />
               <Text style={{ color: C.muted, marginTop: 12, fontSize: 14 }}>Loading achievements...</Text>
             </View>
           </ScreenContainer>

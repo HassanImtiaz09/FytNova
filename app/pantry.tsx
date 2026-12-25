@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, TextInput, Alert, ActivityIndicator,
+  ScrollView, Text, View, TouchableOpacity, TextInput, Alert,
   FlatList, Modal, Platform, ImageBackground, Linking,
 } from "react-native";
 import ReAnimated, { FadeInDown } from "react-native-reanimated";
@@ -23,6 +23,7 @@ import { shareShoppingListAsText, exportShoppingListPdf, type ShoppingExportItem
 import { EmptyState, EMPTY_STATES } from "@/components/empty-state";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { PALETTES, UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const PANTRY_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/golden-pantry-bg-NX2jKAH9PuCVwSuoatLKxc.webp";
 
@@ -381,7 +382,7 @@ export default function PantryScreen() {
               style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "rgba(124,176,255,0.10)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "rgba(124,176,255,0.20)" }}
             >
               {scanning ? (
-                <ActivityIndicator color={UI.sky} size="small" />
+                <Spinner color={UI.sky} size="small" />
               ) : (
                 <MaterialIcons name="photo-camera" size={24} color={UI.sky} />
               )}
@@ -527,7 +528,7 @@ export default function PantryScreen() {
           <View style={{ gap: 16 }}>
             {loadingSuggestions ? (
               <View style={{ alignItems: "center", paddingVertical: 40 }}>
-                <ActivityIndicator color={UI.gold} size="large" />
+                <Spinner color={UI.gold} size="large" />
                 <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 12 }}>Generating Meal Ideas...</Text>
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 4 }}>AI is analysing your {items.length} pantry items</Text>
               </View>
@@ -691,7 +692,7 @@ export default function PantryScreen() {
           <View style={{ gap: 16 }}>
             {loadingShopping ? (
               <View style={{ alignItems: "center", paddingVertical: 40 }}>
-                <ActivityIndicator color={UI.gold} size="large" />
+                <Spinner color={UI.gold} size="large" />
                 <Text style={{ color: UI.gold3, fontFamily: "DMSans_700Bold", fontSize: 16, marginTop: 12 }}>Analysing Nutritional Gaps...</Text>
                 <Text style={{ color: UI.secondaryLight, fontFamily: "DMSans_400Regular", fontSize: 12, marginTop: 4 }}>Finding budget-friendly items to complete your kitchen</Text>
               </View>

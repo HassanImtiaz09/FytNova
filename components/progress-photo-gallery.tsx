@@ -20,7 +20,6 @@ import {
   FlatList,
   TouchableOpacity,
   Dimensions,
-  ActivityIndicator,
   RefreshControl,
   Modal,
   Alert,
@@ -32,6 +31,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { UI, SF } from "@/constants/ui-colors";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/hooks/use-auth";
+import { Spinner } from "@/components/ds";
 
 const SCREEN_W = Dimensions.get("window").width;
 const COL_COUNT = 3;
@@ -325,7 +325,7 @@ export default function ProgressPhotoGallery({
   if (loading) {
     return (
       <View style={styles.emptyContainer}>
-        <ActivityIndicator color={UI.success} />
+        <Spinner color={UI.success} />
       </View>
     );
   }
@@ -379,7 +379,7 @@ export default function ProgressPhotoGallery({
             disabled={uploading}
           >
             {uploading ? (
-              <ActivityIndicator color={SF.bg} size="small" />
+              <Spinner color={SF.bg} size="small" />
             ) : (
               <>
                 <MaterialIcons name="add-a-photo" size={18} color={SF.bg} />

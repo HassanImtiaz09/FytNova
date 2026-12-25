@@ -20,9 +20,9 @@ export function DayPicker({ value, onChange }: { value: number[]; onChange: (wee
           <PressableScale
             key={name}
             onPress={() => onChange(toggleDay(value, day))}
-            accessibilityRole="checkbox"
+            accessibilityRole="button"
             accessibilityLabel={name}
-            accessibilityState={{ checked: chosen }}
+            accessibilityState={{ selected: chosen }}
             style={{ flex: 1 }}
           >
             <CutBox

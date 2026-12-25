@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import * as Updates from "expo-updates";
+import { restartApp } from "@/lib/last-steps/phone";
 
 /**
  * Checks for an over-the-air update when the app starts and whenever it comes
@@ -25,7 +26,7 @@ export function useOtaUpdate() {
         offered.current = true;
         Alert.alert("Update ready", "A new version of FytNova has been downloaded.", [
           { text: "Later", style: "cancel" },
-          { text: "Restart now", onPress: () => void Updates.reloadAsync() },
+          { text: "Restart now", onPress: () => void restartApp() },
         ]);
       } catch (error) {
         // Offline or the update server is unreachable: keep running this version.

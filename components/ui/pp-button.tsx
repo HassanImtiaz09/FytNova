@@ -18,13 +18,13 @@ import React from "react";
 import {
   TouchableOpacity,
   Text,
-  ActivityIndicator,
   StyleSheet,
   type ViewStyle,
   type TextStyle,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -94,7 +94,7 @@ export function PPButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={v.text} />
+        <Spinner size="small" color={v.text} />
       ) : icon ? (
         <MaterialIcons name={icon} size={s.iconSize} color={v.text} />
       ) : null}

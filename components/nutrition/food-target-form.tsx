@@ -19,7 +19,7 @@ export function BodyDetailsForm({ value, onChange }: { value: BodyDetails; onCha
         <Stepper label="Height (cm)" value={value.heightCm} onChange={(heightCm) => set({ heightCm })} min={120} max={230} startAt={170} />
         <Stepper label="Age" value={value.age} onChange={(age) => set({ age })} min={1} max={100} startAt={30} />
       </View>
-      {value.age !== null && value.age < ADULT_AGE ? <Notice tone="warning" title="This estimate is for adults only" body="You can still log what you eat without a target." /> : null}
+      {value.age !== null && value.age >= 10 && value.age < ADULT_AGE ? <Notice tone="warning" title="This estimate is for adults only" body="You can still log what you eat without a target." /> : null}
       <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
         <Text variant="section">Sex</Text>
         <Text variant="label" tone="muted">The formula has two versions.</Text>

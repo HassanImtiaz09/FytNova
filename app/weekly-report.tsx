@@ -16,7 +16,6 @@ import {
   Text,
   ScrollView,
   Pressable,
-  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -32,6 +31,7 @@ import {
 import { useTraining } from "@/lib/training/training-provider";
 import { themedStyles } from "@/design/themed-styles";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 // ── Color Constants (matching app theme) ─────────────────────────────────────
 const SURFACE2 = "#1A2332";
@@ -143,7 +143,7 @@ export default function WeeklyReportScreen() {
 
       {loading ? (
         <View style={s.loadingWrap}>
-          <ActivityIndicator size="large" color={UI.gold} />
+          <Spinner size="large" color={UI.gold} />
           <Text style={s.loadingText}>Building your report...</Text>
         </View>
       ) : report ? (

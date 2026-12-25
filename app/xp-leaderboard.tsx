@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet,
-  ImageBackground, Platform, ActivityIndicator, FlatList,
+  ImageBackground, Platform, FlatList,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -22,6 +22,7 @@ import {
   type LeaderboardPeriod,
   type LeaderboardInsight,
 } from "@/lib/xp-leaderboard";
+import { Spinner } from "@/components/ds";
 
 // ── Period Tabs ──────────────────────────────────────────────────────────
 
@@ -136,7 +137,7 @@ export default function XPLeaderboardScreen() {
 
           {loading ? (
             <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-              <ActivityIndicator size="large" color={C.gold} />
+              <Spinner size="large" color={C.gold} />
             </View>
           ) : data ? (
             <FlatList

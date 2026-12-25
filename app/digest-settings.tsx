@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   Text, View, TouchableOpacity, ScrollView, ImageBackground,
-  Platform, Switch, Alert, ActivityIndicator, Modal, FlatList,
+  Platform, Switch, Alert, Modal, FlatList,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/weekly-health-digest";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const DASHBOARD_BG = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663430072618/PZcnawJwIZkQHTEM.jpg";
 
@@ -122,7 +123,7 @@ export default function DigestSettingsScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: UI.bg, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={UI.gold} size="large" />
+        <Spinner color={UI.gold} size="large" />
       </View>
     );
   }
@@ -310,7 +311,7 @@ export default function DigestSettingsScreen() {
                 }}
               >
                 {sendingTest ? (
-                  <ActivityIndicator color={UI.bg} size="small" />
+                  <Spinner color={UI.bg} size="small" />
                 ) : (
                   <MaterialIcons name="send" size={16} color={UI.bg} />
                 )}

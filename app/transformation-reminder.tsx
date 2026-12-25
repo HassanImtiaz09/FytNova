@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   View, Text, Image, TouchableOpacity, ScrollView,
-  Dimensions, ActivityIndicator, ImageBackground} from "react-native";
+  Dimensions, ImageBackground} from "react-native";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenContainer } from "@/components/screen-container";
@@ -9,6 +9,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { GOLDEN_SCAN, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 const { width: SCREEN_W } = Dimensions.get("window");
 
 export default function TransformationReminderScreen() {
@@ -37,7 +38,7 @@ export default function TransformationReminderScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: SF.bg, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={SF.gold} size="large" />
+        <Spinner color={SF.gold} size="large" />
       </View>
     );
   }

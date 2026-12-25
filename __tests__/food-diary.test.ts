@@ -65,6 +65,16 @@ describe("logging meals", () => {
     expect(await diary.meals("2026-12-24")).toEqual([meal]);
   });
 
+  it("replaces a meal that was corrected, also where earlier versions kept a copy", async () => {
+    const meal = at("a", new Date(2026, 11, 24, 8).toISOString());
+    storage.data.set("@peakpulse_today_meals_2026-12-23", JSON.stringify([meal]));
+    storage.data.set("@peakpulse_today_meals_2026-12-24", JSON.stringify([meal, at("b", now.toISOString())]));
+    await diary.put({ ...meal, calories: 250, amount: { value: 2, unit: "piece" } });
+    const meals = await diary.meals("2026-12-24");
+    expect(meals.map((m) => [m.id, m.calories])).toEqual([["a", 250], ["b", 180]]);
+    expect(meals[0].amount).toEqual({ value: 2, unit: "piece" });
+  });
+
   it("tells screens when something changed", async () => {
     let calls = 0;
     const stop = diary.subscribe(() => calls++);

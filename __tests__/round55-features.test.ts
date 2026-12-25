@@ -119,7 +119,7 @@ describe("Round 55: Cook Now UI", () => {
 
   it("shows loading spinner while cooking", () => {
     expect(mealPrepSrc).toContain("isCooking");
-    expect(mealPrepSrc).toContain("ActivityIndicator");
+    expect(mealPrepSrc).toContain("<Spinner");
   });
 
   it("shows success message after cooking", () => {

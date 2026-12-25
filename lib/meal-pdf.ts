@@ -5,21 +5,11 @@
 import * as Print from "expo-print";
 import { shareAsync } from "expo-sharing";
 import { Platform, Alert } from "react-native";
-import { PRINT } from "./print-page";
+import { hasCalories, type MealEntry } from "./nutrition/diary";
+import { nameWithAmount } from "./nutrition/food-entry";
+import { escapeHtml, PRINT } from "./print-page";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-
-interface MealEntry {
-  id: string;
-  name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  mealType: string;
-  loggedAt: string;
-  photoUri?: string;
-}
 
 interface DayMeals {
   date: string;
@@ -60,6 +50,9 @@ function formatTime(isoStr: string): string {
   const d = new Date(isoStr);
   return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
+
+/** Nobody has to fill in these, so nothing entered shows as a dash. */
+const grams = (value: number) => (value > 0 ? `${value}g` : "–");
 
 function pct(value: number, total: number): number {
   if (total <= 0) return 0;
@@ -104,13 +97,13 @@ function buildMealPdfHtml(data: MealLogExportData): string {
         <tr>
           <td class="meal-time">${formatTime(m.loggedAt)}</td>
           <td class="meal-name">
-            ${m.name}
+            ${escapeHtml(nameWithAmount(m))}
             <span class="meal-badge" style="background:${badge.bg};color:${badge.text}">${badge.label}</span>
           </td>
-          <td class="meal-cal">${m.calories}</td>
-          <td class="meal-prot">${m.protein}g</td>
-          <td class="meal-carb">${m.carbs}g</td>
-          <td class="meal-fat">${m.fat}g</td>
+          <td class="meal-cal">${hasCalories(m) ? m.calories : "–"}</td>
+          <td class="meal-prot">${grams(m.protein)}</td>
+          <td class="meal-carb">${grams(m.carbs)}</td>
+          <td class="meal-fat">${grams(m.fat)}</td>
         </tr>
       `;
     }).join("");

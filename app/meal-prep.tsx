@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Alert, Platform, TextInput, ImageBackground} from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, Alert, Platform, TextInput, ImageBackground} from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
@@ -16,6 +16,7 @@ import { UI, SF } from "@/constants/ui-colors";
 import { useAiProblem } from "@/components/ai-problem";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
+import { Spinner } from "@/components/ds";
 // ── Ingredient Matching ──────────────────────────────────────────
 interface IngredientMatch {
   ingredientName: string;
@@ -572,7 +573,7 @@ export default function MealPrepScreen() {
                       activeOpacity={0.7}
                     >
                       {isCooking ? (
-                        <ActivityIndicator color={UI.bg} size="small" />
+                        <Spinner color={UI.bg} size="small" />
                       ) : (
                         <>
                           <MaterialIcons name="local-fire-department" size={16} color={UI.bg} />
@@ -690,7 +691,7 @@ export default function MealPrepScreen() {
             {!generated && (
               <TouchableOpacity style={styles.generateBtn} onPress={generateRecipes} disabled={loading || pantryItems.length === 0}>
                 {loading ? (
-                  <ActivityIndicator color={UI.bg} size="small" />
+                  <Spinner color={UI.bg} size="small" />
                 ) : (
                   <>
                     <MaterialIcons name="auto-awesome" size={20} color={UI.bg} />
@@ -704,7 +705,7 @@ export default function MealPrepScreen() {
 
             {loading && (
               <View style={styles.loadingSection}>
-                <ActivityIndicator color={SF.orange} size="large" />
+                <Spinner color={SF.orange} size="large" />
                 <Text style={styles.loadingText}>Creating recipes from your pantry...</Text>
               </View>
             )}

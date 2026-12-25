@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import {
   Text, View, TouchableOpacity, ScrollView, TextInput,
-  Alert, ActivityIndicator, Platform, KeyboardAvoidingView, ImageBackground} from "react-native";
+  Alert, Platform, KeyboardAvoidingView, ImageBackground} from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/hooks/use-auth";
@@ -13,6 +13,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { GOLDEN_PRIMARY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 // NanoBanana design tokens
 const BG = UI.bg;
 const SURFACE = UI.canvas;
@@ -302,7 +303,7 @@ export default function FeedbackScreen() {
                 disabled={submitting}
               >
                 {submitting ? (
-                  <ActivityIndicator color={FG} size="small" />
+                  <Spinner color={FG} size="small" />
                 ) : (
                   <>
                     <MaterialIcons name="send" size={18} color={FG} />

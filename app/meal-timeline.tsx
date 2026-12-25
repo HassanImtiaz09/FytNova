@@ -1,17 +1,20 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Dimensions, ImageBackground} from "react-native";
+import { View, Text, FlatList, TouchableOpacity, Dimensions, ImageBackground} from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Svg, { Rect, Line, Text as SvgText, Path } from "react-native-svg";
 import { ScreenContainer } from "@/components/screen-container";
 import { getHistoricalMeals, type MealEntry } from "@/lib/calorie-context";
+import { hasCalories } from "@/lib/nutrition/diary";
+import { nameWithAmount } from "@/lib/nutrition/food-entry";
 import { localDateOf } from "@/lib/local-date";
 
 import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { themedStyles } from "@/design/themed-styles";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 const MEAL_TYPE_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
   breakfast: "free-breakfast", lunch: "restaurant", dinner: "dinner-dining", snack: "cookie",
 };
@@ -28,6 +31,9 @@ const CHART_METRICS: { key: ChartMetric; label: string; color: string; unit: str
 ];
 
 const SCREEN_W = Dimensions.get("window").width;
+
+/** Nobody has to fill in these, so nothing entered shows as a dash. */
+const grams = (value: number) => (value > 0 ? `${value}g` : "–");
 
 export default function MealTimelineScreen() {
   const router = useRouter();
@@ -254,11 +260,11 @@ export default function MealTimelineScreen() {
           )}
           <View style={{ flex: 1, marginLeft: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Text style={styles.mealName} numberOfLines={1}>{item.name}</Text>
+              <Text style={styles.mealName} numberOfLines={1}>{nameWithAmount(item)}</Text>
               <View style={styles.typePill}><Text style={styles.typeText}>{item.mealType}</Text></View>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 }}>
-              <Text style={styles.calText}>{item.calories} kcal</Text>
+              <Text style={styles.calText}>{hasCalories(item) ? `${item.calories} kcal` : "No calories entered"}</Text>
               <Text style={styles.timeText}>{formatTime(item.loggedAt)}</Text>
             </View>
           </View>
@@ -268,10 +274,10 @@ export default function MealTimelineScreen() {
           <View style={styles.expandedSection}>
             {item.photoUri && <Image source={{ uri: item.photoUri }} style={styles.expandedPhoto} contentFit="cover" />}
             <View style={styles.macroRow}>
-              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.blue }]}>{item.protein}g</Text><Text style={styles.macroLabel}>Protein</Text></View>
-              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.green }]}>{item.carbs}g</Text><Text style={styles.macroLabel}>Carbs</Text></View>
-              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.orange }]}>{item.fat}g</Text><Text style={styles.macroLabel}>Fat</Text></View>
-              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.gold }]}>{item.calories}</Text><Text style={styles.macroLabel}>kcal</Text></View>
+              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.blue }]}>{grams(item.protein)}</Text><Text style={styles.macroLabel}>Protein</Text></View>
+              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.green }]}>{grams(item.carbs)}</Text><Text style={styles.macroLabel}>Carbs</Text></View>
+              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.orange }]}>{grams(item.fat)}</Text><Text style={styles.macroLabel}>Fat</Text></View>
+              <View style={styles.macroItem}><Text style={[styles.macroVal, { color: SF.gold }]}>{hasCalories(item) ? item.calories : "–"}</Text><Text style={styles.macroLabel}>kcal</Text></View>
             </View>
           </View>
         )}
@@ -319,7 +325,7 @@ export default function MealTimelineScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={SF.orange} size="large" />
+          <Spinner color={SF.orange} size="large" />
           <Text style={styles.loadingText}>Loading meals...</Text>
         </View>
       ) : entries.length === 0 ? (
@@ -327,8 +333,8 @@ export default function MealTimelineScreen() {
           <MaterialIcons name="restaurant-menu" size={48} color={SF.muted} />
           <Text style={styles.emptyTitle}>No meals logged yet</Text>
           <Text style={styles.emptyDesc}>Log meals to see your food diary and trends.</Text>
-          <TouchableOpacity style={styles.logBtn} onPress={() => router.push("/(tabs)/meals")}>
-            <Text style={styles.logBtnText}>Log a Meal</Text>
+          <TouchableOpacity style={styles.logBtn} onPress={() => router.push("/log-meal" as never)}>
+            <Text style={styles.logBtnText}>Log a meal</Text>
           </TouchableOpacity>
         </View>
       ) : (

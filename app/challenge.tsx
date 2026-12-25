@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, Alert, FlatList,
-  ActivityIndicator, ImageBackground, StyleSheet, Modal, Platform,
+ ImageBackground, StyleSheet, Modal, Platform,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -49,6 +49,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { ScreenErrorBoundary } from "@/components/error-boundary";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const HERO_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/golden-challenge-bg-2DXBpSZwN3LCroCHSRyD4K.webp";
 
@@ -299,7 +300,7 @@ export default function ChallengeScreen() {
 
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={UI.gold} />
+          <Spinner size="large" color={UI.gold} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>

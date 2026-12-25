@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
-  ScrollView, Text, View, TouchableOpacity, ActivityIndicator,
+  ScrollView, Text, View, TouchableOpacity,
   Platform, Modal, FlatList, Alert, ImageBackground, Dimensions,
 } from "react-native";
 import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
@@ -17,6 +17,7 @@ import { GOLDEN_WORKOUT } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader } from "@/lib/accessibility";
 import { WeeklyGoalRings } from "@/components/weekly-goal-rings";
+import { Spinner } from "@/components/ds";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -331,7 +332,7 @@ export default function WorkoutCalendarScreen() {
               }}
             >
               {isSharing ? (
-                <ActivityIndicator size="small" color={SF.gold} />
+                <Spinner size="small" color={SF.gold} />
               ) : (
                 <MaterialIcons name="share" size={16} color={SF.gold} />
               )}
@@ -706,7 +707,7 @@ export default function WorkoutCalendarScreen() {
 
         {sessions === null && (
           <View style={{ padding: 20, alignItems: "center" }}>
-            <ActivityIndicator color={SF.gold} />
+            <Spinner color={SF.gold} />
           </View>
         )}
       </ScrollView>

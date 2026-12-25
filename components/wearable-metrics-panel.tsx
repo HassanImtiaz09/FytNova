@@ -10,7 +10,7 @@
 import React, { useState, useCallback, useMemo } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet,
-  Platform, ActivityIndicator,
+  Platform,
 } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -18,6 +18,7 @@ import { useRouter } from "expo-router";
 import { useWearable, type WearableStats, type DailyWearableEntry } from "@/lib/wearable-context";
 import * as Haptics from "expo-haptics";
 import { UI, C } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 // ── Colour Tokens ────────────────────────────────────────────────
 type MetricTab = "overview" | "heart" | "activity" | "sleep";
@@ -287,7 +288,7 @@ export function WearableMetricsPanel() {
         </View>
         <TouchableOpacity onPress={handleSync} style={s.syncBtn} disabled={syncing}>
           {syncing ? (
-            <ActivityIndicator size="small" color={C.gold} />
+            <Spinner size="small" color={C.gold} />
           ) : (
             <MaterialIcons name="sync" size={18} color={C.gold} />
           )}

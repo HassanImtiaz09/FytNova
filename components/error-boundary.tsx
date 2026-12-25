@@ -1,8 +1,8 @@
-import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import React, { Component, type ReactNode } from "react";
 import { View } from "react-native";
 import { Empty } from "@/components/ds";
 import { UI } from "@/constants/ui-colors";
-import { captureError } from "@/lib/sentry";
+import { lastSteps } from "@/lib/last-steps/last-steps";
 
 interface Props {
   children: ReactNode;
@@ -18,9 +18,10 @@ export class ErrorBoundary extends Component<Props, { broken: boolean }> {
     return { broken: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  componentDidCatch(error: Error) {
     const { screenName, fallbackScreen = "root" } = this.props;
-    captureError(error, { componentStack: info.componentStack ?? "unknown", screen: screenName ?? fallbackScreen });
+    lastSteps.note(`${screenName ?? fallbackScreen} could not be shown`);
+    lastSteps.failed(error);
   }
 
   render() {

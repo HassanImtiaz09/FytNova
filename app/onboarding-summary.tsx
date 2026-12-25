@@ -19,7 +19,6 @@ import {
   Image,
   StyleSheet,
   Dimensions,
-  ActivityIndicator,
   ImageBackground,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -29,6 +28,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { GOLDEN_PRIMARY, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgrounds";
 import { UI, SF } from "@/constants/ui-colors";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
+import { Spinner } from "@/components/ds";
 
 const { width: W } = Dimensions.get("window");
 
@@ -85,7 +85,7 @@ export default function OnboardingSummaryScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: SF.bg, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator color={SF.gold} size="large" />
+        <Spinner color={SF.gold} size="large" />
         <Text style={{ color: SF.muted, marginTop: 16, fontFamily: "DMSans_400Regular", fontSize: 14 }}>
           Loading your plan…
         </Text>

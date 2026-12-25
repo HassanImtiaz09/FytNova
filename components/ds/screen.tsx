@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { UI } from "@/constants/ui-colors";
 import { gutterFor, size, space } from "@/design/tokens";
 import { useThemeScheme } from "@/lib/theme-provider";
+import { AboveKeyboard } from "./above-keyboard";
 import { IconButton } from "./button";
 import { Heading } from "./heading";
 import { Text } from "./text";
@@ -53,7 +54,7 @@ export interface ScreenProps {
   refreshControl?: ScrollViewProps["refreshControl"];
 }
 
-/** Standard scrolling screen: header, title, content, and an optional fixed footer. */
+/** Standard scrolling screen: header, title, content, and an optional fixed footer. All of it stays above the keyboard. */
 export function Screen({ header, eyebrow, title, subtitle, children, footer, followEnd, refreshControl }: ScreenProps) {
   "use no memo"; // colours come from a mutable palette, so skip compiler caching
   useThemeScheme(); // re-render with the new palette when the theme changes
@@ -64,25 +65,27 @@ export function Screen({ header, eyebrow, title, subtitle, children, footer, fol
   const column = { width: "100%", maxWidth: size.readableWidth, alignSelf: "center", paddingHorizontal: gutter } as const;
   return (
     <SafeAreaView edges={footer && !aboveTabs ? ["top", "left", "right", "bottom"] : ["top", "left", "right"]} style={{ flex: 1, backgroundColor: UI.canvas }}>
-      {header ? <View style={column}>{header}</View> : null}
-      <ScrollView
-        ref={scroller}
-        onContentSizeChange={followEnd ? () => scroller.current?.scrollToEnd({ animated: true }) : undefined}
-        contentContainerStyle={{ ...column, paddingTop: space.sm, paddingBottom: footer ? space.lg : space.xxxl, gap: space.lg }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={refreshControl}
-      >
-        {eyebrow || title ? (
-          <View style={{ gap: space.xs }}>
-            {eyebrow ? <Text variant="label" tone="muted">{eyebrow}</Text> : null}
-            {title ? <Heading>{title}</Heading> : null}
-            {subtitle ? <Text tone="muted">{subtitle}</Text> : null}
-          </View>
-        ) : null}
-        {children}
-      </ScrollView>
-      {footer ? <View style={{ ...column, paddingTop: space.sm, paddingBottom: space.sm, gap: space.sm }}>{footer}</View> : null}
+      <AboveKeyboard>
+        {header ? <View style={column}>{header}</View> : null}
+        <ScrollView
+          ref={scroller}
+          onContentSizeChange={followEnd ? () => scroller.current?.scrollToEnd({ animated: true }) : undefined}
+          contentContainerStyle={{ ...column, paddingTop: space.sm, paddingBottom: footer ? space.lg : space.xxxl, gap: space.lg }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={refreshControl}
+        >
+          {eyebrow || title ? (
+            <View style={{ gap: space.xs }}>
+              {eyebrow ? <Text variant="label" tone="muted">{eyebrow}</Text> : null}
+              {title ? <Heading>{title}</Heading> : null}
+              {subtitle ? <Text tone="muted">{subtitle}</Text> : null}
+            </View>
+          ) : null}
+          {children}
+        </ScrollView>
+        {footer ? <View style={{ ...column, paddingTop: space.sm, paddingBottom: space.sm, gap: space.sm }}>{footer}</View> : null}
+      </AboveKeyboard>
     </SafeAreaView>
   );
 }

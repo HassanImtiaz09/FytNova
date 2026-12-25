@@ -1,11 +1,13 @@
 import React, { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { UI } from "@/constants/ui-colors";
 import { cut, size, space, type } from "@/design/tokens";
+import { noted } from "@/lib/last-steps/last-steps";
 import { useThemeScheme } from "@/lib/theme-provider";
 import { CutBox } from "./cut-box";
 import { PressableScale } from "./pressable-scale";
+import { Spinner } from "./spinner";
 import { Text } from "./text";
 
 type IconName = keyof typeof MaterialIcons.glyphMap;
@@ -67,7 +69,7 @@ export function Button({
   const fill = disabled && isFilled
     ? UI.raised
     : isPrimary
-      ? pressed ? UI.actionPressed : UI.actionGradient
+      ? pressed ? [UI.actionPressed, UI.actionPressed] : UI.actionGradient
       : variant === "cobalt"
         ? UI.cobaltGradient
         : variant === "secondary"
@@ -79,7 +81,7 @@ export function Button({
 
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={noted(label, onPress)}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       disabled={disabled || loading}
@@ -104,9 +106,8 @@ export function Button({
           gap: space.sm,
         }}
       >
-        {/* The label keeps its place under the spinner, so the width never jumps. */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, flexShrink: 1, opacity: loading ? 0 : 1 }}>
-          {shownIcon ? <MaterialIcons name={shownIcon} size={20} color={ink} /> : null}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, flexShrink: 1 }}>
+          {loading ? <Spinner color={ink} label="" /> : shownIcon ? <MaterialIcons name={shownIcon} size={20} color={ink} /> : null}
           <Text
             align="center"
             style={[slanted ? { ...type.eyebrow, fontSize: 21, lineHeight: 26 } : type.button, { color: ink, flexShrink: 1 }]}
@@ -117,11 +118,6 @@ export function Button({
         {trailingIcon && !loading ? (
           <View style={{ position: "absolute", right: space.lg, top: 0, bottom: 0, justifyContent: "center" }}>
             <MaterialIcons name={trailingIcon} size={24} color={ink} />
-          </View>
-        ) : null}
-        {loading ? (
-          <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-            <ActivityIndicator color={ink} />
           </View>
         ) : null}
       </CutBox>
@@ -135,22 +131,24 @@ export interface IconButtonProps {
   onPress?: () => void;
   disabled?: boolean;
   tone?: "default" | "selected";
+  /** Only on top of a photo or the camera, where the theme's colours might not show. */
+  color?: string;
 }
 
 /** A 48-point icon button. The label is read aloud, so it is required. */
-export function IconButton({ icon, label, onPress, disabled, tone = "default" }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, disabled, tone = "default", color }: IconButtonProps) {
   "use no memo";
   useThemeScheme();
   return (
     <PressableScale
-      onPress={onPress}
+      onPress={noted(label, onPress)}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       style={{ width: size.target, height: size.target, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.45 : 1 }}
     >
-      <MaterialIcons name={icon} size={24} color={tone === "selected" ? UI.selected : UI.text} />
+      <MaterialIcons name={icon} size={24} color={color ?? (tone === "selected" ? UI.selected : UI.text)} />
     </PressableScale>
   );
 }

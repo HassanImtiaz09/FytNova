@@ -12,6 +12,7 @@ import { CharacterStage, useStageHeight } from "@/components/character/character
 import { ConfettiCelebration } from "@/components/confetti-celebration";
 import { Button, ButtonRow, Header, Heading, IconTile, PressableScale, Screen, Slash, Surface, Text, Wordmark } from "@/components/ds";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { ProblemNotice } from "@/components/problem-notice";
 import { GuestWorkoutsNotice } from "@/components/training/guest-workouts-notice";
 import { WeekProgress } from "@/components/training/week-progress";
 import { XPToast } from "@/components/xp-toast";
@@ -158,6 +159,7 @@ function HomeScreen() {
               <Button key={item.label} label={item.label} icon={ACTION_ICONS[item.action]} variant="secondary" onPress={() => run(item.action)} fullWidth />
             ))}
           </ButtonRow>
+          <ProblemNotice />
           <WeekProgress week={home.plan.view} />
           <GuestWorkoutsNotice />
         </>

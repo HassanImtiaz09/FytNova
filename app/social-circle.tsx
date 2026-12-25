@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, Alert, FlatList,
-  ActivityIndicator, ImageBackground, StyleSheet, Modal, TextInput, Platform,
+ ImageBackground, StyleSheet, Modal, TextInput, Platform,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -36,6 +36,7 @@ import { getActiveGroupGoals, type GroupGoal } from "@/lib/group-goals";
 import { getTotalUnreadCount } from "@/lib/chat-service";
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 const HERO_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663430072618/TCxddYfhYS3he4wae2YPUE/golden-social-bg-6XESYMXaHwooBovbKXUgYi.webp";
 
@@ -327,7 +328,7 @@ export default function SocialCircleScreen() {
 
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={UI.gold} />
+          <Spinner size="large" color={UI.gold} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>

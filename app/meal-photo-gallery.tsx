@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState, useCallback } from "react";
 import {
-  View, Text, TouchableOpacity, FlatList, Image, Modal, ActivityIndicator, Dimensions, Platform, Alert, TextInput, ImageBackground} from "react-native";
+  View, Text, TouchableOpacity, FlatList, Image, Modal, Dimensions, Platform, Alert, TextInput, ImageBackground} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -19,6 +19,7 @@ import { GOLDEN_MEALS, GOLDEN_OVERLAY_STYLE } from "@/constants/golden-backgroun
 import { a11yButton, a11yHeader, a11yImage, a11yProgress, a11ySwitch, A11Y_LABELS } from "@/lib/accessibility";
 import { themedStyles } from "@/design/themed-styles";
 import { PALETTES, UI } from "@/constants/ui-colors";
+import { Spinner } from "@/components/ds";
 
 type PhotoEntry = MealEntry & { date: string; isArchived: boolean; isFavourited: boolean };
 
@@ -261,7 +262,7 @@ export default function MealPhotoGalleryScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={UI.gold} size="large" style={{ marginTop: 60 }} />
+        <Spinner color={UI.gold} size="large" style={{ marginTop: 60 }} />
       ) : groups.length === 0 ? (
         <View style={styles.emptyState}>
           <MaterialIcons

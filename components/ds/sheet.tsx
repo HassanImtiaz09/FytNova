@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { UI } from "@/constants/ui-colors";
 import { radius, size, space } from "@/design/tokens";
 import { useThemeScheme } from "@/lib/theme-provider";
+import { AboveKeyboard } from "./above-keyboard";
 import { IconButton } from "./button";
 import { Text } from "./text";
 
@@ -40,7 +41,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const open = useTurn(visible);
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      <AboveKeyboard style={{ justifyContent: "flex-end" }}>
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
@@ -68,7 +69,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             {children}
           </ScrollView>
         </View>
-      </View>
+      </AboveKeyboard>
     </Modal>
   );
 }

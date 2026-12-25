@@ -55,7 +55,7 @@ export default function ShareWorkoutScreen() {
         <Card workout={workout} withExercises={withExercises} />
       </View>
       {workout.exercises.length > 0 ? (
-        <Chip role="checkbox" label="Show the exercises" selected={withExercises} onPress={() => setWithExercises(!withExercises)} />
+        <Chip label="Show the exercises" selected={withExercises} onPress={() => setWithExercises(!withExercises)} />
       ) : null}
     </Screen>
   );
